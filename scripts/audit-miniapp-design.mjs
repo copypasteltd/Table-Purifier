@@ -56,6 +56,16 @@ try{browser=await chromium.launch({headless:true});
      const file=path.join(media,'MP02-'+provider.toLowerCase()+'-recovery-'+status.toLowerCase()+'.png');await page.locator('.phone').screenshot({path:file});screenshots.push({path:path.relative(root,file).replaceAll('\\','/'),sha256:digest(await readFile(file))});
     }
    }
+   for(const status of ['UNKNOWN','ISSUED','BUSY','RECEIVED','COMPLETED','LINKED','CORRUPT','CLOSED']){
+    await page.setViewportSize({width:320,height:700});await page.evaluate(s=>window.__preview.uploads(s),status);await ready(page,'MP02');
+    record({provider,page:'MP02',viewport:{width:320,height:700},variant:'upload-'+status},await measure(page));
+    const actions=await page.evaluate(()=>[...document.querySelectorAll('[data-action^="upload-"]')].map(el=>el.dataset.action));
+    const valid=actions.includes('upload-check')&&actions.includes('upload-resume')===(status==='ISSUED')&&actions.includes('upload-finish')===['RECEIVED','COMPLETED'].includes(status)&&(!['BUSY','CLOSED','LINKED'].includes(status)||!actions.includes('upload-abandon'));
+    regressions.push({provider,test:'original-upload-controls-'+status,passed:valid});if(!valid)failures.push(regressions.at(-1));
+    if(status==='RECEIVED'||status==='ISSUED'){const file=path.join(media,'MP02-'+provider.toLowerCase()+'-upload-'+status.toLowerCase()+'.png');await page.locator('.phone').screenshot({path:file});screenshots.push({path:path.relative(root,file).replaceAll('\\','/'),sha256:digest(await readFile(file))});}
+   }
+   await page.evaluate(()=>window.__preview.uploads('RECEIVED'));await ready(page,'MP02');await page.locator('[data-action="upload-finish"]').click();await ready(page,'MP02');
+   const linkedUpload=await page.locator('[data-action="upload-finish"]').count()===0;regressions.push({provider,test:'explicit-upload-finish-preserves-original-row',passed:linkedUpload});if(!linkedUpload)failures.push(regressions.at(-1));
    // Real controller events: goals and selected mode survive page navigation, never persisted as content.
    await page.setViewportSize({width:375,height:640});await page.evaluate(()=>window.__preview.seed('MP01','ready'));await ready(page,'MP01');
    await page.locator('input[data-field="goal"]').fill('保留这个用途，一条记录一行');await page.locator('.mode').filter({hasText:'我有规范'}).click();
@@ -73,7 +83,7 @@ try{browser=await chromium.launch({headless:true});
   }finally{await context.close();}
  }
 }catch(error){failures.push({exception:error.message});}finally{await browser?.close();await server.close();}
-const sourceFiles=['miniapp/src/theme.css','miniapp/src/components.js','miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',...Array.from({length:18},(_,i)=>'miniapp/src/pages/MP'+String(i+1).padStart(2,'0')+'.xml')];
+const sourceFiles=['miniapp/src/theme.css','miniapp/src/components.js','miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',...Array.from({length:18},(_,i)=>'miniapp/src/pages/MP'+String(i+1).padStart(2,'0')+'.xml')];
 const sources=[];for(const file of sourceFiles)sources.push({path:file,sha256:digest(await readFile(path.join(root,file)))});
 const report={protocol:'P07-DESIGN-FIDELITY-1',captured_at:new Date().toISOString(),reference:'P07-DS-B1.0.0',brand_release_id:brand.releaseId,brand_name:brand.name,cases,regressions,failures,screenshots,sources,browser_closed:true,scope:'Actual native source with the user-approved brand overlay in documentation browser adapters; synthetic data; text scaling is simulated. Native devices, keyboard, dark mode and Ubuntu are NOT_RUN.'};
 await writeFile(path.join(output,'audit.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({cases:cases.length,regressions:regressions.length,failures:failures.length,browser_closed:true,report:'runtime/ui-fidelity/audit.json'}));if(failures.length){console.log(JSON.stringify(failures.slice(0,8),null,2));process.exitCode=1;}

@@ -74,7 +74,10 @@ it('registers the 56 contracts, keeps uploads behind actual READY, validates env
  expect(beforeConsent.statusCode).toBe(403);expect(beforeConsent.json().error.code).toBe('CONSENT_REQUIRED');
  const policy=await app.inject('/v1/p07/privacy/policies?environment=ALIPAY_ANDROID');expect(policy.statusCode,policy.body).toBe(200);
  const consent=await app.inject({method:'POST',url:'/v1/p07/privacy/consents',headers:headers(),payload:{policy_version:policy.json().data.policy_version,scopes:['PROCESS_DATA'],action:'GRANT'}});expect(consent.statusCode,consent.body).toBe(200);
- const analyze=await app.inject({method:'POST',url:`/v1/p07/tasks/${t.task_id}/preflight`,headers:headers(),payload:{agent_session_id:sessionId,source_set_version:text.json().data.source_set_version,goal_version:t.goal_version}});expect(analyze.statusCode,analyze.body).toBe(202);
+ const unresolved=await app.inject({method:'POST',url:'/v1/p07/tasks/'+t.task_id+'/preflight',headers:headers(),payload:{agent_session_id:sessionId,source_set_version:text.json().data.source_set_version,goal_version:t.goal_version}});expect(unresolved.statusCode).toBe(409);expect(unresolved.json().error.code).toBe('UPLOADS_UNRESOLVED');
+ const complete=await app.inject({method:'POST',url:'/v1/p07/uploads/'+grant.upload_id+'/complete',headers:headers(),payload:{observed_hash:sha256(file)}});expect(complete.statusCode,complete.body).toBe(200);
+ const currentTask=await app.inject({url:'/v1/p07/tasks/'+t.task_id,headers:headers()});const linked=await app.inject({method:'POST',url:'/v1/p07/tasks/'+t.task_id+'/sources',headers:headers(),payload:{role:'SOURCE',source_id:complete.json().data.source_id,expected_task_version:currentTask.json().data.version}});expect(linked.statusCode,linked.body).toBe(200);
+ const analyze=await app.inject({method:'POST',url:`/v1/p07/tasks/${t.task_id}/preflight`,headers:headers(),payload:{agent_session_id:sessionId,source_set_version:linked.json().data.source_set_version,goal_version:t.goal_version}});expect(analyze.statusCode,analyze.body).toBe(202);
  const list=await app.inject({url:'/v1/p07/tasks?limit=1',headers:headers()});expect(list.statusCode,list.body).toBe(200);expect(list.json().data.items).toHaveLength(1);
  expect((await app.inject({url:'/v1/p07/tasks?limit=0',headers:headers()})).statusCode).toBe(400);
  expect((await app.inject({url:'/v1/p07/tasks?unknown=1',headers:headers()})).statusCode).toBe(400);
@@ -117,6 +120,24 @@ it('finds a committed new session without returning its original body or rerunni
  const recovered=await app.inject({url:'/transport/v1/request-recovery/'+key+'?method=POST&path='+encodeURIComponent(path)+'&intent_sha256='+digest,headers:headers()});
  expect(recovered.json().data).toMatchObject({status:'COMMITTED',references:{session_id:original.json().data.session_id,operation_id:original.json().data.operation_id}});
  expect(recovered.body).not.toContain('skill_release_id');expect((await db.admin.query('SELECT count(*)::integer n FROM p07.jobs WHERE owner_id=$1',[owner])).rows[0].n).toBe(before);
+});
+
+it('queries same-upload receipts, renews with an idempotent original grant and purges its recoverable token on cleanup',async()=>{
+ const response=await app.inject({url:'/v1/p07/tasks?limit=20',headers:headers()}),taskId=response.json().data.items[0].task_id;
+ // Explicit editable fixture, no live model execution claim.
+ await db.admin.query("UPDATE p07.agent_sessions SET status='WAITING_CONFIRMATION' WHERE task_id=$1",[taskId]);
+ const bytes=Buffer.from('原许可续传 fixture'),issued=await app.inject({method:'POST',url:'/v1/p07/tasks/'+taskId+'/upload-sessions',headers:headers(),payload:{name:'PRIVATE_ORIGINAL.txt',bytes:bytes.length,mime:'text/plain',sha256:sha256(bytes),role:'SOURCE'}});expect(issued.statusCode,issued.body).toBe(201);
+ const grant=issued.json().data,id=grant.upload_id,path='/transport/v1/uploads/'+id+'/resume',body={expected_bytes:bytes.length,expected_sha256:sha256(bytes)},key=newId();
+ const receipt=await app.inject({url:'/transport/v1/uploads/'+id+'/receipt',headers:headers()});expect(receipt.statusCode,receipt.body).toBe(200);expect(receipt.json().data).toMatchObject({status:'ISSUED',can_resume:true});expect(receipt.body).not.toContain('PRIVATE_ORIGINAL');expect(receipt.body).not.toContain(grant.upload_token);
+ expect((await app.inject({url:'/transport/v1/uploads/'+id+'/receipt',headers:{authorization:'Bearer '+otherToken}})).statusCode).toBe(404);
+ const first=await app.inject({method:'POST',url:path,headers:headers(key),payload:body}),same=await app.inject({method:'POST',url:path,headers:headers(key),payload:body});expect(first.statusCode,first.body).toBe(200);expect(same.json().data).toEqual(first.json().data);expect(first.json().data.upload_id).toBe(id);expect(first.json().data.upload_token).not.toBe(grant.upload_token);
+ try{await db.admin.query("UPDATE p07.accounts SET status='DELETION_PENDING' WHERE id=$1",[owner]);
+  const replay=await app.inject({method:'POST',url:path,headers:headers(key),payload:body});expect(replay.statusCode,replay.body).toBe(403);expect(replay.json().error.code).toBe('ACCOUNT_UNAVAILABLE');
+ }finally{await db.admin.query("UPDATE p07.accounts SET status='ACTIVE' WHERE id=$1",[owner]);}
+ const recovery=await app.inject({url:'/transport/v1/request-recovery/'+key+'?method=POST&path='+encodeURIComponent(path)+'&intent_sha256='+intentDigest('POST',path,body,key),headers:headers()});expect(recovery.json().data).toMatchObject({status:'COMMITTED',references:{upload_id:id}});expect(recovery.body).not.toContain('upload_token');
+ const linked=(await db.admin.query('SELECT session_id FROM p07.idempotency_records WHERE owner_id=$1 AND key_hash=$2',[owner,sha256(key)])).rows[0];expect(linked.session_id).not.toBeNull();
+ const abandon=await app.inject({method:'POST',url:'/transport/v1/uploads/'+id+'/abandon',headers:headers(),payload:body});expect(abandon.statusCode,abandon.body).toBe(200);expect((await app.inject({url:'/transport/v1/uploads/'+id+'/receipt',headers:headers()})).json().data.status).toBe('ABANDONED');
+ const listed=await app.inject({url:'/transport/v1/tasks/'+taskId+'/uploads',headers:headers()});expect(listed.statusCode,listed.body).toBe(200);expect(listed.json().data.complete).toBe(true);expect(listed.json().data.items.some((row:{upload_id:string})=>row.upload_id===id)).toBe(false);
 });
 
 it('reports a migration hash mismatch as unready without disclosing database details',async()=>{

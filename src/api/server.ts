@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import {registerRecoveryRoutes} from './recovery-routes.js';
+import {registerUploadRecoveryRoutes} from './upload-recovery-routes.js';
 import {intentDigest} from '../shared/request-recovery.js';
 import { join } from 'node:path';
 import { migrationReadiness } from '../db/readiness.js';
@@ -155,6 +156,7 @@ export async function buildServer(a:Application){
   });
  });
  registerRecoveryRoutes(app,a,bearer);
+ registerUploadRecoveryRoutes(app,a,bearer);
  registerCorrectionRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);
@@ -180,6 +182,7 @@ export async function buildServer(a:Application){
 
 async function linkedSession(tx:Transaction,n:string,id:string,body:unknown):Promise<string|undefined>{
  const b=body as Record<string,unknown>|undefined;for(const key of ['session_id','agent_session_id'])if(typeof b?.[key]==='string')return b[key] as string;
+  if(n==='05')return (await one<{agent_session_id:string}>(tx,'SELECT t.agent_session_id FROM p07.upload_sessions u JOIN p07.tasks t ON t.id=u.task_id AND t.owner_id=u.owner_id WHERE u.id=$1',[id]))?.agent_session_id;
  if(['04','06','07','09','10','11','18','19','20','46'].includes(n))return (await one<{agent_session_id:string}>(tx,'SELECT agent_session_id FROM p07.tasks WHERE id=$1',[id]))?.agent_session_id;
  if(n==='25'&&typeof b?.preview_id==='string')return (await one<{session_id:string}>(tx,'SELECT session_id FROM p07.decision_previews WHERE id=$1',[b.preview_id]))?.session_id;
  if(n==='24')return (await one<{session_id:string}>(tx,`SELECT r.session_id FROM p07.revision_intents r JOIN p07.agent_sessions s ON s.id=r.session_id WHERE r.parent_run_id=$1 AND r.billing_class='USER_REVISION' AND r.batch_id IS NULL AND s.status='READY_FOR_INPUT' ORDER BY r.created_at DESC LIMIT 1`,[id]))?.session_id;

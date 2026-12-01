@@ -1,0 +1,29 @@
+const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,HASH=/^[a-f0-9]{64}$/;
+const PHASES=['UNKNOWN','ISSUED','BUSY','RECEIVED','COMPLETED','LINKED','REMOVED','ABANDONED','CLOSED','CORRUPT','EXPIRED'];
+const KEYS=['upload_id','task_id','session_id','role','expected_bytes','expected_sha256','mime','phase','source_id','complete_key','link_key','resume_key','abandon_key'];
+const fail=message=>{const e=new Error(message);e.code='UPLOAD_RECOVERY_INVALID';throw e;};
+export function validateUploadItem(raw){
+ if(!raw||typeof raw!=='object'||Object.keys(raw).some(k=>!KEYS.includes(k))||KEYS.some(k=>!Object.prototype.hasOwnProperty.call(raw,k)))return null;
+ if(!['upload_id','task_id','session_id','complete_key','link_key','resume_key','abandon_key'].every(k=>UUID.test(raw[k]))||!['SOURCE','TEMPLATE'].includes(raw.role)||!Number.isSafeInteger(raw.expected_bytes)||raw.expected_bytes<1||raw.expected_bytes>(raw.role==='TEMPLATE'?5000000:20000000)||!HASH.test(raw.expected_sha256)||typeof raw.mime!=='string'||raw.mime.length>200||!PHASES.includes(raw.phase)||!(raw.source_id===null||UUID.test(raw.source_id)))return null;
+ return Object.fromEntries(KEYS.map(k=>[k,raw[k]]));
+}
+export function validateReceipt(raw,expected){
+ if(raw?.protocol!=='P07-UPLOAD-RECEIPT-1'||!['ISSUED','BUSY','RECEIVED','COMPLETED','ABANDONED','CLOSED','CORRUPT','EXPIRED'].includes(raw.status)||!UUID.test(raw.upload_id)||!UUID.test(raw.task_id)||!UUID.test(raw.session_id)||!['SOURCE','TEMPLATE'].includes(raw.role)||!Number.isSafeInteger(raw.expected_bytes)||raw.expected_bytes<=0||raw.expected_bytes>(raw.role==='TEMPLATE'?5000000:20000000)||!HASH.test(raw.expected_sha256)||typeof raw.mime!=='string'||raw.mime.length>200||!['linked','removed','editable','can_resume','can_complete'].every(k=>typeof raw[k]==='boolean')||!(raw.source_id===null||UUID.test(raw.source_id))||!Number.isFinite(Date.parse(raw.expires_at)))fail('原上传回执不可核对，未恢复文件。');
+ if(expected)for(const k of ['upload_id','task_id','session_id','role','expected_bytes','expected_sha256','mime'])if(raw[k]!==expected[k])fail('原上传身份、角色或计量不同，未恢复文件。');
+ if((raw.can_resume||raw.can_complete)&&!raw.editable||raw.linked&&raw.removed||!raw.mime.length||!Number.isFinite(Date.parse(raw.observed_at))||raw.status==='COMPLETED'&&!raw.source_id||raw.can_complete&&raw.status!=='RECEIVED'||raw.can_resume&&raw.status!=='ISSUED'||(raw.linked||raw.removed)&&raw.status!=='COMPLETED')fail('原上传状态与恢复权限不一致。');return raw;
+}
+export function createUploadQueue(storage,scope,owner,uuid){
+ const name='p07-uploads-'+scope;
+ function read(){const raw=storage.get(name);if(raw==null)return [];if(raw.protocol!=='P07-UPLOAD-QUEUE-1'||raw.scope!==scope||raw.owner_id!==owner||!Array.isArray(raw.items)||raw.items.length>32||Object.keys(raw).some(k=>!['protocol','scope','owner_id','items'].includes(k)))fail('本机逐文件凭据异常，请核对原任务后联系售后，不要另建上传。');const items=raw.items.map(validateUploadItem);if(items.some(x=>!x)||new Set(items.map(x=>x.upload_id)).size!==items.length)fail('本机逐文件凭据不完整。');return items;}
+ function save(items){const value={protocol:'P07-UPLOAD-QUEUE-1',scope,owner_id:owner,items};storage.set(name,value);if(JSON.stringify(storage.get(name))!==JSON.stringify(value))fail('文件恢复凭据未可靠保存。');return items;}
+ function put(identity,phase,source=null){const rows=read(),old=rows.find(x=>x.upload_id===identity.upload_id);if(old)for(const k of ['task_id','session_id','role','expected_bytes','expected_sha256','mime'])if(identity[k]!==old[k])fail('同一upload的身份或计量被改变。');
+  if(old?.source_id&&source!==old.source_id&&phase!=='CLOSED')fail('原upload的source关联不能改变。');
+   const item=validateUploadItem({...identity,phase,source_id:source,complete_key:old?.complete_key??uuid(),link_key:old?.link_key??uuid(),resume_key:old?.resume_key??uuid(),abandon_key:old?.abandon_key??uuid()});if(!item)fail('文件恢复凭据不可保存。');
+  let next=rows.filter(x=>x.upload_id!==item.upload_id);if(next.length>=32)next=next.filter(x=>!['LINKED','REMOVED','ABANDONED','CLOSED'].includes(x.phase));if(next.length>=32)fail('待核对文件过多，请先核对旧上传。');next.push(item);save(next);return item;}
+ return {list:read,get(id){return read().find(x=>x.upload_id===id)??null;},register(identity){return put(identity,'UNKNOWN');},
+  observe(receipt){validateReceipt(receipt,this.get(receipt.upload_id));return put({upload_id:receipt.upload_id,task_id:receipt.task_id,session_id:receipt.session_id,role:receipt.role,expected_bytes:receipt.expected_bytes,expected_sha256:receipt.expected_sha256,mime:receipt.mime},receipt.status==='COMPLETED'?(receipt.removed?'REMOVED':receipt.linked?'LINKED':'COMPLETED'):receipt.status,receipt.source_id);},
+  markUnknown(id){const item=this.get(id);if(!item)fail('缺少原上传凭据。');return put(Object.fromEntries(Object.entries(item).filter(([k])=>!['phase','source_id','complete_key','link_key','resume_key','abandon_key'].includes(k))),'UNKNOWN',item.source_id);},
+  rotate(id,action){if(!['resume','abandon','complete','link'].includes(action))fail('恢复操作无效。');const rows=read(),item=rows.find(x=>x.upload_id===id);if(!item)fail('缺少原上传凭据。');item[action+'_key']=uuid();save(rows);return item[action+'_key'];}
+ };
+}
+export function uploadRows(items,receipts=[]){const labels={UNKNOWN:'回执待核对',ISSUED:'未完整接收',BUSY:'仍在传输',RECEIVED:'已接收，待完成',COMPLETED:'文件完成，待加入本次范围',LINKED:'已加入本次范围',REMOVED:'已明确移除',ABANDONED:'已放弃上传',CLOSED:'原环境已关闭',CORRUPT:'原件缺失或损坏',EXPIRED:'原上传已到期'};return items.map(item=>{const receipt=receipts.find(r=>r.upload_id===item.upload_id);return {upload_id:item.upload_id,role:item.role,phase:item.phase,title:(item.role==='TEMPLATE'?'规范':'资料')+' · '+item.upload_id.slice(-6),detail:labels[item.phase]+' · '+item.expected_bytes+' 字节',canResume:!!receipt?.can_resume,canComplete:!!receipt?.can_complete,canLink:receipt?.status==='COMPLETED'&&receipt.editable&&!receipt.linked&&!receipt.removed,canAbandon:!!receipt?.editable&&receipt.source_id===null&&!['COMPLETED','ABANDONED','CLOSED','BUSY'].includes(receipt.status)};});}

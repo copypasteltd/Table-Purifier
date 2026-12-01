@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R008原upload回执与逐文件恢复 / Original-upload receipts and per-file recovery
+
+- 前向0016固定upload身份/角色/计量/source及单调状态，接收/完成/续传/放弃使用原upload锁并锁后重读；原ACK丢失可独立核原文件hash，完成重试只得到同source且损坏不能假报完成。
+  Forward migration 0016 fixes upload identity, role, measurements, source binding and monotone state. Transfer/finalization/resume/abandon operations lock and reread the original upload; independent file hashes recover missing acknowledgements and completion retries never create another source or accept corruption.
+- 上传token期限不释放未放弃额度；原件与待上传跨角色/文字统一预算，未核对关联文件阻断分析。最多三次同ID续期轮换token，删除中/关闭/撤权不恢复；许可响应随原Session清理。
+  Expired transfer tokens do not release pending reservations. Existing inputs and pending files share role/count/byte budgets with text; unresolved uploads block analysis. Up to three same-ID renewals rotate tokens; deleted/closed/revoked contexts cannot resume, and grant responses are purged with the Session.
+- 两端无正文逐文件队列保留原ID/计量/阶段/动作键，不存文件名/路径/token。三种ACK丢失先核原upload，已收不重传，完成/关联不重复；跨端放弃与账号切换核对，续传须明确选择同hash原文件。
+  Native clients persist content-free per-file metadata, not filenames, paths or tokens. Lost transfer/completion/association acknowledgements query the original upload, never retransmit received bytes or duplicate source links. Cross-client abandonment/account changes are reconciled; retransmission requires explicit selection of the exact original file.
+- 增加原生DB与双端生产客户端故障/并发/预算/状态/source防改/原件损坏回归，190布局场景/44交互通过；上传状态截图、录屏/GIF及清单重采。真实picker、四设备网络、生产断电/孤儿GC仍OPEN，不部署或启售。
+  Added native-DB and production-client fault, concurrency, quota, state/source integrity and corruption tests. The 190-layout/44-interaction synthetic audit passes with refreshed screenshots, recordings/GIFs and manifests. Live pickers, four-device networking, production power loss and orphan GC remain open; no deployment or sales.
+
 ### 2026-12-02 — R007原请求恢复与账号重授权 / Original-request recovery and account reauthorization
 
 - 前向0015增加安全恢复引用与不可变取消墓碑；原动作查询不回放正文，明确停止与迟到原请求同锁，已提交不撤销、BUSY/NOT_OBSERVED不当失败。收银仅找原订单引用，不自动重付。

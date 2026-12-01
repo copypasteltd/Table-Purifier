@@ -170,7 +170,7 @@ async function upload(path, grant) {
     [provider === "ALIPAY" ? "headers" : "header"]: { Authorization: "Bearer " + grant.upload_token }
   }));
   const status = (_a3 = r.status) != null ? _a3 : r.statusCode;
-  if (status !== 200) throw new Error("\u6587\u4EF6\u5C1A\u672A\u63A5\u6536\u5B8C\u6210\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u4E0A\u4F20\u3002");
+  if (status !== 200) throw new Error("\u539F\u6587\u4EF6\u63A5\u6536\u7ED3\u679C\u5F85\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u4E0A\u4F20\u56DE\u6267\uFF0C\u4E0D\u8981\u53E6\u5EFA\u4E0A\u4F20\u3002");
   return typeof r.data === "string" ? JSON.parse(r.data) : r.data;
 }
 async function pay(payload) {
@@ -280,7 +280,7 @@ function safeRequestPath(path) {
   if (typeof path !== "string" || path.length > 1400 || path.includes("%") || path.includes("..") || path.includes("#") || path.includes("\\")) return false;
   const parts = path.split("?");
   if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path)) return false;
-  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
+  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
   if (!parts[0].split("/").slice(1).every((s) => staticParts.has(s) || UUID.test(s))) return false;
   return !parts[1] || parts[1].split("&").every((q) => /^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
 }
@@ -338,14 +338,105 @@ function createJournal(storage, scope2, owner) {
   };
 }
 
-// miniapp/src/client.js
+// miniapp/src/upload-queue.js
 var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var HASH2 = /^[a-f0-9]{64}$/;
+var PHASES = ["UNKNOWN", "ISSUED", "BUSY", "RECEIVED", "COMPLETED", "LINKED", "REMOVED", "ABANDONED", "CLOSED", "CORRUPT", "EXPIRED"];
+var KEYS = ["upload_id", "task_id", "session_id", "role", "expected_bytes", "expected_sha256", "mime", "phase", "source_id", "complete_key", "link_key", "resume_key", "abandon_key"];
+var fail = (message) => {
+  const e = new Error(message);
+  e.code = "UPLOAD_RECOVERY_INVALID";
+  throw e;
+};
+function validateUploadItem(raw2) {
+  if (!raw2 || typeof raw2 !== "object" || Object.keys(raw2).some((k) => !KEYS.includes(k)) || KEYS.some((k) => !Object.prototype.hasOwnProperty.call(raw2, k))) return null;
+  if (!["upload_id", "task_id", "session_id", "complete_key", "link_key", "resume_key", "abandon_key"].every((k) => UUID2.test(raw2[k])) || !["SOURCE", "TEMPLATE"].includes(raw2.role) || !Number.isSafeInteger(raw2.expected_bytes) || raw2.expected_bytes < 1 || raw2.expected_bytes > (raw2.role === "TEMPLATE" ? 5e6 : 2e7) || !HASH2.test(raw2.expected_sha256) || typeof raw2.mime !== "string" || raw2.mime.length > 200 || !PHASES.includes(raw2.phase) || !(raw2.source_id === null || UUID2.test(raw2.source_id))) return null;
+  return Object.fromEntries(KEYS.map((k) => [k, raw2[k]]));
+}
+function validateReceipt(raw2, expected) {
+  if ((raw2 == null ? void 0 : raw2.protocol) !== "P07-UPLOAD-RECEIPT-1" || !["ISSUED", "BUSY", "RECEIVED", "COMPLETED", "ABANDONED", "CLOSED", "CORRUPT", "EXPIRED"].includes(raw2.status) || !UUID2.test(raw2.upload_id) || !UUID2.test(raw2.task_id) || !UUID2.test(raw2.session_id) || !["SOURCE", "TEMPLATE"].includes(raw2.role) || !Number.isSafeInteger(raw2.expected_bytes) || raw2.expected_bytes <= 0 || raw2.expected_bytes > (raw2.role === "TEMPLATE" ? 5e6 : 2e7) || !HASH2.test(raw2.expected_sha256) || typeof raw2.mime !== "string" || raw2.mime.length > 200 || !["linked", "removed", "editable", "can_resume", "can_complete"].every((k) => typeof raw2[k] === "boolean") || !(raw2.source_id === null || UUID2.test(raw2.source_id)) || !Number.isFinite(Date.parse(raw2.expires_at))) fail("\u539F\u4E0A\u4F20\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u672A\u6062\u590D\u6587\u4EF6\u3002");
+  if (expected) {
+    for (const k of ["upload_id", "task_id", "session_id", "role", "expected_bytes", "expected_sha256", "mime"]) if (raw2[k] !== expected[k]) fail("\u539F\u4E0A\u4F20\u8EAB\u4EFD\u3001\u89D2\u8272\u6216\u8BA1\u91CF\u4E0D\u540C\uFF0C\u672A\u6062\u590D\u6587\u4EF6\u3002");
+  }
+  if ((raw2.can_resume || raw2.can_complete) && !raw2.editable || raw2.linked && raw2.removed || !raw2.mime.length || !Number.isFinite(Date.parse(raw2.observed_at)) || raw2.status === "COMPLETED" && !raw2.source_id || raw2.can_complete && raw2.status !== "RECEIVED" || raw2.can_resume && raw2.status !== "ISSUED" || (raw2.linked || raw2.removed) && raw2.status !== "COMPLETED") fail("\u539F\u4E0A\u4F20\u72B6\u6001\u4E0E\u6062\u590D\u6743\u9650\u4E0D\u4E00\u81F4\u3002");
+  return raw2;
+}
+function createUploadQueue(storage, scope2, owner, uuid2) {
+  const name = "p07-uploads-" + scope2;
+  function read() {
+    const raw2 = storage.get(name);
+    if (raw2 == null) return [];
+    if (raw2.protocol !== "P07-UPLOAD-QUEUE-1" || raw2.scope !== scope2 || raw2.owner_id !== owner || !Array.isArray(raw2.items) || raw2.items.length > 32 || Object.keys(raw2).some((k) => !["protocol", "scope", "owner_id", "items"].includes(k))) fail("\u672C\u673A\u9010\u6587\u4EF6\u51ED\u636E\u5F02\u5E38\uFF0C\u8BF7\u6838\u5BF9\u539F\u4EFB\u52A1\u540E\u8054\u7CFB\u552E\u540E\uFF0C\u4E0D\u8981\u53E6\u5EFA\u4E0A\u4F20\u3002");
+    const items = raw2.items.map(validateUploadItem);
+    if (items.some((x) => !x) || new Set(items.map((x) => x.upload_id)).size !== items.length) fail("\u672C\u673A\u9010\u6587\u4EF6\u51ED\u636E\u4E0D\u5B8C\u6574\u3002");
+    return items;
+  }
+  function save(items) {
+    const value = { protocol: "P07-UPLOAD-QUEUE-1", scope: scope2, owner_id: owner, items };
+    storage.set(name, value);
+    if (JSON.stringify(storage.get(name)) !== JSON.stringify(value)) fail("\u6587\u4EF6\u6062\u590D\u51ED\u636E\u672A\u53EF\u9760\u4FDD\u5B58\u3002");
+    return items;
+  }
+  function put(identity, phase, source = null) {
+    var _a3, _b2, _c, _d;
+    const rows = read(), old = rows.find((x) => x.upload_id === identity.upload_id);
+    if (old) {
+      for (const k of ["task_id", "session_id", "role", "expected_bytes", "expected_sha256", "mime"]) if (identity[k] !== old[k]) fail("\u540C\u4E00upload\u7684\u8EAB\u4EFD\u6216\u8BA1\u91CF\u88AB\u6539\u53D8\u3002");
+    }
+    if ((old == null ? void 0 : old.source_id) && source !== old.source_id && phase !== "CLOSED") fail("\u539Fupload\u7684source\u5173\u8054\u4E0D\u80FD\u6539\u53D8\u3002");
+    const item = validateUploadItem(__spreadProps(__spreadValues({}, identity), { phase, source_id: source, complete_key: (_a3 = old == null ? void 0 : old.complete_key) != null ? _a3 : uuid2(), link_key: (_b2 = old == null ? void 0 : old.link_key) != null ? _b2 : uuid2(), resume_key: (_c = old == null ? void 0 : old.resume_key) != null ? _c : uuid2(), abandon_key: (_d = old == null ? void 0 : old.abandon_key) != null ? _d : uuid2() }));
+    if (!item) fail("\u6587\u4EF6\u6062\u590D\u51ED\u636E\u4E0D\u53EF\u4FDD\u5B58\u3002");
+    let next = rows.filter((x) => x.upload_id !== item.upload_id);
+    if (next.length >= 32) next = next.filter((x) => !["LINKED", "REMOVED", "ABANDONED", "CLOSED"].includes(x.phase));
+    if (next.length >= 32) fail("\u5F85\u6838\u5BF9\u6587\u4EF6\u8FC7\u591A\uFF0C\u8BF7\u5148\u6838\u5BF9\u65E7\u4E0A\u4F20\u3002");
+    next.push(item);
+    save(next);
+    return item;
+  }
+  return {
+    list: read,
+    get(id) {
+      var _a3;
+      return (_a3 = read().find((x) => x.upload_id === id)) != null ? _a3 : null;
+    },
+    register(identity) {
+      return put(identity, "UNKNOWN");
+    },
+    observe(receipt) {
+      validateReceipt(receipt, this.get(receipt.upload_id));
+      return put({ upload_id: receipt.upload_id, task_id: receipt.task_id, session_id: receipt.session_id, role: receipt.role, expected_bytes: receipt.expected_bytes, expected_sha256: receipt.expected_sha256, mime: receipt.mime }, receipt.status === "COMPLETED" ? receipt.removed ? "REMOVED" : receipt.linked ? "LINKED" : "COMPLETED" : receipt.status, receipt.source_id);
+    },
+    markUnknown(id) {
+      const item = this.get(id);
+      if (!item) fail("\u7F3A\u5C11\u539F\u4E0A\u4F20\u51ED\u636E\u3002");
+      return put(Object.fromEntries(Object.entries(item).filter(([k]) => !["phase", "source_id", "complete_key", "link_key", "resume_key", "abandon_key"].includes(k))), "UNKNOWN", item.source_id);
+    },
+    rotate(id, action) {
+      if (!["resume", "abandon", "complete", "link"].includes(action)) fail("\u6062\u590D\u64CD\u4F5C\u65E0\u6548\u3002");
+      const rows = read(), item = rows.find((x) => x.upload_id === id);
+      if (!item) fail("\u7F3A\u5C11\u539F\u4E0A\u4F20\u51ED\u636E\u3002");
+      item[action + "_key"] = uuid2();
+      save(rows);
+      return item[action + "_key"];
+    }
+  };
+}
+function uploadRows(items, receipts = []) {
+  const labels2 = { UNKNOWN: "\u56DE\u6267\u5F85\u6838\u5BF9", ISSUED: "\u672A\u5B8C\u6574\u63A5\u6536", BUSY: "\u4ECD\u5728\u4F20\u8F93", RECEIVED: "\u5DF2\u63A5\u6536\uFF0C\u5F85\u5B8C\u6210", COMPLETED: "\u6587\u4EF6\u5B8C\u6210\uFF0C\u5F85\u52A0\u5165\u672C\u6B21\u8303\u56F4", LINKED: "\u5DF2\u52A0\u5165\u672C\u6B21\u8303\u56F4", REMOVED: "\u5DF2\u660E\u786E\u79FB\u9664", ABANDONED: "\u5DF2\u653E\u5F03\u4E0A\u4F20", CLOSED: "\u539F\u73AF\u5883\u5DF2\u5173\u95ED", CORRUPT: "\u539F\u4EF6\u7F3A\u5931\u6216\u635F\u574F", EXPIRED: "\u539F\u4E0A\u4F20\u5DF2\u5230\u671F" };
+  return items.map((item) => {
+    const receipt = receipts.find((r) => r.upload_id === item.upload_id);
+    return { upload_id: item.upload_id, role: item.role, phase: item.phase, title: (item.role === "TEMPLATE" ? "\u89C4\u8303" : "\u8D44\u6599") + " \xB7 " + item.upload_id.slice(-6), detail: labels2[item.phase] + " \xB7 " + item.expected_bytes + " \u5B57\u8282", canResume: !!(receipt == null ? void 0 : receipt.can_resume), canComplete: !!(receipt == null ? void 0 : receipt.can_complete), canLink: (receipt == null ? void 0 : receipt.status) === "COMPLETED" && receipt.editable && !receipt.linked && !receipt.removed, canAbandon: !!(receipt == null ? void 0 : receipt.editable) && receipt.source_id === null && !["COMPLETED", "ABANDONED", "CLOSED", "BUSY"].includes(receipt.status) };
+  });
+}
+
+// miniapp/src/client.js
+var UUID3 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 var service = digestText(provider + "|" + options.appAlias + "|" + apiBase);
 var loginKey = "p07-login-" + service;
 var authKey = "p07-auth-required-" + service;
 var savedLogin = getStored(loginKey);
 var savedBlock = getStored(authKey);
-var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, capability: null, consent: null, reworkSession: null, reworkForRun: null, accountId: null, authRequired: !!savedBlock, accountChanged: false, recoveryResult: null };
+var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, capability: null, consent: null, reworkSession: null, reworkForRun: null, accountId: null, authRequired: !!savedBlock, accountChanged: false, recoveryResult: null, uploadReceipts: [] };
 var token = savedLogin && typeof savedLogin.token === "string" && /^[a-f0-9]{64}$/.test(savedLogin.token) ? savedLogin.token : null;
 var _a;
 var expires = (_a = savedLogin == null ? void 0 : savedLogin.expires) != null ? _a : null;
@@ -355,6 +446,7 @@ var verified = false;
 var loginPromise = null;
 var scope = null;
 var journal = null;
+var uploadQueue = null;
 var identityEpoch = 0;
 function fault(code, message) {
   const e = new Error(message);
@@ -366,6 +458,7 @@ function resetMemory() {
   state.draftGoal = "";
   state.draftMode = "DISCOVER";
   state.correction = false;
+  state.uploadReceipts = [];
 }
 function expire() {
   var _a3, _b2;
@@ -389,7 +482,7 @@ async function raw(path, method = "GET", body, key) {
 }
 async function bindAccount() {
   const context = await raw("/transport/v1/auth/context");
-  if (!UUID2.test(context == null ? void 0 : context.account_id) || context.provider !== provider || context.app_alias !== options.appAlias) throw fault("AUTH_CONTEXT_INVALID", "\u5F53\u524D\u8D26\u53F7\u4E0A\u4E0B\u6587\u4E0D\u53EF\u6838\u5BF9\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002");
+  if (!UUID3.test(context == null ? void 0 : context.account_id) || context.provider !== provider || context.app_alias !== options.appAlias) throw fault("AUTH_CONTEXT_INVALID", "\u5F53\u524D\u8D26\u53F7\u4E0A\u4E0B\u6587\u4E0D\u53EF\u6838\u5BF9\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002");
   const changed = !!expectedOwner && expectedOwner !== context.account_id || !!state.accountId && state.accountId !== context.account_id;
   if (changed) {
     identityEpoch++;
@@ -397,10 +490,11 @@ async function bindAccount() {
     state.accountChanged = true;
   }
   state.accountId = context.account_id;
-  state.consent = UUID2.test(context.process_consent_id) ? context.process_consent_id : null;
+  state.consent = UUID3.test(context.process_consent_id) ? context.process_consent_id : null;
   expectedOwner = context.account_id;
   scope = journalContext(context.account_id, provider, options.appAlias, apiBase);
   journal = createJournal({ get: readStoredStrict, set: store, remove: forget }, scope, context.account_id);
+  uploadQueue = createUploadQueue({ get: readStoredStrict, set: store, remove: forget }, scope, context.account_id, uuid);
   verified = true;
   store(loginKey, { token, expires, owner_id: context.account_id });
   return context;
@@ -416,7 +510,7 @@ async function authenticate() {
     const generation = identityEpoch;
     if (!token) {
       const code = await loginCode(), key = uuid(), r = await request("/v1/p07/auth/platform-sessions", "POST", { provider, app_alias: options.appAlias, one_time_code: code }, null, key);
-      if (!/^[a-f0-9]{64}$/.test(r == null ? void 0 : r.session_token) || !UUID2.test(r.account_id) || !Number.isFinite(Date.parse(r.expires_at))) throw fault("AUTH_CONTEXT_INVALID", "\u5E73\u53F0\u767B\u5F55\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\u3002");
+      if (!/^[a-f0-9]{64}$/.test(r == null ? void 0 : r.session_token) || !UUID3.test(r.account_id) || !Number.isFinite(Date.parse(r.expires_at))) throw fault("AUTH_CONTEXT_INVALID", "\u5E73\u53F0\u767B\u5F55\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\u3002");
       if (generation !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u767B\u5F55\u6D41\u7A0B\u5DF2\u4EA4\u63A5\uFF0C\u65E7\u6388\u6743\u7ED3\u679C\u4E0D\u4F1A\u7528\u4E8E\u5F53\u524D\u8D26\u53F7\u3002");
       token = r.session_token;
       expires = r.expires_at;
@@ -446,7 +540,7 @@ var currentKey = () => scope ? "p07-current-" + scope : null;
 function safeIds(raw2) {
   if (!raw2 || raw2.protocol !== "P07-CURRENT-1" || raw2.scope !== scope || raw2.owner_id !== state.accountId) return {};
   const result = {};
-  for (const k of ["session", "task", "run", "order", "reworkSession", "reworkForRun"]) if (UUID2.test(raw2[k])) result[k] = raw2[k];
+  for (const k of ["session", "task", "run", "order", "reworkSession", "reworkForRun"]) if (UUID3.test(raw2[k])) result[k] = raw2[k];
   if (raw2.purpose === "PLATFORM_CORRECTION") result.purpose = raw2.purpose;
   return result;
 }
@@ -458,9 +552,10 @@ function saveIds(ids) {
   if (JSON.stringify(observed) !== JSON.stringify(expected)) throw fault("RECOVERY_STORAGE_INVALID", "\u5F53\u524D\u8D44\u6E90\u5F15\u7528\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
 }
 function responseRefs(path, body, result) {
+  var _a3, _b2, _c, _d, _e;
   const old = safeIds(getStored(currentKey())), ids = __spreadValues({}, old);
   for (const row of [body, result]) if (row && typeof row === "object") {
-    for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID2.test(row[from])) ids[to] = row[from];
+    for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID3.test(row[from])) ids[to] = row[from];
   }
   if (path.endsWith("/rework-sessions")) {
     ids.session = old.session;
@@ -473,7 +568,12 @@ function responseRefs(path, body, result) {
     delete ids.order;
     if (path.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
   }
-  if (UUID2.test(result == null ? void 0 : result.deletion_request_id)) rememberDeletion(result);
+  if (UUID3.test(result == null ? void 0 : result.upload_id) && path.endsWith("/upload-sessions")) {
+    const task = path.split("/").at(-2), session = (_b2 = (_a3 = state.session) == null ? void 0 : _a3.session_id) != null ? _b2 : old.session;
+    if (!UUID3.test(task) || !UUID3.test(session) || !body || ((_c = result.limits) == null ? void 0 : _c.sha256) !== body.sha256 || ((_d = result.limits) == null ? void 0 : _d.bytes) !== body.bytes || ((_e = result.limits) == null ? void 0 : _e.mime) !== body.mime) throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u8BF7\u6C42\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
+    uploadQueue.register({ upload_id: result.upload_id, task_id: task, session_id: session, role: body.role, expected_bytes: body.bytes, expected_sha256: body.sha256, mime: body.mime });
+  }
+  if (UUID3.test(result == null ? void 0 : result.deletion_request_id)) rememberDeletion(result);
   saveIds(ids);
 }
 async function send(path, method = "GET", body, key) {
@@ -502,9 +602,9 @@ function remember() {
   const ids = { purpose: state.correction ? "PLATFORM_CORRECTION" : null };
   for (const [from, to] of [["session", "session"], ["task", "task"], ["run", "run"], ["order", "order"], ["reworkSession", "reworkSession"]]) {
     const id = (_a3 = state[from]) == null ? void 0 : _a3[from === "reworkSession" ? "session_id" : from + "_id"];
-    if (UUID2.test(id)) ids[to] = id;
+    if (UUID3.test(id)) ids[to] = id;
   }
-  if (UUID2.test(state.reworkForRun)) ids.reworkForRun = state.reworkForRun;
+  if (UUID3.test(state.reworkForRun)) ids.reworkForRun = state.reworkForRun;
   saveIds(ids);
 }
 async function restore() {
@@ -546,10 +646,10 @@ async function businessTransport(path, method = "GET", body, key) {
 }
 function deletionReference() {
   const value = scope ? getStored("p07-deletion-" + scope) : null;
-  return (value == null ? void 0 : value.owner_id) === state.accountId && UUID2.test(value.id) ? value.id : null;
+  return (value == null ? void 0 : value.owner_id) === state.accountId && UUID3.test(value.id) ? value.id : null;
 }
 function rememberDeletion(job) {
-  if (scope && UUID2.test(job == null ? void 0 : job.deletion_request_id)) store("p07-deletion-" + scope, { owner_id: state.accountId, id: job.deletion_request_id });
+  if (scope && UUID3.test(job == null ? void 0 : job.deletion_request_id)) store("p07-deletion-" + scope, { owner_id: state.accountId, id: job.deletion_request_id });
 }
 function clearDraft(preserveReferences = false) {
   resetMemory();
@@ -583,7 +683,7 @@ function validateObservation(data) {
   if ((data == null ? void 0 : data.protocol) !== "P07-REQUEST-RECOVERY-1" || data.replay_allowed !== false || !["COMMITTED", "RETIRED", "CANCELED", "NOT_OBSERVED", "BUSY", "LEGACY_UNAVAILABLE", "ORDER_REFERENCE"].includes(data.status) || !data.references || typeof data.references !== "object") throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u6838\u5BF9\u54CD\u5E94\u4E0D\u53EF\u7528\uFF0C\u672A\u89E3\u9664\u63D0\u4EA4\u4FDD\u62A4\u3002");
   const refs = {}, allowed = ["session_id", "task_id", "run_id", "order_id", "operation_id", "template_id", "deletion_request_id", "upload_id", "source_id", "contract_id", "binding_id", "quote_id", "ticket_id", "consent_id", "authorization_id"];
   for (const [key, value] of Object.entries(data.references)) {
-    if (!allowed.includes(key) || !UUID2.test(value)) throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u5F15\u7528\u4E0D\u53EF\u6838\u5BF9\u3002");
+    if (!allowed.includes(key) || !UUID3.test(value)) throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u5F15\u7528\u4E0D\u53EF\u6838\u5BF9\u3002");
     refs[key] = value;
   }
   return __spreadProps(__spreadValues({}, data), { references: refs });
@@ -626,6 +726,14 @@ async function acknowledgeRecovery() {
       saveIds({});
     }
   }
+  if (refs.upload_id) {
+    const receipt = validateReceipt(await raw("/transport/v1/uploads/" + refs.upload_id + "/receipt"), uploadQueue.get(refs.upload_id));
+    uploadQueue.observe(receipt);
+    if (entry.path.endsWith("/resume")) uploadQueue.rotate(refs.upload_id, "resume");
+  }
+  if (result.status === "CANCELED") {
+    for (const item of uploadQueue.list()) for (const action of ["resume", "abandon", "complete", "link"]) if (item[action + "_key"] === entry.key) uploadQueue.rotate(item.upload_id, action);
+  }
   journal.clear();
   state.recoveryResult = null;
   resetMemory();
@@ -639,6 +747,94 @@ async function acknowledgeRecovery() {
     remember();
   }
   return { status: result.status };
+}
+function uploadQueueView(taskId = ((_a3) => (_a3 = state.task) == null ? void 0 : _a3.task_id)()) {
+  if (!uploadQueue || !taskId) return [];
+  return uploadRows(uploadQueue.list().filter((i) => i.task_id === taskId), state.uploadReceipts);
+}
+async function refreshUploads(taskId = ((_a3) => (_a3 = state.task) == null ? void 0 : _a3.task_id)()) {
+  await authenticate();
+  if (!taskId) return [];
+  const result = await raw("/transport/v1/tasks/" + taskId + "/uploads");
+  if ((result == null ? void 0 : result.protocol) !== "P07-UPLOAD-LIST-1" || result.task_id !== taskId || result.complete !== true || !Array.isArray(result.items) || result.items.length > 11) throw fault("UPLOAD_RECOVERY_INVALID", "\u539F\u4EFB\u52A1\u4E0A\u4F20\u6E05\u5355\u4E0D\u5B8C\u6574\uFF0C\u672A\u81EA\u52A8\u6062\u590D\u3002");
+  const receipts = result.items.map((r) => validateReceipt(r, uploadQueue.get(r.upload_id)));
+  if (new Set(receipts.map((r) => r.upload_id)).size !== receipts.length || receipts.some((r) => r.task_id !== taskId || state.session && r.session_id !== state.session.session_id)) throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u6E05\u5355\u4E0D\u5C5E\u4E8E\u5F53\u524D\u4EFB\u52A1\u3002");
+  const present = new Set(receipts.map((r) => r.upload_id));
+  for (const known of uploadQueue.list().filter((i) => i.task_id === taskId && !present.has(i.upload_id) && !["ABANDONED", "CLOSED"].includes(i.phase))) {
+    const receipt = validateReceipt(await raw("/transport/v1/uploads/" + known.upload_id + "/receipt"), known);
+    receipts.push(receipt);
+  }
+  for (const receipt of receipts) uploadQueue.observe(receipt);
+  state.uploadReceipts = receipts;
+  return uploadQueueView(taskId);
+}
+async function readUploadReceipt(id) {
+  var _a3, _b2;
+  await authenticate();
+  const known = uploadQueue.get(id);
+  if (!known || known.task_id !== ((_a3 = state.task) == null ? void 0 : _a3.task_id) || known.session_id !== ((_b2 = state.session) == null ? void 0 : _b2.session_id)) throw fault("UPLOAD_SCOPE_MISMATCH", "\u8BF7\u9009\u62E9\u5F53\u524D\u4EFB\u52A1\u7684\u539F\u4E0A\u4F20\u3002");
+  const receipt = validateReceipt(await raw("/transport/v1/uploads/" + id + "/receipt"), known);
+  uploadQueue.observe(receipt);
+  state.uploadReceipts = [...state.uploadReceipts.filter((r) => r.upload_id !== id), receipt];
+  return receipt;
+}
+function matchingUpload(role, bytes, digest) {
+  var _a3;
+  return (_a3 = uploadQueue == null ? void 0 : uploadQueue.list().find((i) => {
+    var _a4;
+    return i.task_id === ((_a4 = state.task) == null ? void 0 : _a4.task_id) && i.role === role && i.expected_bytes === bytes && i.expected_sha256 === digest && !["REMOVED", "ABANDONED", "CLOSED"].includes(i.phase);
+  })) != null ? _a3 : null;
+}
+async function transferOriginalUpload(path, grant) {
+  var _a3, _b2, _c, _d, _e;
+  await authenticate();
+  if (journal.current()) throw fault("RECOVERY_REQUIRED", "\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21JSON\u63D0\u4EA4\uFF0C\u5F53\u524D\u4E0D\u4F1A\u4F20\u8F93\u6587\u4EF6\u3002");
+  const originalQueue = uploadQueue, known = originalQueue.get(grant == null ? void 0 : grant.upload_id), epoch = identityEpoch;
+  if (!known || known.task_id !== ((_a3 = state.task) == null ? void 0 : _a3.task_id) || known.session_id !== ((_b2 = state.session) == null ? void 0 : _b2.session_id) || grant.limited_upload_target !== apiBase + "/transport/v1/uploads/" + known.upload_id || ((_c = grant.limits) == null ? void 0 : _c.bytes) !== known.expected_bytes || ((_d = grant.limits) == null ? void 0 : _d.sha256) !== known.expected_sha256 || ((_e = grant.limits) == null ? void 0 : _e.mime) !== known.mime || typeof grant.upload_token !== "string") throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u4EFB\u52A1\u8BA1\u91CF\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
+  originalQueue.markUnknown(known.upload_id);
+  try {
+    const observed = await upload(path, grant);
+    if (epoch !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u8D26\u53F7\u5DF2\u53D8\u5316\uFF0C\u65E7\u4E0A\u4F20\u56DE\u6267\u4E0D\u4F1A\u7528\u4E8E\u65B0\u8D26\u53F7\u3002");
+    if ((observed == null ? void 0 : observed.upload_id) !== known.upload_id || observed.observed_bytes !== known.expected_bytes || observed.observed_sha256 !== known.expected_sha256) throw fault("UPLOAD_RECEIPT_MISMATCH", "\u4E0A\u4F20\u54CD\u5E94\u4E0E\u539F\u8BB8\u53EF\u4E0D\u7B26\uFF0C\u8BF7\u67E5\u8BE2\u539F\u56DE\u6267\u3002");
+    return readUploadReceipt(known.upload_id);
+  } catch (e) {
+    if (epoch === identityEpoch) state.uploadReceipts = state.uploadReceipts.filter((r) => r.upload_id !== known.upload_id);
+    throw e;
+  }
+}
+async function resumeOriginalUpload(id, path, bytes, digest) {
+  const receipt = await readUploadReceipt(id);
+  if (!receipt.can_resume) throw fault("UPLOAD_RESUME_UNAVAILABLE", "\u539F\u4E0A\u4F20\u4E0D\u662F\u5F85\u7EED\u4F20\u72B6\u6001\uFF0C\u8BF7\u5148\u6838\u5BF9\u56DE\u6267\u3002");
+  const item = uploadQueue.get(id);
+  if (bytes !== item.expected_bytes || digest !== item.expected_sha256) throw fault("UPLOAD_IDENTITY_MISMATCH", "\u8BF7\u91CD\u65B0\u9009\u62E9\u4E0E\u539Fupload\u5927\u5C0F\u3001\u6458\u8981\u5B8C\u5168\u4E00\u81F4\u7684\u6587\u4EF6\u3002\u4E0D\u4F1A\u521B\u5EFA\u65B0\u4E0A\u4F20\u3002");
+  const grant = await businessTransport("/uploads/" + id + "/resume", "POST", { expected_bytes: bytes, expected_sha256: digest }, item.resume_key);
+  uploadQueue.rotate(id, "resume");
+  return transferOriginalUpload(path, grant);
+}
+async function finishOriginalUpload(id) {
+  var _a3;
+  let receipt = await readUploadReceipt(id);
+  if (!receipt.editable) throw fault("UPLOAD_RESUME_UNAVAILABLE", "\u5F53\u524D\u4EFB\u52A1\u4E0D\u53EF\u7EE7\u7EED\u6587\u4EF6\u63A5\u6536\u6216\u8D44\u6599\u5173\u8054\u3002");
+  const item = uploadQueue.get(id);
+  if (receipt.status === "RECEIVED") {
+    await api("/uploads/" + id + "/complete", "POST", { observed_hash: item.expected_sha256 }, item.complete_key);
+    receipt = await readUploadReceipt(id);
+  }
+  if (receipt.status !== "COMPLETED") throw fault("UPLOAD_NOT_RECEIVED", "\u539F\u6587\u4EF6\u5C1A\u672A\u5B8C\u6574\u63A5\u6536\uFF0C\u8BF7\u5148\u67E5\u8BE2\u56DE\u6267\u3002");
+  if (receipt.removed) throw fault("UPLOAD_SCOPE_REMOVED", "\u6B64\u539F\u4EF6\u5DF2\u7531\u7528\u6237\u660E\u786E\u79FB\u9664\uFF0C\u4E0D\u4F1A\u6062\u590D\u539F\u8303\u56F4\u3002");
+  if (receipt.linked) return receipt;
+  const task = await refreshTask();
+  if (task.task_id !== receipt.task_id || ((_a3 = state.session) == null ? void 0 : _a3.session_id) !== receipt.session_id) throw fault("UPLOAD_SCOPE_MISMATCH", "\u9875\u9762\u4EFB\u52A1\u5DF2\u5207\u6362\uFF0C\u65E7\u6587\u4EF6\u4E0D\u4F1A\u52A0\u5165\u5F53\u524D\u8303\u56F4\u3002");
+  if (receipt.role === "TEMPLATE") await api("/tasks/" + task.task_id + "/standard", "POST", { expected_task_version: task.version, template_source_id: receipt.source_id }, item.link_key);
+  else await api("/tasks/" + task.task_id + "/sources", "POST", { role: "SOURCE", source_id: receipt.source_id, expected_task_version: task.version }, item.link_key);
+  return readUploadReceipt(id);
+}
+async function abandonOriginalUpload(id) {
+  const receipt = await readUploadReceipt(id);
+  if (!receipt.editable || receipt.source_id !== null || ["COMPLETED", "BUSY", "CLOSED", "ABANDONED"].includes(receipt.status)) throw fault("UPLOAD_RESUME_UNAVAILABLE", "\u6B64\u539F\u4E0A\u4F20\u4E0D\u80FD\u76F4\u63A5\u653E\u5F03\uFF0C\u8BF7\u5148\u6838\u5BF9\u56DE\u6267\u3002");
+  const item = uploadQueue.get(id);
+  await businessTransport("/uploads/" + id + "/abandon", "POST", { expected_bytes: item.expected_bytes, expected_sha256: item.expected_sha256 }, item.abandon_key);
+  return readUploadReceipt(id);
 }
 
 // miniapp/src/pages.generated.js
@@ -888,6 +1084,7 @@ function createPage(page) {
       note: "",
       category: "\u8D44\u6599\u6574\u7406\u95EE\u9898",
       supportAccess: false,
+      uploadItems: [],
       sources: [],
       homeSources: [],
       sourceCount: 0,
@@ -971,7 +1168,13 @@ function createPage(page) {
       } catch (e) {
         this.setData(__spreadValues({ error: (_a3 = e.message) != null ? _a3 : "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002", authRequired: !!state.authRequired, conflictVersions: e.currentVersions ? Object.entries(e.currentVersions).map(([k, v]) => k + "\uFF1A" + v).join("\uFF1B") : this.data.conflictVersions }, e.requestId ? { notice: "\u8BF7\u6C42\u7F16\u53F7\uFF1A" + e.requestId } : {}));
       } finally {
-        this.setData({ loading: false, authRequired: !!state.authRequired, recovery: recoveryView() });
+        let uploadItems = this.data.uploadItems;
+        try {
+          uploadItems = uploadQueueView();
+        } catch (e) {
+          uploadItems = [];
+        }
+        this.setData({ loading: false, authRequired: !!state.authRequired, recovery: recoveryView(), uploadItems });
       }
     },
     key(action) {
@@ -1085,6 +1288,7 @@ function createPage(page) {
       }
       if (state.session) state.session = await api("/agent-sessions/" + state.session.session_id);
       if (state.task) await refreshTask();
+      if (state.task && ["MP01", "MP02", "MP03"].includes(page)) this.setData({ uploadItems: await refreshUploads() });
       if (state.correction && !state.task) this.setData({ mode: "PROVIDED", notice: "\u8FD9\u662F\u539F\u5355\u7EA0\u9519\u7684\u65B0\u4F1A\u8BDD\u3002\u8BF7\u91CD\u4F20\u9700\u8981\u6838\u5BF9\u7684\u539F\u59CB\u8D44\u6599\uFF0C\u5206\u6790\u786E\u8BA4\u540E\u518D\u63D0\u4EA4\u9650\u65F6\u552E\u540E\u5BA1\u6838\uFF1B\u5BA1\u6838\u901A\u8FC7\u524D\u4E0D\u6536\u53D6\u7B2C\u4E8C\u6B21\u8D39\u7528\u3002" });
       const env = environment();
       if (!state.capability) state.capability = await api("/capabilities?" + Object.entries(env).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), "GET", null, null, true);
@@ -1211,7 +1415,7 @@ function createPage(page) {
       this.perform(() => this.act(action, id));
     },
     async act(action, id) {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m;
       const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
       if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
       if (action === "refresh") {
@@ -1243,6 +1447,35 @@ function createPage(page) {
         this.route = {};
         this.editorKey = null;
         this.setData({ notice: "\u5DF2\u6838\u5BF9\u539F\u52A8\u4F5C\uFF0C\u91CD\u65B0\u8BFB\u53D6\u5F53\u524D\u8D44\u6E90\u3002\u6CA1\u6709\u91CD\u53D1\u63D0\u4EA4\u6216\u6253\u5F00\u6536\u94F6\u3002", recovery: null, error: "" });
+        await this.refresh();
+        return;
+      }
+      if (action === "upload-check") {
+        await readUploadReceipt(id);
+        this.setData({ uploadItems: uploadQueueView(), notice: "\u5DF2\u72EC\u7ACB\u6838\u5BF9\u539F\u6587\u4EF6\u5B57\u8282\u548C\u6458\u8981\uFF1B\u6CA1\u6709\u91CD\u65B0\u4E0A\u4F20\u3002" });
+        return;
+      }
+      if (action === "upload-finish") {
+        await finishOriginalUpload(id);
+        this.setData({ notice: "\u539F\u6587\u4EF6\u5DF2\u5B8C\u6210\u5E76\u6838\u5BF9\u5173\u8054\uFF1B\u6CA1\u6709\u521B\u5EFA\u7B2C\u4E8C\u4E2A\u4E0A\u4F20\u3002" });
+        await this.refresh();
+        return;
+      }
+      if (action === "upload-abandon") {
+        if (!await confirm("\u653E\u5F03\u672A\u5B8C\u6210\u7684\u539F\u4E0A\u4F20", "\u53EA\u653E\u5F03\u8FD9\u4E2A\u539Fupload\uFF1B\u5DF2\u5B8C\u6210\u539F\u4EF6\u4E0D\u80FD\u5728\u8FD9\u91CC\u5220\u9664\u3002\u672A\u5B8C\u6210\u63A5\u6536\u526F\u672C\u4F1A\u6E05\u7406\u5E76\u91CA\u653E\u5176\u9884\u7559\u989D\u5EA6\u3002", "\u653E\u5F03\u6B64\u4E0A\u4F20")) return;
+        await abandonOriginalUpload(id);
+        await this.refresh();
+        return;
+      }
+      if (action === "upload-resume") {
+        const receipt = await readUploadReceipt(id);
+        if (!receipt.can_resume) throw new Error("\u539F\u4E0A\u4F20\u5F53\u524D\u4E0D\u80FD\u7EED\u4F20\uFF0C\u8BF7\u5148\u6838\u5BF9\u56DE\u6267\u3002");
+        if (!((_c = state.capability) == null ? void 0 : _c.flags[receipt.role === "TEMPLATE" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u73AF\u5883\u672A\u5F00\u653E\u6B64\u6587\u4EF6\u80FD\u529B\uFF0C\u4E0D\u80FD\u7EED\u4F20\u3002");
+        const selected = receipt.mime.startsWith("image/") ? await chooseImage() : await chooseOffice();
+        if (!selected.path) throw new Error("\u672A\u9009\u62E9\u539F\u6587\u4EF6\u3002");
+        const bytes = await fileBytes(selected.path);
+        await resumeOriginalUpload(id, selected.path, bytes.length, sha256(bytes));
+        await finishOriginalUpload(id);
         await this.refresh();
         return;
       }
@@ -1279,8 +1512,8 @@ function createPage(page) {
         return;
       }
       if (action === "start-correction") {
-        const authorization = (_c = this.data.correction) == null ? void 0 : _c.authorization;
-        if ((authorization == null ? void 0 : authorization.status) !== "APPROVED" || !((_d = state.quote) == null ? void 0 : _d.quote_id)) throw new Error("\u8BF7\u5148\u67E5\u770B\u4F30\u8D39\uFF0C\u5E76\u7B49\u5F85\u539F\u5355\u7EA0\u9519\u5BA1\u6838\u901A\u8FC7\u3002");
+        const authorization = (_d = this.data.correction) == null ? void 0 : _d.authorization;
+        if ((authorization == null ? void 0 : authorization.status) !== "APPROVED" || !((_e = state.quote) == null ? void 0 : _e.quote_id)) throw new Error("\u8BF7\u5148\u67E5\u770B\u4F30\u8D39\uFF0C\u5E76\u7B49\u5F85\u539F\u5355\u7EA0\u9519\u5BA1\u6838\u901A\u8FC7\u3002");
         const p = await readPlan();
         state.run = await businessTransport("/corrections/" + authorization.authorization_id + "/runs", "POST", { session_id: state.session.session_id, contract_id: p.contract_id, plan_hash: p.plan.plan_hash, quote_id: state.quote.quote_id }, this.key("start-correction"));
         this.done("start-correction");
@@ -1386,18 +1619,28 @@ function createPage(page) {
         return;
       }
       if (action === "add-image" || action === "add-office" || action === "add-template") {
-        if (!((_e = state.capability) == null ? void 0 : _e.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
+        if (!((_f = state.capability) == null ? void 0 : _f.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
         const task = await this.ensureTask(), selected = action === "add-image" ? await chooseImage() : await chooseOffice();
         if (!selected.path) throw new Error("\u672A\u9009\u62E9\u6587\u4EF6\u3002");
         const bytes = await fileBytes(selected.path), role = action === "add-template" ? "TEMPLATE" : "SOURCE";
         if (bytes.length > (role === "TEMPLATE" ? 5e6 : 2e7)) throw new Error("\u6587\u4EF6\u8D85\u8FC7\u672C\u6B21\u5927\u5C0F\u9650\u5236\u3002");
         const png = bytes[0] === 137 && bytes[1] === 80, jpeg = bytes[0] === 255 && bytes[1] === 216, pdf = bytes[0] === 37 && bytes[1] === 80, zip = bytes[0] === 80 && bytes[1] === 75;
         const ext = selected.name.toLowerCase().split(".").pop(), mime = png ? "image/png" : jpeg ? "image/jpeg" : pdf ? "application/pdf" : zip && ext === "docx" ? "application/vnd.openxmlformats-officedocument.wordprocessingml.document" : zip ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : ext === "csv" ? "text/csv" : "text/plain";
-        const grant = await this.write("upload-grant", "/tasks/" + task.task_id + "/upload-sessions", { name: selected.name, bytes: bytes.length, sha256: sha256(bytes), mime, role });
-        const observed = await upload(selected.path, grant);
-        const completed = await this.write("upload-complete", "/uploads/" + grant.upload_id + "/complete", { observed_hash: observed.observed_sha256 });
-        if (role === "TEMPLATE") await this.write("standard", "/tasks/" + task.task_id + "/standard", { expected_task_version: (await refreshTask()).version, template_source_id: completed.source_id });
-        else await this.write("link-source", "/tasks/" + task.task_id + "/sources", { role: "SOURCE", source_id: completed.source_id, expected_task_version: (await refreshTask()).version });
+        await refreshUploads();
+        const digest = sha256(bytes), existing = matchingUpload(role, bytes.length, digest);
+        if (existing) {
+          const receipt = await readUploadReceipt(existing.upload_id);
+          if (receipt.can_resume) {
+            if (!await confirm("\u627E\u5230\u540C\u4E00\u6587\u4EF6\u7684\u539F\u4E0A\u4F20", "\u6CBF\u7528\u539Fupload\u7EED\u4F20\uFF0C\u4E0D\u521B\u5EFA\u7B2C\u4E8C\u4E2A\u4E0A\u4F20\u3002\u670D\u52A1\u5668\u4F1A\u6838\u5BF9\u5927\u5C0F\u548C\u6458\u8981\u3002", "\u7EE7\u7EED\u539F\u4E0A\u4F20")) return;
+            await resumeOriginalUpload(existing.upload_id, selected.path, bytes.length, digest);
+            await finishOriginalUpload(existing.upload_id);
+          } else if (receipt.status === "RECEIVED" || receipt.status === "COMPLETED") await finishOriginalUpload(existing.upload_id);
+          else throw new Error("\u540C\u4E00\u539F\u4E0A\u4F20\u4ECD\u5F85\u6838\u5BF9\u6216\u5DF2\u635F\u574F\uFF0C\u8BF7\u5148\u67E5\u8BE2\u56DE\u6267\u6216\u660E\u786E\u653E\u5F03\u672A\u5B8C\u6210\u9879\u3002");
+        } else {
+          const grant = await this.write("upload-grant", "/tasks/" + task.task_id + "/upload-sessions", { name: selected.name, bytes: bytes.length, sha256: digest, mime, role });
+          await transferOriginalUpload(selected.path, grant);
+          await finishOriginalUpload(grant.upload_id);
+        }
         await this.refresh();
         return;
       }
@@ -1410,7 +1653,7 @@ function createPage(page) {
       }
       if (action === "clear-sources") {
         if (!writable()) throw new Error("\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u8C03\u6574\u8D44\u6599\u3002");
-        const sources = (_g = (_f = state.task) == null ? void 0 : _f.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _g : [];
+        const sources = (_h = (_g = state.task) == null ? void 0 : _g.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _h : [];
         if (!sources.length) return;
         if (!await confirm("\u6E05\u7A7A\u6765\u6E90\u8D44\u6599", "\u79FB\u9664\u672C\u6B21\u5168\u90E8\u6765\u6E90\u8D44\u6599\uFF1B\u89C4\u8303\u6587\u4EF6\u4FDD\u7559\u3002\u540E\u7EED\u65B9\u6848\u548C\u672A\u4ED8\u62A5\u4EF7\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u3002", "\u6E05\u7A7A\u8D44\u6599")) return;
         try {
@@ -1498,7 +1741,7 @@ function createPage(page) {
       if (action === "checkout" || action === "continue-checkout") {
         if (state.correction) throw new Error("\u539F\u5355\u7EA0\u9519\u8BF7\u8D70\u552E\u540E\u5BA1\u6838\u4E0E\u539F\u5B9E\u4ED8\u6743\u76CA\u6838\u9A8C\u3002");
         if (!state.order) {
-          if (!((_h = state.quote) == null ? void 0 : _h.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
+          if (!((_i = state.quote) == null ? void 0 : _i.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
           state.order = await this.write("order", "/orders", { quote_id: state.quote.quote_id, contract_hash: state.confirmation.contract_hash });
           remember();
         }
@@ -1563,7 +1806,7 @@ function createPage(page) {
         let d = { issue_id: i.issue_id, record_id: i.record_id, field_id: i.field_id, action: this.data.selectedAction };
         if (d.action === "USER_VALUE") {
           if (!this.data.value.trim()) throw new Error("\u8BF7\u8F93\u5165\u660E\u786E\u7684\u8865\u5145\u503C\u3002");
-          const field = (_i = state.resultSchema) == null ? void 0 : _i.fields.find((f) => f.field_id === i.field_id);
+          const field = (_j = state.resultSchema) == null ? void 0 : _j.fields.find((f) => f.field_id === i.field_id);
           let value = this.data.value;
           if ((field == null ? void 0 : field.type) === "INTEGER") {
             value = Number(value);
@@ -1591,7 +1834,7 @@ function createPage(page) {
         return;
       }
       if (action === "copy-file-link") {
-        if (!((_j = state.capability) == null ? void 0 : _j.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
+        if (!((_k = state.capability) == null ? void 0 : _k.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id);
         if (!file) throw new Error("\u8BF7\u5237\u65B0\u6587\u4EF6\u5217\u8868\u3002");
         if (!await confirm("\u590D\u5236\u6B64\u6587\u4EF6\u7684\u77ED\u671F\u9886\u53D6\u94FE\u63A5", "\u6B64\u94FE\u63A5\u4E94\u5206\u949F\u5185\u6709\u6548\uFF0C\u6301\u6709\u94FE\u63A5\u7684\u4EBA\u53EF\u4EE5\u9886\u53D6\u8BE5\u6587\u4EF6\u3002\u8BF7\u53EA\u5728\u81EA\u5DF1\u7684\u8BBE\u5907\u6216\u53EF\u4FE1\u63A5\u6536\u65B9\u4F7F\u7528\u3002", "\u590D\u5236\u94FE\u63A5")) return;
@@ -1601,7 +1844,7 @@ function createPage(page) {
         return;
       }
       if (action === "download") {
-        if (!((_k = state.capability) == null ? void 0 : _k.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
+        if (!((_l = state.capability) == null ? void 0 : _l.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id), attempt = uuid();
         if (!file) throw new Error("\u6587\u4EF6\u4FE1\u606F\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5237\u65B0\u3002");
         const observe = async (status) => this.write("export-" + status, "/artifacts/" + id + "/export-attempts", { client_attempt_id: attempt, observed_action: status, receipt_source: "CLIENT", environment: environment(), observed_at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -1712,7 +1955,7 @@ function createPage(page) {
           key = page === "MP09" ? "issues" : "records";
           path = "/runs/" + state.run.run_id + "/" + key + "?result_version=" + state.run.result_version + "&limit=20&cursor=" + cursor + (this.data.filter ? "&severity=" + this.data.filter : "");
         }
-        const r = await api(path), items = (_l = r.items) != null ? _l : r[key];
+        const r = await api(path), items = (_m = r.items) != null ? _m : r[key];
         this.setData({ [key]: [...this.data[key], ...key === "records" ? items.map((x) => recordView(x, state.resultSchema)) : items], nextCursor: r.next_cursor });
         return;
       }

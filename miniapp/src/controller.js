@@ -1,5 +1,5 @@
-import { state,api,refreshTask,restore,remember,clearDraft,readPlan,orderContext,resultSchema,prepareRework,businessTransport,deletionReference,rememberDeletion,authenticate,reauthenticate,pendingRecovery,recoveryView,recoverOriginal,acknowledgeRecovery } from './client.js';
-import { environment,navigate,confirm,uuid,chooseImage,chooseOffice,fileBytes,upload,pay,fetchFile,openFile,copyFileLink,provider } from './platform.js';
+import { state,api,refreshTask,restore,remember,clearDraft,readPlan,orderContext,resultSchema,prepareRework,businessTransport,deletionReference,rememberDeletion,authenticate,reauthenticate,pendingRecovery,recoveryView,recoverOriginal,acknowledgeRecovery,uploadQueueView,refreshUploads,readUploadReceipt,matchingUpload,transferOriginalUpload,resumeOriginalUpload,finishOriginalUpload,abandonOriginalUpload } from './client.js';
+import { environment,navigate,confirm,uuid,chooseImage,chooseOffice,fileBytes,pay,fetchFile,openFile,copyFileLink,provider } from './platform.js';
 import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
@@ -14,7 +14,7 @@ function values(record,schema){return record.fields.map(f=>({id:f.field_id,label
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
-  sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
+  uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   draft:null,ruleViews:[],fieldTypes,comparators,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
@@ -24,7 +24,7 @@ export function createPage(page){return {
  async perform(fn){if(this.data.loading)return;this.setData({loading:true,error:''});try{await fn();}
    catch(e){this.setData({error:e.message??'操作未完成，请重试。',authRequired:!!state.authRequired,conflictVersions:e.currentVersions?Object.entries(e.currentVersions).map(([k,v])=>k+'：'+v).join('；'):this.data.conflictVersions,...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
 
-  finally{this.setData({loading:false,authRequired:!!state.authRequired,recovery:recoveryView()});}},
+  finally{let uploadItems=this.data.uploadItems;try{uploadItems=uploadQueueView();}catch{uploadItems=[];}this.setData({loading:false,authRequired:!!state.authRequired,recovery:recoveryView(),uploadItems});}},
  key(action){return this.pendingKeys[action]??(this.pendingKeys[action]=uuid());},
  done(action){delete this.pendingKeys[action];},
  async write(action,path,body){const r=await api(path,'POST',body,this.key(action));this.done(action);return r;},
@@ -54,6 +54,7 @@ export function createPage(page){return {
    if(state.task?.task_id!==c.task_id){state.task=await api('/tasks/'+c.task_id);state.session=await api('/agent-sessions/'+c.session_id);state.run=c.run_id?await api('/runs/'+c.run_id):null;state.quote=null;state.confirmation=null;state.proposal=null;}}
   if(state.session)state.session=await api('/agent-sessions/'+state.session.session_id);
   if(state.task)await refreshTask();
+   if(state.task&&['MP01','MP02','MP03'].includes(page))this.setData({uploadItems:await refreshUploads()});
   if(state.correction&&!state.task)this.setData({mode:'PROVIDED',notice:'这是原单纠错的新会话。请重传需要核对的原始资料，分析确认后再提交限时售后审核；审核通过前不收取第二次费用。'});
   const env=environment();if(!state.capability)state.capability=await api('/capabilities?'+Object.entries(env).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'),'GET',null,null,true);
   const sources=(state.task?.sources??[]).map(sourceView),homeSources=sources.filter(s=>s.role!=='TEMPLATE');
@@ -108,6 +109,13 @@ export function createPage(page){return {
    if(action==='recover-original'){await recoverOriginal();this.setData({recovery:recoveryView()});return;}
    if(action==='cancel-original'){if(!recoveryView()?.canCancel||!await confirm('停止尚未提交的原请求','服务端将与原请求按相同操作锁核对。已提交的动作不会被撤回；尚未提交的原标识将禁止迟到执行。资料正文未保存在本机，需要时由你重新填写。','停止原请求'))return;await recoverOriginal(true);this.setData({recovery:recoveryView()});return;}
    if(action==='acknowledge-recovery'){if(!recoveryView()?.canAcknowledge)return;await acknowledgeRecovery();this.pendingKeys={};this.route={};this.editorKey=null;this.setData({notice:'已核对原动作，重新读取当前资源。没有重发提交或打开收银。',recovery:null,error:''});await this.refresh();return;}
+   if(action==='upload-check'){await readUploadReceipt(id);this.setData({uploadItems:uploadQueueView(),notice:'已独立核对原文件字节和摘要；没有重新上传。'});return;}
+   if(action==='upload-finish'){await finishOriginalUpload(id);this.setData({notice:'原文件已完成并核对关联；没有创建第二个上传。'});await this.refresh();return;}
+   if(action==='upload-abandon'){if(!await confirm('放弃未完成的原上传','只放弃这个原upload；已完成原件不能在这里删除。未完成接收副本会清理并释放其预留额度。','放弃此上传'))return;await abandonOriginalUpload(id);await this.refresh();return;}
+   if(action==='upload-resume'){const receipt=await readUploadReceipt(id);if(!receipt.can_resume)throw new Error('原上传当前不能续传，请先核对回执。');
+    if(!state.capability?.flags[receipt.role==='TEMPLATE'?'template_input':'file_input'])throw new Error('当前环境未开放此文件能力，不能续传。');
+    const selected=receipt.mime.startsWith('image/')?await chooseImage():await chooseOffice();if(!selected.path)throw new Error('未选择原文件。');const bytes=await fileBytes(selected.path);
+    await resumeOriginalUpload(id,selected.path,bytes.length,sha256(bytes));await finishOriginalUpload(id);await this.refresh();return;}
    if(action==='prepare-rework'){if(!state.run)throw new Error('请从原结果选择问题。');const r=await prepareRework(state.run.run_id,this.key('rework-session'),this.key('rework-request'),config.skillReleaseId);state.reworkSession={session_id:r.session_id};state.reworkForRun=state.run.run_id;this.done('rework-session');remember();await this.refresh();return;}
   if(action==='toggle-files'){this.setData({moreFiles:!this.data.moreFiles});return;}
   if(action==='toggle-record'){this.setData({expandedRecord:this.data.expandedRecord===id?'':id});return;}
@@ -164,10 +172,14 @@ export function createPage(page){return {
    if(bytes.length>(role==='TEMPLATE'?5000000:20000000))throw new Error('文件超过本次大小限制。');
    const png=bytes[0]===137&&bytes[1]===80,jpeg=bytes[0]===255&&bytes[1]===216,pdf=bytes[0]===37&&bytes[1]===80,zip=bytes[0]===80&&bytes[1]===75;
    const ext=selected.name.toLowerCase().split('.').pop(),mime=png?'image/png':jpeg?'image/jpeg':pdf?'application/pdf':zip&&ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':zip?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':ext==='csv'?'text/csv':'text/plain';
-   const grant=await this.write('upload-grant','/tasks/'+task.task_id+'/upload-sessions',{name:selected.name,bytes:bytes.length,sha256:sha256(bytes),mime,role});
-   const observed=await upload(selected.path,grant);const completed=await this.write('upload-complete','/uploads/'+grant.upload_id+'/complete',{observed_hash:observed.observed_sha256});
-   if(role==='TEMPLATE')await this.write('standard','/tasks/'+task.task_id+'/standard',{expected_task_version:(await refreshTask()).version,template_source_id:completed.source_id});
-   else await this.write('link-source','/tasks/'+task.task_id+'/sources',{role:'SOURCE',source_id:completed.source_id,expected_task_version:(await refreshTask()).version});
+    await refreshUploads();const digest=sha256(bytes),existing=matchingUpload(role,bytes.length,digest);
+    if(existing){const receipt=await readUploadReceipt(existing.upload_id);
+     if(receipt.can_resume){if(!await confirm('找到同一文件的原上传','沿用原upload续传，不创建第二个上传。服务器会核对大小和摘要。','继续原上传'))return;await resumeOriginalUpload(existing.upload_id,selected.path,bytes.length,digest);await finishOriginalUpload(existing.upload_id);}
+     else if(receipt.status==='RECEIVED'||receipt.status==='COMPLETED')await finishOriginalUpload(existing.upload_id);
+     else throw new Error('同一原上传仍待核对或已损坏，请先查询回执或明确放弃未完成项。');
+    }else{const grant=await this.write('upload-grant','/tasks/'+task.task_id+'/upload-sessions',{name:selected.name,bytes:bytes.length,sha256:digest,mime,role});
+     await transferOriginalUpload(selected.path,grant);await finishOriginalUpload(grant.upload_id);}
+
    await this.refresh();return;
   }
   if(action==='remove-source'){if(!await confirm('移除资料','只从当前任务的确认范围移除此项，后续方案与费用需要重新确认。','移除资料'))return;

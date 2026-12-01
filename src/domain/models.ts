@@ -15,7 +15,7 @@ export interface SourceRow {id:string;owner_id:string;session_id:string;role:'SO
   deleted_at:Date|null;readability_reason:string|null;measurement:Record<string,unknown>;}
 export interface SourceSetRow {id:string;task_id:string;version:number;content_sha256:string;scope_summary:Record<string,unknown>;}
 export interface UploadRow {id:string;task_id:string;role:'SOURCE'|'TEMPLATE';expected_bytes:number;expected_sha256:string;expected_mime:string;
-  display_name:string;token_hash:string;expires_at:Date;status:string;source_id:string|null;received_object_key:string|null;}
+  display_name:string;token_hash:string;expires_at:Date;status:string;source_id:string|null;received_object_key:string|null;recovery_renewals:number;abandoned_at:Date|null;}
 export interface PlanRow {id:string;owner_id:string;task_id:string;session_id:string;binding_id:string|null;version:number;status:Schema['ExecutionPlan']['status'];
   source_set_id:string;goal_version:number;plan_sha256:string;source_set_sha256:string;skill_manifest_sha256:string;content_ref:string|null;
   summary:{strategy_summary:string;limitations:string[];preview_record_count:number};estimated_records:number|null;measured_units:number;}

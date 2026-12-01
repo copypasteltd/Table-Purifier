@@ -1,13 +1,14 @@
-import { provider,options,request,loginCode,getStored,readStoredStrict,store,forget,uuid,apiBase } from './platform.js';
+import { provider,options,request,loginCode,getStored,readStoredStrict,store,forget,uuid,apiBase,upload as transferUpload } from './platform.js';
 import {createJournal,journalContext,digestText} from './journal.js';
+import {createUploadQueue,validateReceipt,uploadRows} from './upload-queue.js';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const service=digestText(provider+'|'+options.appAlias+'|'+apiBase),loginKey='p07-login-'+service,authKey='p07-auth-required-'+service;
 const savedLogin=getStored(loginKey),savedBlock=getStored(authKey);
-export const state={session:null,task:null,draftGoal:'',draftMode:'DISCOVER',proposal:null,confirmation:null,quote:null,order:null,run:null,resultSchema:null,resultVersion:null,selectedIssue:null,selectedTemplate:null,capability:null,consent:null,reworkSession:null,reworkForRun:null,accountId:null,authRequired:!!savedBlock,accountChanged:false,recoveryResult:null};
+export const state={session:null,task:null,draftGoal:'',draftMode:'DISCOVER',proposal:null,confirmation:null,quote:null,order:null,run:null,resultSchema:null,resultVersion:null,selectedIssue:null,selectedTemplate:null,capability:null,consent:null,reworkSession:null,reworkForRun:null,accountId:null,authRequired:!!savedBlock,accountChanged:false,recoveryResult:null,uploadReceipts:[]};
 let token=savedLogin&&typeof savedLogin.token==='string'&&/^[a-f0-9]{64}$/.test(savedLogin.token)?savedLogin.token:null;
-let expires=savedLogin?.expires??null,expectedOwner=savedLogin?.owner_id??savedBlock?.owner_id??null,verified=false,loginPromise=null,scope=null,journal=null,identityEpoch=0;
+let expires=savedLogin?.expires??null,expectedOwner=savedLogin?.owner_id??savedBlock?.owner_id??null,verified=false,loginPromise=null,scope=null,journal=null,uploadQueue=null,identityEpoch=0;
 function fault(code,message){const e=new Error(message);e.code=code;return e;}
-function resetMemory(){for(const k of ['session','task','proposal','confirmation','quote','order','run','resultSchema','resultVersion','selectedIssue','selectedTemplate','capability','consent','reworkSession','reworkForRun','recoveryResult'])state[k]=null;state.draftGoal='';state.draftMode='DISCOVER';state.correction=false;}
+function resetMemory(){for(const k of ['session','task','proposal','confirmation','quote','order','run','resultSchema','resultVersion','selectedIssue','selectedTemplate','capability','consent','reworkSession','reworkForRun','recoveryResult'])state[k]=null;state.draftGoal='';state.draftMode='DISCOVER';state.correction=false;state.uploadReceipts=[];}
 function expire(){identityEpoch++;token=null;verified=false;state.authRequired=true;forget(loginKey);store(authKey,{owner_id:state.accountId??expectedOwner??null});}
 async function raw(path,method='GET',body,key){const epoch=identityEpoch;try{const result=await request(path,method,body,token,key);if(epoch!==identityEpoch)throw fault('AUTH_CONTEXT_CHANGED','账号上下文已变化，迟到响应不会应用到当前账号。');return result;}catch(e){if(epoch===identityEpoch&&e.code==='AUTH_REQUIRED')expire();throw e;}}
 async function bindAccount(){
@@ -15,7 +16,7 @@ async function bindAccount(){
  if(!UUID.test(context?.account_id)||context.provider!==provider||context.app_alias!==options.appAlias)throw fault('AUTH_CONTEXT_INVALID','当前账号上下文不可核对，已停止新提交。');
  const changed=!!expectedOwner&&expectedOwner!==context.account_id||!!state.accountId&&state.accountId!==context.account_id;
  if(changed){identityEpoch++;resetMemory();state.accountChanged=true;}state.accountId=context.account_id;state.consent=UUID.test(context.process_consent_id)?context.process_consent_id:null;
- expectedOwner=context.account_id;scope=journalContext(context.account_id,provider,options.appAlias,apiBase);journal=createJournal({get:readStoredStrict,set:store,remove:forget},scope,context.account_id);verified=true;
+ expectedOwner=context.account_id;scope=journalContext(context.account_id,provider,options.appAlias,apiBase);journal=createJournal({get:readStoredStrict,set:store,remove:forget},scope,context.account_id);uploadQueue=createUploadQueue({get:readStoredStrict,set:store,remove:forget},scope,context.account_id,uuid);verified=true;
  store(loginKey,{token,expires,owner_id:context.account_id});return context;
 }
 export async function authenticate(){
@@ -41,6 +42,9 @@ function responseRefs(path,body,result){
  }
  if(path.endsWith('/rework-sessions')){ids.session=old.session;ids.reworkSession=result.session_id;ids.reworkForRun=path.split('/').at(-2);}
  if(path.endsWith('/agent-sessions')||path.endsWith('/correction-sessions')||path.endsWith('/decisions')){delete ids.task;delete ids.run;delete ids.order;if(path.endsWith('/correction-sessions'))ids.purpose='PLATFORM_CORRECTION';}
+ if(UUID.test(result?.upload_id)&&path.endsWith('/upload-sessions')){const task=path.split('/').at(-2),session=state.session?.session_id??old.session;
+  if(!UUID.test(task)||!UUID.test(session)||!body||result.limits?.sha256!==body.sha256||result.limits?.bytes!==body.bytes||result.limits?.mime!==body.mime)throw fault('UPLOAD_RECOVERY_INVALID','上传许可与原请求不符，未发送文件。');
+  uploadQueue.register({upload_id:result.upload_id,task_id:task,session_id:session,role:body.role,expected_bytes:body.bytes,expected_sha256:body.sha256,mime:body.mime});}
  if(UUID.test(result?.deletion_request_id))rememberDeletion(result);saveIds(ids);
 }
 async function send(path,method='GET',body,key){
@@ -108,8 +112,58 @@ export async function acknowledgeRecovery(){
    saveIds(workflow?ids:{...previous,...ids});
   if(refs.deletion_request_id){rememberDeletion(refs);resetMemory();saveIds({});}
  }
+ if(refs.upload_id){const receipt=validateReceipt(await raw('/transport/v1/uploads/'+refs.upload_id+'/receipt'),uploadQueue.get(refs.upload_id));uploadQueue.observe(receipt);if(entry.path.endsWith('/resume'))uploadQueue.rotate(refs.upload_id,'resume');}
+ if(result.status==='CANCELED')for(const item of uploadQueue.list())for(const action of ['resume','abandon','complete','link'])if(item[action+'_key']===entry.key)uploadQueue.rotate(item.upload_id,action);
  journal.clear();state.recoveryResult=null;resetMemory();await restore();
  // Resolve actual original-order/task context, never a stale checkout response or a new write.
  if(refs.order_id){state.order=await api('/orders/'+refs.order_id);const ctx=await orderContext(refs.order_id);state.task=await api('/tasks/'+ctx.task_id);state.session=await api('/agent-sessions/'+ctx.session_id);state.run=ctx.run_id?await api('/runs/'+ctx.run_id):null;remember();}
  return {status:result.status};
+}
+
+export function uploadQueueView(taskId=state.task?.task_id){if(!uploadQueue||!taskId)return [];return uploadRows(uploadQueue.list().filter(i=>i.task_id===taskId),state.uploadReceipts);}
+export async function refreshUploads(taskId=state.task?.task_id){
+ await authenticate();if(!taskId)return [];
+ const result=await raw('/transport/v1/tasks/'+taskId+'/uploads');if(result?.protocol!=='P07-UPLOAD-LIST-1'||result.task_id!==taskId||result.complete!==true||!Array.isArray(result.items)||result.items.length>11)throw fault('UPLOAD_RECOVERY_INVALID','原任务上传清单不完整，未自动恢复。');
+ const receipts=result.items.map(r=>validateReceipt(r,uploadQueue.get(r.upload_id)));if(new Set(receipts.map(r=>r.upload_id)).size!==receipts.length||receipts.some(r=>r.task_id!==taskId||state.session&&r.session_id!==state.session.session_id))throw fault('UPLOAD_RECOVERY_INVALID','上传清单不属于当前任务。');
+ const present=new Set(receipts.map(r=>r.upload_id));
+ for(const known of uploadQueue.list().filter(i=>i.task_id===taskId&&!present.has(i.upload_id)&&!['ABANDONED','CLOSED'].includes(i.phase))){
+  const receipt=validateReceipt(await raw('/transport/v1/uploads/'+known.upload_id+'/receipt'),known);receipts.push(receipt);
+ }
+ for(const receipt of receipts)uploadQueue.observe(receipt);state.uploadReceipts=receipts;return uploadQueueView(taskId);
+}
+export async function readUploadReceipt(id){
+ await authenticate();const known=uploadQueue.get(id);if(!known||known.task_id!==state.task?.task_id||known.session_id!==state.session?.session_id)throw fault('UPLOAD_SCOPE_MISMATCH','请选择当前任务的原上传。');
+ const receipt=validateReceipt(await raw('/transport/v1/uploads/'+id+'/receipt'),known);uploadQueue.observe(receipt);state.uploadReceipts=[...state.uploadReceipts.filter(r=>r.upload_id!==id),receipt];return receipt;
+}
+export function matchingUpload(role,bytes,digest){return uploadQueue?.list().find(i=>i.task_id===state.task?.task_id&&i.role===role&&i.expected_bytes===bytes&&i.expected_sha256===digest&&!['REMOVED','ABANDONED','CLOSED'].includes(i.phase))??null;}
+export async function transferOriginalUpload(path,grant){
+ await authenticate();if(journal.current())throw fault('RECOVERY_REQUIRED','请先核对上次JSON提交，当前不会传输文件。');
+ const originalQueue=uploadQueue,known=originalQueue.get(grant?.upload_id),epoch=identityEpoch;
+ if(!known||known.task_id!==state.task?.task_id||known.session_id!==state.session?.session_id||grant.limited_upload_target!==apiBase+'/transport/v1/uploads/'+known.upload_id||grant.limits?.bytes!==known.expected_bytes||grant.limits?.sha256!==known.expected_sha256||grant.limits?.mime!==known.mime||typeof grant.upload_token!=='string')throw fault('UPLOAD_RECOVERY_INVALID','上传许可与原任务计量不符，未发送文件。');
+ originalQueue.markUnknown(known.upload_id);
+ try{const observed=await transferUpload(path,grant);if(epoch!==identityEpoch)throw fault('AUTH_CONTEXT_CHANGED','账号已变化，旧上传回执不会用于新账号。');
+  if(observed?.upload_id!==known.upload_id||observed.observed_bytes!==known.expected_bytes||observed.observed_sha256!==known.expected_sha256)throw fault('UPLOAD_RECEIPT_MISMATCH','上传响应与原许可不符，请查询原回执。');
+  return readUploadReceipt(known.upload_id);
+ }catch(e){if(epoch===identityEpoch)state.uploadReceipts=state.uploadReceipts.filter(r=>r.upload_id!==known.upload_id);throw e;}
+}
+export async function resumeOriginalUpload(id,path,bytes,digest){
+ const receipt=await readUploadReceipt(id);if(!receipt.can_resume)throw fault('UPLOAD_RESUME_UNAVAILABLE','原上传不是待续传状态，请先核对回执。');
+ const item=uploadQueue.get(id);if(bytes!==item.expected_bytes||digest!==item.expected_sha256)throw fault('UPLOAD_IDENTITY_MISMATCH','请重新选择与原upload大小、摘要完全一致的文件。不会创建新上传。');
+ const grant=await businessTransport('/uploads/'+id+'/resume','POST',{expected_bytes:bytes,expected_sha256:digest},item.resume_key);uploadQueue.rotate(id,'resume');return transferOriginalUpload(path,grant);
+}
+export async function finishOriginalUpload(id){
+ let receipt=await readUploadReceipt(id);if(!receipt.editable)throw fault('UPLOAD_RESUME_UNAVAILABLE','当前任务不可继续文件接收或资料关联。');
+ const item=uploadQueue.get(id);
+ if(receipt.status==='RECEIVED'){await api('/uploads/'+id+'/complete','POST',{observed_hash:item.expected_sha256},item.complete_key);receipt=await readUploadReceipt(id);}
+ if(receipt.status!=='COMPLETED')throw fault('UPLOAD_NOT_RECEIVED','原文件尚未完整接收，请先查询回执。');
+ if(receipt.removed)throw fault('UPLOAD_SCOPE_REMOVED','此原件已由用户明确移除，不会恢复原范围。');if(receipt.linked)return receipt;
+ const task=await refreshTask();
+ if(task.task_id!==receipt.task_id||state.session?.session_id!==receipt.session_id)throw fault('UPLOAD_SCOPE_MISMATCH','页面任务已切换，旧文件不会加入当前范围。');
+ if(receipt.role==='TEMPLATE')await api('/tasks/'+task.task_id+'/standard','POST',{expected_task_version:task.version,template_source_id:receipt.source_id},item.link_key);
+ else await api('/tasks/'+task.task_id+'/sources','POST',{role:'SOURCE',source_id:receipt.source_id,expected_task_version:task.version},item.link_key);
+ return readUploadReceipt(id);
+}
+export async function abandonOriginalUpload(id){
+ const receipt=await readUploadReceipt(id);if(!receipt.editable||receipt.source_id!==null||['COMPLETED','BUSY','CLOSED','ABANDONED'].includes(receipt.status))throw fault('UPLOAD_RESUME_UNAVAILABLE','此原上传不能直接放弃，请先核对回执。');const item=uploadQueue.get(id);
+ await businessTransport('/uploads/'+id+'/abandon','POST',{expected_bytes:item.expected_bytes,expected_sha256:item.expected_sha256},item.abandon_key);return readUploadReceipt(id);
 }

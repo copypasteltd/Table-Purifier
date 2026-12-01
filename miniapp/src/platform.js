@@ -49,7 +49,7 @@ export async function fileBytes(path){const fs=host.getFileSystemManager?.();if(
 export async function upload(path,grant){
  const r=await invoke('uploadFile',{url:grant.limited_upload_target,filePath:path,[provider==='ALIPAY'?'fileName':'name']:'file',
   ...(provider==='ALIPAY'?{fileType:'image'}:{}),[provider==='ALIPAY'?'headers':'header']:{Authorization:'Bearer '+grant.upload_token}});
- const status=r.status??r.statusCode;if(status!==200)throw new Error('文件尚未接收完成，请重新选择上传。');return typeof r.data==='string'?JSON.parse(r.data):r.data;
+ const status=r.status??r.statusCode;if(status!==200)throw new Error('原文件接收结果待核对，请查询原上传回执，不要另建上传。');return typeof r.data==='string'?JSON.parse(r.data):r.data;
 }
 export async function pay(payload){
  if(payload.query_required)return;

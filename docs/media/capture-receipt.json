@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-01T17:30:17.843Z",
+  "captured_at": "2026-12-01T18:57:25.087Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,23 +10,31 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "42023cd86301a3c474a6863714c80ab3bfd566aa0123b444bef52f12f024f7ff"
+      "sha256": "04ee1fa6556ec0bb1e0d11429885acba3017b112f8e0f44c9765295f0a2d6f0d"
     },
     {
       "path": "miniapp/src/client.js",
-      "sha256": "a4a6f4210a04a33ee33adcfce17dd4fb523f8b580638c442a505665a4ef8ec1b"
+      "sha256": "81592f81bcfcdd412be95f98fe61e877302afea34bc748370ab209611724897a"
     },
     {
       "path": "miniapp/src/platform.js",
-      "sha256": "a1628418b85d186659825adeb21c3d39167027bc2465b776a77afadc245f6658"
+      "sha256": "c6ae7652fb8c266a4eaad0c7eb2c36a940b981e431fe9c2dc86c9942b7af2bcb"
     },
     {
       "path": "miniapp/src/journal.js",
-      "sha256": "55a484d0f153142bbdb5fd5a75629e29a97b8f38e196ee7281171c1d66c8ba70"
+      "sha256": "7c985453436b6ed5f16804733b647d47c63666432566a81fdfdd5ae5e8d07cf4"
     },
     {
       "path": "miniapp/src/recovery-view.js",
       "sha256": "c9b64059571a864fd9d51204f54e4907988c72c704b688f2adfba8e90cf3031f"
+    },
+    {
+      "path": "miniapp/src/upload-queue.js",
+      "sha256": "9f23b5d756ce3700c0f514225dab4c112fd84c7f4e236ff98209cdde940bb685"
+    },
+    {
+      "path": "miniapp/src/upload-view.js",
+      "sha256": "927ebea11889c666af26f5d2798ae171df8004673417591e4944b10d3317eb26"
     },
     {
       "path": "miniapp/src/components.js",
@@ -62,11 +70,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "b1ee0cc3166629a84c861834047fa21d8839e7d6540abe1d735e950cea5ea52b"
+      "sha256": "96ede9c6d3a59ce23596cb9fdde621c5e647d393f69460f4799bbf479a701658"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "9bdc8ecb8a21ee5e8c732e9ab5aad8a3b7969ea0b6b91bbc40b2a3c694b860dc"
+      "sha256": "b6b798be7cf93a2afb5eda3fedeb15690be2c674e04d6996b64527a19bc27f7e"
     },
     {
       "path": "docs/preview/platform.js",

@@ -33,7 +33,7 @@ const copy = x => x === undefined ? undefined : structuredClone(x);
 const registration={schema,records,issue,evidence};
 const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
- state.recoveryFixture=null;state.authRequired=false;
+ state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
   const fixture=scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=copy(fixture));
   for (const key of Object.keys(state)) delete state[key];
@@ -153,3 +153,11 @@ export function pendingRecovery(){return state.recoveryFixture?{key:'fixture-rec
 export function recoveryView(){return state.recoveryFixture??null;}
 export async function recoverOriginal(cancel=false){if(!state.recoveryFixture)return null;state.recoveryFixture=cancel?{title:'上次提交已停止',status:'CANCELED',message:'合成演示：原请求已停止，不会重发正文。',keySuffix:'演示凭据',canCancel:false,canAcknowledge:true}:{title:'上次提交待核对',status:'COMMITTED',message:'合成演示：原动作已提交；不会再次付款或重发正文。',keySuffix:'演示凭据',canCancel:false,canAcknowledge:true};return state.recoveryFixture;}
 export async function acknowledgeRecovery(){state.recoveryFixture=null;return {status:'COMMITTED'};}
+export function uploadQueueView(){return state.uploadFixture??[];}
+export async function refreshUploads(){return uploadQueueView();}
+export async function readUploadReceipt(id){return state.uploadFixture?.find(x=>x.upload_id===id)??{};}
+export function matchingUpload(){return null;}
+export async function transferOriginalUpload(){throw new Error('预览不执行真实上传。');}
+export async function resumeOriginalUpload(){throw new Error('预览不执行真实续传。');}
+export async function finishOriginalUpload(){if(state.uploadFixture)state.uploadFixture=state.uploadFixture.map(x=>({...x,detail:'合成状态：已完成并加入本次范围',canComplete:false,canLink:false,canResume:false,canAbandon:false}));return {};}
+export async function abandonOriginalUpload(id){state.uploadFixture=state.uploadFixture?.filter(x=>x.upload_id!==id);return {};}

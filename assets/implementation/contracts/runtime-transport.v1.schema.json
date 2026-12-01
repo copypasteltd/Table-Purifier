@@ -1,6 +1,6 @@
 {
   "protocol": "P07-IMPLEMENTATION-TRANSPORT-1",
-  "source": "src/shared/progress.ts + src/agent/observations.ts + src/shared/request-recovery.ts",
+  "source": "src/shared/progress.ts + src/agent/observations.ts + src/shared/request-recovery.ts + src/shared/upload-recovery.ts",
   "scope": "JSON schema projects structural bounds; cross-field invariants remain enforced by the source Zod refinements.",
   "routes": [
     {
@@ -29,6 +29,32 @@
       "body": "RecoveryCancel",
       "response": "RequestRecovery",
       "authorization": "CURRENT_OWNER_EXPLICIT_CONFIRMATION"
+    },
+    {
+      "method": "GET",
+      "path": "/transport/v1/uploads/{upload_id}/receipt",
+      "response": "UploadReceipt",
+      "authorization": "CURRENT_OWNER"
+    },
+    {
+      "method": "GET",
+      "path": "/transport/v1/tasks/{task_id}/uploads",
+      "response": "UploadList",
+      "authorization": "CURRENT_OWNER"
+    },
+    {
+      "method": "POST",
+      "path": "/transport/v1/uploads/{upload_id}/resume",
+      "body": "UploadIdentity",
+      "response": "FROZEN_Data04",
+      "authorization": "CURRENT_OWNER_ORIGINAL_UPLOAD"
+    },
+    {
+      "method": "POST",
+      "path": "/transport/v1/uploads/{upload_id}/abandon",
+      "body": "UploadIdentity",
+      "response": "UPLOAD_ABANDONED",
+      "authorization": "CURRENT_OWNER_EXPLICIT_ACTION"
     }
   ],
   "schemas": {
@@ -635,6 +661,287 @@
         "replay_allowed",
         "cancel_supported",
         "observed_at"
+      ],
+      "additionalProperties": false
+    },
+    "UploadIdentity": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "expected_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expected_bytes": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 20000000
+        }
+      },
+      "required": [
+        "expected_sha256",
+        "expected_bytes"
+      ],
+      "additionalProperties": false
+    },
+    "UploadReceipt": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "P07-UPLOAD-RECEIPT-1"
+        },
+        "upload_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "session_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "SOURCE",
+            "TEMPLATE"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ISSUED",
+            "BUSY",
+            "RECEIVED",
+            "COMPLETED",
+            "ABANDONED",
+            "CLOSED",
+            "CORRUPT",
+            "EXPIRED"
+          ]
+        },
+        "expected_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "expected_bytes": {
+          "type": "integer",
+          "exclusiveMinimum": 0,
+          "maximum": 20000000
+        },
+        "mime": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "source_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "linked": {
+          "type": "boolean"
+        },
+        "removed": {
+          "type": "boolean"
+        },
+        "editable": {
+          "type": "boolean"
+        },
+        "can_resume": {
+          "type": "boolean"
+        },
+        "can_complete": {
+          "type": "boolean"
+        },
+        "expires_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date-time",
+          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+        }
+      },
+      "required": [
+        "protocol",
+        "upload_id",
+        "task_id",
+        "session_id",
+        "role",
+        "status",
+        "expected_sha256",
+        "expected_bytes",
+        "mime",
+        "source_id",
+        "linked",
+        "removed",
+        "editable",
+        "can_resume",
+        "can_complete",
+        "expires_at",
+        "observed_at"
+      ],
+      "additionalProperties": false
+    },
+    "UploadList": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "P07-UPLOAD-LIST-1"
+        },
+        "task_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "items": {
+          "maxItems": 11,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "protocol": {
+                "type": "string",
+                "const": "P07-UPLOAD-RECEIPT-1"
+              },
+              "upload_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "task_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "session_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+              },
+              "role": {
+                "type": "string",
+                "enum": [
+                  "SOURCE",
+                  "TEMPLATE"
+                ]
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "ISSUED",
+                  "BUSY",
+                  "RECEIVED",
+                  "COMPLETED",
+                  "ABANDONED",
+                  "CLOSED",
+                  "CORRUPT",
+                  "EXPIRED"
+                ]
+              },
+              "expected_sha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "expected_bytes": {
+                "type": "integer",
+                "exclusiveMinimum": 0,
+                "maximum": 20000000
+              },
+              "mime": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "source_id": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "linked": {
+                "type": "boolean"
+              },
+              "removed": {
+                "type": "boolean"
+              },
+              "editable": {
+                "type": "boolean"
+              },
+              "can_resume": {
+                "type": "boolean"
+              },
+              "can_complete": {
+                "type": "boolean"
+              },
+              "expires_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              },
+              "observed_at": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+              }
+            },
+            "required": [
+              "protocol",
+              "upload_id",
+              "task_id",
+              "session_id",
+              "role",
+              "status",
+              "expected_sha256",
+              "expected_bytes",
+              "mime",
+              "source_id",
+              "linked",
+              "removed",
+              "editable",
+              "can_resume",
+              "can_complete",
+              "expires_at",
+              "observed_at"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "complete": {
+          "type": "boolean",
+          "const": true
+        }
+      },
+      "required": [
+        "protocol",
+        "task_id",
+        "items",
+        "complete"
       ],
       "additionalProperties": false
     }

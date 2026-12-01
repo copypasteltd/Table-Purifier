@@ -8,6 +8,7 @@ import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,hmac,newId,opaquePayload,sha256 } from '../shared/crypto.js';
 import { assertVersion,invariant,notFound } from '../shared/errors.js';
 import { assertReadyInput } from '../shared/lifecycle.js';
+import {assertInputBudget} from './input-budget.js';
 import { LocalStore } from '../storage/local-store.js';
 import {assertSameExecution,frozenComputeLimit,readExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 import { action,BUDGET,EMPTY_COVERAGE,get,iso,operationView,planView,sessionView,sourceView,
@@ -108,6 +109,7 @@ export class TaskService {
         coalesce(sum(coalesce((measurement->>'text_codepoints')::bigint,0)),0)::bigint points FROM p07.source_files WHERE session_id=$1 AND deleted_at IS NULL`,[session.id]);
       invariant(budget&&budget.n<10&&budget.bytes+Buffer.byteLength(body.text)<=50_000_000&&budget.points+Array.from(body.text).length<=50_000,
         'LIMIT_EXCEEDED','本次会话的资料或文字预算已用完，请关闭后新建会话。',413);
+      await assertInputBudget(tx,session.id,task.id,'SOURCE',Buffer.byteLength(body.text));
       const sourceId=newId(),data=Buffer.from(body.text),key=`sessions/${session.id}/inputs/source/${sourceId}.txt`;
       await this.store.write(key,data);
       await insertRow(tx,'source_files',{id:sourceId,owner_id:actor.owner,session_id:session.id,role:'SOURCE',kind:'TEXT',display_name:'粘贴资料.txt',
@@ -158,6 +160,8 @@ export class TaskService {
     invariant(task.agent_session_id===body.agent_session_id&&!task.deleted_at,'SESSION_SCOPE_MISMATCH','会话与任务不匹配。',403);
     await this.processingConsent(tx);
     invariant(['INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','当前不能重新分析资料。');
+    const unfinished=await one(tx,"SELECT u.id FROM p07.upload_sessions u WHERE u.task_id=$1 AND u.abandoned_at IS NULL AND (u.status IN('ISSUED','RECEIVING','RECEIVED') OR (u.status='COMPLETED' AND NOT EXISTS(SELECT 1 FROM p07.task_source_links l WHERE l.task_id=u.task_id AND l.source_id=u.source_id AND l.role=u.role))) LIMIT 1",[id]);
+    invariant(!unfinished,'UPLOADS_UNRESOLVED','请先核对每个原上传并完成关联，或明确放弃未完成上传，再开始分析。',409);
     const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);
     assertVersion(set.version,body.source_set_version,'source_set_version');assertVersion(task.goal_version,body.goal_version,'goal_version');
     const sources=await this.sources(tx,id);invariant(sources.some(s=>s.role==='SOURCE'),'SOURCE_REQUIRED','请先提交需要整理的资料。',400);

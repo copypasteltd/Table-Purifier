@@ -14,7 +14,7 @@ export const requestDigest=(method,path,body,key)=>digestText('P07-INTENT-1\n'+k
 export function safeRequestPath(path){
  if(typeof path!=='string'||path.length>1400||path.includes('%')||path.includes('..')||path.includes('#')||path.includes('\\'))return false;
  const parts=path.split('?');if(parts.length>2||!/^\/(v1\/p07|transport\/v1)\//.test(path))return false;
- const staticParts=new Set(['v1','p07','transport','tasks','agent-sessions','close','sources','standard','upload-sessions','uploads','complete','preflight','confirmations','schema-adoptions','schema-proposal','revisions','quotes','orders','checkout','runs','cancel','decision-previews','decisions','artifacts','download-link','export-attempts','private-templates','versions','privacy','consents','data-deletion-requests','support','tickets','rework-sessions','correction-sessions','corrections','retry','refund-requests']);
+ const staticParts=new Set(['v1','p07','transport','tasks','agent-sessions','close','sources','standard','upload-sessions','uploads','resume','abandon','complete','preflight','confirmations','schema-adoptions','schema-proposal','revisions','quotes','orders','checkout','runs','cancel','decision-previews','decisions','artifacts','download-link','export-attempts','private-templates','versions','privacy','consents','data-deletion-requests','support','tickets','rework-sessions','correction-sessions','corrections','retry','refund-requests']);
  if(!parts[0].split('/').slice(1).every(s=>staticParts.has(s)||UUID.test(s)))return false;
  return !parts[1]||parts[1].split('&').every(q=>/^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
 }

@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R007",
+  "round": "R008",
   "full_goal_complete": false,
-  "code_baseline": "f2f217371746e0966b4908ecf2b76a32558de656",
+  "code_baseline": "b2812947583ebd2c076808fb3bf9c534067b5abc",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R007-verification.json",
+  "last_evidence": "R008-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -140,7 +140,8 @@
       "title": "未知写动作缺少跨页面和重启持久原请求恢复",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_JSON_RECOVERY_SUBSET",
       "evidence": [
-        "R007-verification.json"
+        "R007-verification.json",
+        "R008-verification.json"
       ],
       "remaining": "Account-scoped content-free JSON write journal, safe receipt lookup and explicit cancel/late-write fence verified locally. Multipart ACK/queue recovery remains G17, full field diff remains G22; native storage/network/payment and complete fault acceptance remain open."
     },
@@ -149,16 +150,19 @@
       "title": "登录失效与恢复上下文不完整",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_JSON_RECOVERY_SUBSET",
       "evidence": [
-        "R007-verification.json"
+        "R007-verification.json",
+        "R008-verification.json"
       ],
       "remaining": "Explicit expired-login reauthorization, original-account context/consent/reference recovery and stale-response isolation verified locally. Live platform authorization/device acceptance, legacy unscoped local-state handling and comprehensive login/fault matrix remain open."
     },
     {
       "id": "G17",
       "title": "文件上传响应未知后的恢复与逐文件队列不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "增加原upload状态/摘要核对和同资源重传恢复，逐文件保留完成/失败，不能重新选择即多计量。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_ORIGINAL_UPLOAD_RECOVERY_SUBSET",
+      "evidence": [
+        "R008-verification.json"
+      ],
+      "remaining": "Original upload receipt/hash lookup, bounded same-ID renewal, explicit abandonment, cross-role pending quotas and content-free per-file queue verified locally. Full native picker/storage/background-network acceptance on four environments, production crash/durability/performance and orphan reconciliation remain open."
     },
     {
       "id": "G18",
@@ -262,7 +266,8 @@
         "R002-verification.json",
         "R005-verification.json",
         "R006-verification.json",
-        "R007-verification.json"
+        "R007-verification.json",
+        "R008-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },

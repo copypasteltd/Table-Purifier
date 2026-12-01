@@ -39,13 +39,14 @@ check('capture_count', capture.screenshots.length === 38);
 check('browser_resources_closed', capture.browser_closed === true);
 check('preview_boundaries', ['live_codex', 'native_devices', 'real_payments', 'ubuntu_cleanup'].every(key => capture[key] === 'NOT_RUN' && manifest.verification[key] === 'NOT_RUN'));
 for (const source of capture.source_files) check(`captured_source:${source.path}`, hash(await readFile(path.join(root, source.path))) === source.sha256);
-const design=JSON.parse(await readFile(path.join(root,'docs/实施/验证记录/ui-design-fidelity-2026-12-02.json'),'utf8'));
+const design=JSON.parse(await readFile(path.join(root,'docs/实施/验证记录/ui-design-fidelity-2026-12-02-R008.json'),'utf8'));
 check('design_failures',design.failures.length===0);
 check('design_resources_closed',design.browser_closed===true);
 for(const provider of ['ALIPAY','DOUYIN'])for(const width of [320,375,390,430])for(let n=1;n<=18;n++)check(`design_matrix:${provider}:${width}:${n}`,design.cases.some(c=>c.provider===provider&&c.page==='MP'+String(n).padStart(2,'0')&&c.viewport.width===width&&c.variant==='standard'&&c.passed));
-check('design_edge_cases',design.cases.length===174&&design.cases.every(c=>c.passed));
-check('design_interactions',design.regressions.length===26&&design.regressions.every(r=>r.passed));
+check('design_edge_cases',design.cases.length===190&&design.cases.every(c=>c.passed));
+check('design_interactions',design.regressions.length===44&&design.regressions.every(r=>r.passed));
 for(const provider of ['ALIPAY','DOUYIN'])for(const status of ['UNKNOWN','NOT_OBSERVED','COMMITTED','ORDER_REFERENCE','AUTH_REQUIRED']){check('recovery_layout:'+provider+':'+status,design.cases.some(c=>c.provider===provider&&c.variant==='recovery-'+status&&c.passed));check('recovery_no_write:'+provider+':'+status,design.regressions.some(r=>r.provider===provider&&r.test==='recovery-no-business-write-'+status&&r.passed));}
+for(const provider of ['ALIPAY','DOUYIN'])for(const status of ['UNKNOWN','ISSUED','BUSY','RECEIVED','COMPLETED','LINKED','CORRUPT','CLOSED']){check('upload_recovery_layout:'+provider+':'+status,design.cases.some(c=>c.provider===provider&&c.variant==='upload-'+status&&c.passed));check('upload_recovery_controls:'+provider+':'+status,design.regressions.some(r=>r.provider===provider&&r.test==='original-upload-controls-'+status&&r.passed));}
 for(const source of design.sources)check('design_source:'+source.path,hash(await readFile(path.join(root,source.path)))===source.sha256);
 for(const screenshot of design.screenshots)check('design_capture:'+screenshot.path,hash(await readFile(path.join(root,screenshot.path)))===screenshot.sha256);
 for(const target of ['mini-alipay','mini-douyin']){

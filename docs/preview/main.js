@@ -5,6 +5,7 @@ import { state, reset, issue, sampleText } from './client.js';
 import { navigationMarkup,rootPages,headerTitle } from '../../miniapp/src/navigation.js';
 import { brand } from '../../miniapp/src/brand.js';
 import {recoveryMarkup} from '../../miniapp/src/recovery-view.js';
+import {uploadMarkup} from '../../miniapp/src/upload-view.js';
 const templates = __TEMPLATES__, provider = __P07_PROVIDER__;
 let current, renderPending = false,stack=[];
 const app = document.getElementById('app');
@@ -72,7 +73,7 @@ function nodes(list, scope, component = null, slots = null) {
 function render() {
   renderPending = false; if (!current) return;
   const id=current.data.page,tabs=navigationMarkup(id);
-  const markup = `<b-frame variant="${rootPages.includes(id)?'page-root':''}"><view p:if="{{loading}}" class="notice">正在处理，请稍候……</view><view p:if="{{error}}" class="error">{{error}}<button class="button" data-action="refresh" onTap="onAction">重新读取状态</button></view><b-message text="{{notice}}"/>${recoveryMarkup}<view p:if="{{!authRequired&&!recovery}}">${templates[id]}</view></b-frame>${tabs}`;
+  const markup = `<b-frame variant="${rootPages.includes(id)?'page-root':''}"><view p:if="{{loading}}" class="notice">正在处理，请稍候……</view><view p:if="{{error}}" class="error">{{error}}<button class="button" data-action="refresh" onTap="onAction">重新读取状态</button></view><b-message text="{{notice}}"/>${recoveryMarkup}<view p:if="{{!authRequired&&!recovery}}">${['MP01','MP02','MP03'].includes(id)?uploadMarkup:''}${templates[id]}</view></b-frame>${tabs}`;
   const top=app.scrollTop,focused=app.contains(document.activeElement)?document.activeElement:null;
   const focus=focused&&(focused.dataset.field||focused.dataset.property)?{field:focused.dataset.field,property:focused.dataset.property,id:focused.dataset.id,start:focused.selectionStart,end:focused.selectionEnd}:null;
   app.replaceChildren(nodes(parse(markup),current.data));app.scrollTop=top;
@@ -112,6 +113,12 @@ window.__preview = {
     if(status==='AUTH_REQUIRED')state.authRequired=true;
     else state.recoveryFixture={title:'上次提交待核对',status,keySuffix:'合成1234',canCancel:status==='NOT_OBSERVED',canAcknowledge:['COMMITTED','RETIRED','CANCELED','ORDER_REFERENCE'].includes(status),
      message:{UNKNOWN:'上次提交未收到可靠结果。先查询原动作，不要重复提交。',NOT_OBSERVED:'暂未查到提交凭据，不表示原请求一定未执行。可以稍后再查，或明确停止尚未提交的原请求。',COMMITTED:'原动作已提交。读取当前任务或订单，不会重发原请求。',ORDER_REFERENCE:'已找回原订单引用；这不证明付款成功。不会自动打开收银。'}[status]??'合成状态，先核对原动作。'};
+    await navigate(id);
+  },
+  async uploads(status='RECEIVED',id='MP02'){
+    dispose();reset('analysis');state.uploadFixture=[{upload_id:'demo-upload-0001',role:'SOURCE',phase:status,title:'资料 · 合成0001',
+     detail:({UNKNOWN:'回执待核对',ISSUED:'未完整接收',BUSY:'仍在传输',RECEIVED:'已接收，待完成',COMPLETED:'文件完成，待加入本次范围',LINKED:'已加入本次范围',CORRUPT:'原件缺失或损坏',CLOSED:'原环境已关闭'}[status]??status)+' · 1024 字节',
+     canResume:status==='ISSUED',canComplete:status==='RECEIVED',canLink:status==='COMPLETED',canAbandon:['ISSUED','RECEIVED','CORRUPT'].includes(status)}];
     await navigate(id);
   },
   dispose,

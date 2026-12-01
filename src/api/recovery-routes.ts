@@ -24,7 +24,9 @@ function resolveRoute(a:Application,method:string,path:string):{route:string;che
   ['/transport/v1/runs/','/rework-sessions','transport:prepare-rework:'],
   ['/transport/v1/runs/','/correction-sessions','transport:correction-session:'],
   ['/transport/v1/corrections/','/runs','transport:correction-run:'],
-  ['/transport/v1/data-deletion-requests/','/retry','transport:retry-deletion:']];
+  ['/transport/v1/data-deletion-requests/','/retry','transport:retry-deletion:'],
+  ['/transport/v1/uploads/','/resume','transport:upload-resume:'],
+  ['/transport/v1/uploads/','/abandon','transport:upload-abandon:']];
  if(method==='POST')for(const [prefix,suffix,route]of custom)if(path.startsWith(prefix)&&path.endsWith(suffix)){
   const id=path.slice(prefix.length,-suffix.length);if(z.uuid().safeParse(id).success)return {route:route+id};
  }

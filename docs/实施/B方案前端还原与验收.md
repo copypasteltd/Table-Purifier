@@ -12,6 +12,10 @@ This revision brings the initial frontend closer to the retained B design. It pr
 
 在原B组件和布局中补未知提交/授权失效提示，隐藏业务写按钮，提供明确查询、停止未提交原请求和核对后重读入口。MP10再加工准备由隐式刷新改明确按钮，仍不代选用户决定。最新[设计收据](<验证记录/ui-design-fidelity-2026-12-02.json>)覆盖174布局场景/26交互；新增[未知提交](<../media/design-review/MP02-alipay-recovery-unknown.png>)与[授权失效](<../media/design-review/MP02-douyin-recovery-auth_required.png>)截图、流程MP4/GIF及清单已重采。原始还原和历史收据保留，不把合成预览称真机或像素一致率。
 
+## 2026-12-02 R008逐文件恢复 / Per-file recovery
+
+沿用B组件，首页/资料/规范页增加原upload状态卡：明确核对回执、选择同摘要原文件续传、完成并加入范围、放弃未完成上传。已接收不重传、BUSY不当失败、损坏已完成原件不提供放弃动作。最新[独立设计收据](<验证记录/ui-design-fidelity-2026-12-02-R008.json>)覆盖190布局场景/44交互，[待完成](<../media/design-review/MP02-alipay-upload-received.png>)与[待续传](<../media/design-review/MP02-douyin-upload-issued.png>)截图、录屏/GIF和媒体清单已更新；R007与冻结设计历史证据不改写。所有演示均为合成资料预览，不代表真实平台文件权限或设备网络验收。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

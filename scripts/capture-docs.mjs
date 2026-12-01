@@ -102,11 +102,13 @@ try {
     await click('recover-original');await pause(1800);await click('acknowledge-recovery');await ready(page,'MP02');await pause(1200);
     await caption(7, '登录失效后明确授权，再核对账号', 'Explicit authorization only · No original write is repeated');
     await page.evaluate(()=>window.__preview.recovery('AUTH_REQUIRED','MP02'));await ready(page,'MP02');await pause(2000);await click('reauthorize');await pause(1400);
+    await caption(7, '上传响应未知先核对原文件，不重复计量', 'Synthetic upload receipt · No actual file is transferred');
+    await page.evaluate(()=>window.__preview.uploads('RECEIVED','MP02'));await ready(page,'MP02');await pause(2000);await click('upload-check');await pause(1000);await click('upload-finish');await pause(1800);
     await writeFile(path.join(root, 'runtime/docs-recording/timeline.json'), JSON.stringify(timing, null, 2) + '\n');
   } finally { await context.close(); }
   if (video) await copyFile(await video.path(), path.join(root, 'runtime/docs-recording/walkthrough.webm'));
   if (problems.length) throw new Error(problems.join('\n'));
-  const sourceFiles = ['miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js', 'miniapp/src/components.js', 'miniapp/src/theme.css','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/schema-editor.js',
+  const sourceFiles = ['miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js', 'miniapp/src/components.js', 'miniapp/src/theme.css','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/schema-editor.js',
     'miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',
     'docs/preview/main.js','docs/preview/client.js','docs/preview/platform.js','docs/preview/quotation-fixture.js','docs/preview/build.mjs','docs/preview/server.mjs','docs/preview/index.html','docs/preview/preview.css',
     ...Array.from({ length: 18 }, (_, i) => `miniapp/src/pages/MP${String(i + 1).padStart(2, '0')}.xml`)];

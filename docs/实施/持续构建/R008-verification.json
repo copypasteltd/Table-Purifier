@@ -1,0 +1,371 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R008",
+  "date": "2026-12-02",
+  "baseline": "b2812947583ebd2c076808fb3bf9c534067b5abc",
+  "phase": "IN_PROGRESS",
+  "scope": "ORIGINAL_UPLOAD_RECEIPTS_BOUNDED_SAME_ID_RETRANSMISSION_AND_CONTENT_FREE_PER_FILE_QUEUE_SUBSET",
+  "checks": [
+    {
+      "check": "previous-host upload test job",
+      "status": "OUTCOME_NOT_AVAILABLE_AFTER_SESSION_RESTART",
+      "reason": "Old job id was unavailable after session restart. Inspected owned processes (none remained), then reran tests under a tracked job instead of claiming original completion."
+    },
+    {
+      "command": "typecheck during new upload recovery route integration",
+      "status": "FAILED_IMPLEMENTATION_IN_PROGRESS",
+      "exit_code": 2,
+      "reason": "Resume and abandon return distinct models; added an explicit union without weakening compiler options."
+    },
+    {
+      "command": "typecheck during new production-client fixture integration",
+      "status": "FAILED_NEW_FIXTURE_STRICT_TYPES",
+      "exit_code": 2,
+      "reason": "Explicit non-null indexes for route segments in fixture after validated routing; compiler settings unchanged."
+    },
+    {
+      "command": "upload and API native regression rerun",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 11
+    },
+    {
+      "command": "production upload/request client and miniapp regression",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 42,
+      "upload_client_cases": 17
+    },
+    {
+      "command": "full regression before final integrity checks",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 24,
+      "tests_passed": 220
+    },
+    {
+      "command": "upload/native API and final file-integrity regression",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 32,
+      "upload_client_cases": 19,
+      "native_upload_cases": 7
+    },
+    {
+      "command": "full regression before final corrupt-completed-file action guard",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 24,
+      "tests_passed": 221
+    },
+    {
+      "command": "full regression after new corrupt-completed-file fixture",
+      "status": "FAILED_NEW_FIXTURE_STATE_INVARIANT",
+      "exit_code": 1,
+      "tests_failed": 2,
+      "reason": "New fixture kept linked=true while status=CORRUPT. Production receipt only projects linked/removed for COMPLETED. Fixed fixture to match real Host state; strict client validation retained."
+    },
+    {
+      "command": "typecheck + corrected upload-client suite",
+      "status": "PASS_FINAL_TARGETED_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 21
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 24,
+      "tests_passed": 223,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "upload_client_cases": 21,
+      "native_upload_cases": 7,
+      "native_api_cases": 6,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 979234,
+      "douyin_bytes": 985804
+    },
+    {
+      "check": "documentation identity check before final build regeneration",
+      "status": "FAILED_GENERATED_MANIFEST_PENDING_REBUILD",
+      "checks_failed": 4,
+      "reason": "Both generated manifests still named earlier client/upload-queue bytes. Awaited tracked full-build regeneration, did not hand-edit hashes."
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "command": "npm run design:audit && npm run docs:capture && npm run docs:media",
+      "status": "PASS_FINAL_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 190,
+      "interaction_regressions": 44,
+      "failures": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 64,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_FINAL_DOCUMENT_MEDIA_AND_SOURCE_IDENTITY_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2110,
+      "checks_failed": 0
+    },
+    {
+      "check": "final compiled execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "62d9293d3a94f0a99c8f577722e17f63c1e5719e2f93b2c7f64285d40d55283e",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned native test processes after final builds",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "check": "numbered inventory and source/generated/design identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 33
+    }
+  ],
+  "implementation": {
+    "forward_migration": "0016",
+    "old_migrations_changed": false,
+    "upload_renewals_max": 3,
+    "same_upload_lock": true,
+    "full_file_retransmission_only": true,
+    "chunked_resume": false,
+    "completed_source_immutable": true,
+    "pending_reservation_survives_token_expiry": true,
+    "unresolved_uploads_block_analysis": true,
+    "local_queue_max": 32,
+    "receipt_active_list_max": 11,
+    "queue_contains_file_names_or_paths_or_tokens": false
+  },
+  "facts": [
+    "Transfer, completion, renewal, abandonment and receipt reread serialize by original upload and task/session locks.",
+    "Received data can complete within original editable Session after transfer token expiry without another upload or source.",
+    "Completed-source retries independently rehash original bytes; identity, role and source drift or corruption cannot pass.",
+    "Pending transfers and existing source/template/text inputs share quotas; explicit abandonment releases only unfinished original reservations.",
+    "Production clients recover transfer, completion and association ACK loss without another file transfer/source or automatic JSON replay.",
+    "Per-file states reconcile across clients and account switches; corrupted completed originals cannot be abandoned as unfinished files.",
+    "Resume idempotency responses are linked to original Session and purged during cleanup; deletion-pending replay cannot retrieve a grant."
+  ],
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_DEVICE_AUTH_OR_ACTUAL_UPLOAD_ACCEPTANCE",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R008.json",
+    "previous_round_design_receipt_preserved": "docs/实施/验证记录/ui-design-fidelity-2026-12-02.json",
+    "layout_cases": 190,
+    "interaction_regressions": 44,
+    "screenshots": 38,
+    "media_files": 64,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 66.76
+  },
+  "remaining": [
+    "real native picker/host qualification, storage and background/network behavior across four device environments",
+    "production IO latency, crash/power-loss durability and complete upload/fault races",
+    "unregistered file/object orphan reconciliation and GC G29",
+    "same-content independent business events G18",
+    "other source/contract gaps and real product acceptance remain current.json"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform authorization/payment/refund",
+    "native mini-program devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "migrations/0016_upload_recovery_controls.sql",
+      "bytes": 1989,
+      "sha256": "9ea6d091600ce349dee9fdecf3702c7007ac757124641722f10ff1a6b32fb462"
+    },
+    {
+      "path": "src/domain/upload-service.ts",
+      "bytes": 13308,
+      "sha256": "df9a61644f13444583746b60f27caffd541eb36db50ebee3bcd5b7a4b6194cbe"
+    },
+    {
+      "path": "src/domain/input-budget.ts",
+      "bytes": 1508,
+      "sha256": "6a08373b45dd6f94327c410c3e4a3ca34af3b0903a9969704ed601f9c3c1d4e1"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 28273,
+      "sha256": "e88b2a989e5f8e03b4594e709a66e81fb7f4713ba155c5f85521b34defc837f8"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 7454,
+      "sha256": "bc17f98d617c64212c7e7902129be2f69e6466938962107fe56f5912f35e0161"
+    },
+    {
+      "path": "src/api/upload-recovery-routes.ts",
+      "bytes": 2396,
+      "sha256": "9987a81416cbcef10dc4bad368c90506513eb0f1c115491fdf2a5d0ba0b5d989"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 22901,
+      "sha256": "fab1393c08bc809a727cfd44286a3a39b55f6dbece9a88710512614aae8b98b0"
+    },
+    {
+      "path": "src/api/recovery-routes.ts",
+      "bytes": 6872,
+      "sha256": "0b6efde8233200842b65514b40f0ea5480c0128bae754efd2f153a8554878fd8"
+    },
+    {
+      "path": "src/shared/upload-recovery.ts",
+      "bytes": 976,
+      "sha256": "8d2bcd1e54fc781487032aff7ca71be97343744078a659aef19bafb04f85f222"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5969,
+      "sha256": "c00b9e14bd9f7636a185e722481b39f9bad8cd6a0633a48f914b105fbb4fe0da"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "bytes": 21025,
+      "sha256": "81592f81bcfcdd412be95f98fe61e877302afea34bc748370ab209611724897a"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 44086,
+      "sha256": "04ee1fa6556ec0bb1e0d11429885acba3017b112f8e0f44c9765295f0a2d6f0d"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "bytes": 5360,
+      "sha256": "7c985453436b6ed5f16804733b647d47c63666432566a81fdfdd5ae5e8d07cf4"
+    },
+    {
+      "path": "miniapp/src/platform.js",
+      "bytes": 7270,
+      "sha256": "c6ae7652fb8c266a4eaad0c7eb2c36a940b981e431fe9c2dc86c9942b7af2bcb"
+    },
+    {
+      "path": "miniapp/src/upload-queue.js",
+      "bytes": 6452,
+      "sha256": "9f23b5d756ce3700c0f514225dab4c112fd84c7f4e236ff98209cdde940bb685"
+    },
+    {
+      "path": "miniapp/src/upload-view.js",
+      "bytes": 1159,
+      "sha256": "927ebea11889c666af26f5d2798ae171df8004673417591e4944b10d3317eb26"
+    },
+    {
+      "path": "miniapp/src/upload-view.d.ts",
+      "bytes": 34,
+      "sha256": "38797609d573e02a5786bf2eafb106ee3dae96d6d2a1a6fbb58f7d56d54f6692"
+    },
+    {
+      "path": "scripts/build-miniapps.ts",
+      "bytes": 7426,
+      "sha256": "98eb977f71ebede83f1691557f7e9d2fe3aa66e9eb1115109a2ad598b3016df1"
+    },
+    {
+      "path": "scripts/generate-runtime-transport.ts",
+      "bytes": 3386,
+      "sha256": "c18d6b3d7e620e28a9100551d834ccc73d9fbe3034a344e92213f0fbac8428c7"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 16637,
+      "sha256": "817f10f84c0817707ce6eaf580152062e7dd4f6fc1b3bcb2ce0f78cd7d0e1cd1"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 11065,
+      "sha256": "537809f658412f0aa39a57d48118b812393ca62887846ca7391a21b2bc254202"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 16107,
+      "sha256": "afdc28061e318cbf4b0ddcfc84d6dd0e08b6e48287918e2ca180e5247a7560a2"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 14620,
+      "sha256": "b6b798be7cf93a2afb5eda3fedeb15690be2c674e04d6996b64527a19bc27f7e"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 10446,
+      "sha256": "96ede9c6d3a59ce23596cb9fdde621c5e647d393f69460f4799bbf479a701658"
+    },
+    {
+      "path": "tests/integration/upload-recovery.test.ts",
+      "bytes": 13371,
+      "sha256": "71240122704c1231362c7f1d68eb207d8ffe7742bd4162ae3898aa069bac8d69"
+    },
+    {
+      "path": "tests/integration/api.test.ts",
+      "bytes": 24299,
+      "sha256": "44689c2c416c06f319c85dd3eea7c18585a98808dd0f2af9fb7ae7361154c004"
+    },
+    {
+      "path": "tests/unit/upload-recovery-client.test.ts",
+      "bytes": 13804,
+      "sha256": "33513977e1793a03905813ef6180a52a5b8e40726712b88f0ac2d7900e07abb0"
+    },
+    {
+      "path": "assets/implementation/contracts/runtime-transport.v1.schema.json",
+      "bytes": 31643,
+      "sha256": "2044fdd6d4d5a42a84ac46d249076456ce98a0d624f7f3a41f6c8aeac0d1110b"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 52767,
+      "sha256": "1b8218a0fae1e8859d7c4b9a47c57387de756154a53a33e0ea21b79a722ebdfc"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 52770,
+      "sha256": "6f6cd4ecc0dea5cb2d1d34308fae9c7116b2d015ff5c8b51beca77e182ea0577"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 20003,
+      "sha256": "d587d9b73788dc17687219bc0beeb858a392be57dc014cc019ac3464aab5d5f0"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 27351,
+      "sha256": "d0a8c9aea8cb3ae598b5e0bf85f3b0d7220d18e1d0fedaa862fd58bb8322c87d"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R008.json",
+      "bytes": 108334,
+      "sha256": "ac2ae3937f02ee8cd7f53499d53b5ff685d605b0d8f2f01c836c3f9ffcf43f1b"
+    }
+  ]
+}
