@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R001",
+  "round": "R002",
   "full_goal_complete": false,
-  "code_baseline": "c0433d39f14422f9f8529d3af289143deedf99a8",
+  "code_baseline": "3aa2f2a69718e47375bc8a7ce17adc3d3dbebf9f",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R001-verification.json",
+  "last_evidence": "R002-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -72,23 +72,29 @@
     {
       "id": "G08",
       "title": "跨源拆合与采用去向账本不完整",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "候选合同、验证器、DB与provenance贯通SOURCE_TO_RECORD/MERGED/SPLIT、理由和逐单元采用去向。"
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "R002-verification.json"
+      ],
+      "remaining": "SOURCE_TO_RECORD field-evidence incidence is persisted and privacy-purged; explicit semantic MERGED_FROM/SPLIT_FROM and approved non-use decisions remain open."
     },
     {
       "id": "G09",
       "title": "规范适合性与重要信息覆盖缺少独立判断",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "形成可验证覆盖账本、结构变更提案与六维报告；人工黄金集复核稀有字段和对象归属，不以READ当召回。"
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "R002-verification.json"
+      ],
+      "remaining": "Six scoped report sections are emitted and independently read back; semantic fitness, rare-field recall and the independent quality dataset remain open."
     },
     {
       "id": "G10",
       "title": "九文件内容与详细交付合同不同",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "冻结对外九文件结构；补空主表、状态/来源/移出映射与拆合/决定关系，或批准变更合同；所有文件独立回读。"
+      "status": "LOCAL_VERIFIED_SUBSET",
+      "evidence": [
+        "R002-verification.json"
+      ],
+      "remaining": "Empty schema, stable audit sheets, compact provenance, v2 readback and downgrade checks verified locally; advanced decision/semantic relationships depend on G08/G21."
     },
     {
       "id": "G11",
@@ -233,9 +239,11 @@
     {
       "id": "G31",
       "title": "验收映射、质量/故障/性能自动化未齐备",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "建立126AC/24异常/18NFR/8指标/20工程/24Agent/20生命周期证据映射，原生执行且区分SKIP；数据/设备/凭据就绪后跑真实组合。"
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "R002-verification.json"
+      ],
+      "remaining": "115 local cases and native-source builds pass; 240-case mapping, real model/device/finance and performance/fault evidence remain open."
     },
     {
       "id": "G32",

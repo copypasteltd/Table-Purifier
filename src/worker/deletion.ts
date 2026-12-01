@@ -40,6 +40,8 @@ export class DeletionWorker {
       WHERE issue_id IN(SELECT i.id FROM p07.issues i JOIN p07.result_versions v ON v.id=i.result_id JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`DELETE FROM p07.field_evidence WHERE field_value_id IN(SELECT f.id FROM p07.field_values f JOIN p07.records c ON c.id=f.record_id JOIN p07.result_versions v ON v.id=c.result_id JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`DELETE FROM p07.field_values WHERE record_id IN(SELECT c.id FROM p07.records c JOIN p07.result_versions v ON v.id=c.result_id JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
+     await tx.query(`DELETE FROM p07.record_lineage WHERE record_id IN(SELECT c.id FROM p07.records c JOIN p07.result_versions v ON v.id=c.result_id JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
+     await tx.query(`UPDATE p07.coverage_entries SET reason=NULL,details='{}' WHERE run_id IN(SELECT id FROM p07.runs WHERE task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`UPDATE p07.issues SET details='{}' WHERE result_id IN(SELECT v.id FROM p07.result_versions v JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`UPDATE p07.records SET exclusion_reason=NULL WHERE result_id IN(SELECT v.id FROM p07.result_versions v JOIN p07.runs r ON r.id=v.run_id WHERE r.task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`UPDATE p07.evidence SET excerpt_object_key=NULL,relation_note=NULL,locator='{}' WHERE run_id IN(SELECT id FROM p07.runs WHERE task_id=ANY($1::uuid[]))`,[taskIds]);

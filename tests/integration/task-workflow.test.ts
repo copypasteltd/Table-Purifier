@@ -122,6 +122,11 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  // The fixture plan predicts two rows but returns one: preserve it for review, never silently certify completeness.
  expect(workbook.getWorksheet('通过验收')!.getRow(2).getCell(1).value).toBeNull();
  expect(workbook.getWorksheet('待确认')!.getRow(2).getCell(1).value).toBe('张三');
+  const publishedRow=workbook.getWorksheet('_states')!.getRow(2).getCell(1).value;
+  const lineage=await tx(async t=>(await t.query('SELECT record_id,source_unit_id,relation_kind FROM p07.record_lineage WHERE record_id=$1',[publishedRow])).rows);
+  expect(lineage).toEqual([{record_id:publishedRow,source_unit_id:unit.unit_id,relation_kind:'SOURCE_TO_RECORD'}]);
+  const scopeUse=await tx(async t=>(await t.query('SELECT details FROM p07.coverage_entries WHERE run_id=$1',[run.run_id])).rows[0]);
+  expect(scopeUse.details).toMatchObject({protocol:'P07-COVERAGE-USAGE-1',usage:'USED',semantic_completeness:'NOT_CERTIFIED',record_ids:[publishedRow]});
  const cleanup=await engine.claim('synthetic-worker');expect(cleanup?.kind).toBe('CLEANUP');
  await engine.process(cleanup!,new AbortController().signal);
  const closed=await tx(t=>tasks.readSession(t,init.session_id));expect(closed).toMatchObject({status:'CLOSED',cleanup_status:'SUCCEEDED',result_files_preserved:true});
@@ -194,4 +199,7 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  const deleted=await tx(t=>privacy.read(t,deletion.deletion_request_id));expect(deleted.status).toBe('COMPLETED');
  for(const file of files)await expect(tasks.store.read(file.object_key)).rejects.toThrow();
  expect((await tx(async t=>(await t.query('SELECT count(*)::integer n FROM p07.field_values')).rows[0])).n).toBe(0);
+  expect((await tx(async t=>(await t.query('SELECT count(*)::integer n FROM p07.record_lineage')).rows[0])).n).toBe(0);
+  const purgedCoverage=await tx(async t=>(await t.query('SELECT reason,details FROM p07.coverage_entries WHERE run_id=$1',[run.run_id])).rows[0]);
+  expect(purgedCoverage).toEqual({reason:null,details:{}});
 });

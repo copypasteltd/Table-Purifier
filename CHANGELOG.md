@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — R002来源账本与交付v2 / Field lineage and artifacts v2
+
+- 新增实现清单v2，冻结v1保留；九文件名称、旧三份数据页及规范JSON协议不改，补空白主表、稳定记录/行/字段状态映射及来源/问题/排除审计附表。独立回读拒绝附表、字段来源、分数坐标与六维报告篡改及新版降级；旧版仅显式兼容读取。
+  Added an implementation v2 manifest while preserving frozen v1, the nine filenames, existing data sheets and schema protocol. Empty templates, stable row/field state mapping and audit sheets are independently checked, including geometry, source metadata, report tampering and downgrade rejection.
+- 发布事务写已有SOURCE_TO_RECORD关系与机械采用去向，主动删除清除新增投影；有限关系预算超限拒绝而非截断。六维报告明确语义适合性尚未独立评估，不伪造拆合关系或真实召回结论。
+  Persisted mechanical source-to-record and usage relationships with privacy purging and bounded fanout; semantic fitness/recall remain explicitly unassessed rather than falsely certified.
+- 为Windows一次性原生测试集群使用项目内pg_ctl和确切data目录，客户端关闭后immediate stop避免遗留I/O worker，initdb只跳过初始同步，运行中fsync和原断言/限时不变。此前快关闭检查点超过30秒、全量初始化120秒超时分别保留失败；临时集群不作为生产耐久/恢复证据。
+  Windows disposable test clusters now use owned-directory pg_ctl and immediate stop after clients close; bootstrap alone skips initial sync. Runtime fsync and existing assertions/deadlines remain unchanged. Earlier shutdown and initialization failures are retained, not reclassified as passes or production durability evidence.
+- G08/G09/G10/G31继续按已实现/本地验证/真实验收分层，整体目标仍进行中；没有真实模型、资金、真机、部署或收费开关变更。
+  G08/G09/G10/G31 retain separate code/local/real-acceptance states. The overall goal remains active with no live model, money, device, deployment or charging change.
+
 ### 2026-12-01 — R001可信验收边界 / Trusted validation boundaries
 
 - 校验实际Unicode字符区间、可信来源坐标与摘录；对有限版本化规范化规则独立重算，未知或错值转待核，数值直接提取也核对原文字。

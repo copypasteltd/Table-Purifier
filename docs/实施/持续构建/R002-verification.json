@@ -1,0 +1,147 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R002",
+  "date": "2026-12-01",
+  "baseline": "3aa2f2a69718e47375bc8a7ce17adc3d3dbebf9f",
+  "phase": "IN_PROGRESS",
+  "scope": "MECHANICAL_SOURCE_LINEAGE_ARTIFACT_V2_AND_LOCAL_TEST_LIFECYCLE",
+  "checks": [
+    {
+      "command": "npm run typecheck && targeted artifact-lineage tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "tests": 7
+    },
+    {
+      "command": "targeted task-workflow native PostgreSQL integration",
+      "status": "FAILED_TEARDOWN",
+      "body_test_passed": true,
+      "reason": "pg_ctl fast stop waited 30 seconds; shutdown checkpoint log recorded sync=35.065 seconds before real shutdown. No live DB remained when inspected."
+    },
+    {
+      "command": "typecheck/unit/targeted integration/build after disposable immediate stop",
+      "status": "PASS_EARLIER_SOURCE",
+      "unit_tests": 104,
+      "integration_tests": 1,
+      "exit_code": 0
+    },
+    {
+      "command": "typecheck/geometry artifact-lineage targeted tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "tests": 8,
+      "exit_code": 0
+    },
+    {
+      "command": "typecheck/full tests/build/miniapps first final attempt",
+      "status": "FAILED_SETUP",
+      "passed_tests": 113,
+      "skipped_tests": 1,
+      "failed_suites": 1,
+      "reason": "task-workflow beforeAll exceeded original 120000ms. Builds not run after test failure; cause not fully established."
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 16,
+      "tests_passed": 115,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "new_artifact_tests": 9,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32
+    },
+    {
+      "check": "project-owned initdb/postgres/vitest processes after final tests",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "command": "python -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "checks_passed": 2382,
+      "checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    }
+  ],
+  "test_harness_boundary": {
+    "native_only": true,
+    "windows_control": "project-local pg_ctl and exact temporary data directory",
+    "shutdown_mode": "immediate only after all client pools close; cluster is deleted and not durability evidence",
+    "initdb": "--no-sync only for disposable initial cluster creation",
+    "runtime_fsync": "unchanged",
+    "existing_test_deadlines": "unchanged",
+    "existing_assertions": "not weakened",
+    "production_lifecycle": "unchanged"
+  },
+  "gaps": {
+    "G08": "IN_PROGRESS_MECHANICAL_FIELD_LINKS_PERSISTED",
+    "G09": "IN_PROGRESS_SIX_DIMENSIONS_WITH_SEMANTIC_UNASSESSED_LABELS",
+    "G10": "LOCAL_VERIFIED_V2_LAYOUT_AND_READBACK_SUBSET",
+    "G31": "IN_PROGRESS_ADDITIONAL_REGRESSION_AND_TEST_CLUSTER_CONTROL"
+  },
+  "not_run": [
+    "live model/real semantic fitness",
+    "real payment/refund/channel acceptance",
+    "mini-program devices",
+    "deployment",
+    "complete functional acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "migrations_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/storage/artifacts.ts",
+      "bytes": 8932,
+      "sha256": "bb05f62bdc509cdc3b8b1e77ff1e6611093abb1ae27b370a82fbc8fcf6035028"
+    },
+    {
+      "path": "src/validation/package.ts",
+      "bytes": 10930,
+      "sha256": "96b78ae0f0d0152cd77914227f4dfaba6b4f66266d1c347ff3c38ebc64cf4245"
+    },
+    {
+      "path": "src/validation/lineage.ts",
+      "bytes": 3184,
+      "sha256": "4c5ff7054eef716297491f81a9952e3c045cb59c8d279661c9a896912597d808"
+    },
+    {
+      "path": "src/worker/publication.ts",
+      "bytes": 12957,
+      "sha256": "606d20f7219dfeabe9f5f3d2913579e4cfc070537cdb6f5191eb263d511df2f0"
+    },
+    {
+      "path": "src/worker/deletion.ts",
+      "bytes": 7494,
+      "sha256": "3be72387dbbbf0cdcdd1e6c8c1118269bb7b9179c50ae0f779b3e200296278cf"
+    },
+    {
+      "path": "tests/helpers/native-postgres.ts",
+      "bytes": 5435,
+      "sha256": "65612f936c843b02d368b81d92338691727f7c0d0fa683f58c22c1ca56183aa5"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 25636,
+      "sha256": "85bd1ec4df1af12f7d2d3d5b9c9a9e963c0e57d97389fc3eafcd33feceaee08b"
+    },
+    {
+      "path": "tests/unit/artifact-lineage.test.ts",
+      "bytes": 11165,
+      "sha256": "2b1f67259409ebdf52288175d761802abc420318d036084eb822cd35d1cec60b"
+    },
+    {
+      "path": "assets/implementation/contracts/artifact-manifest.v2.schema.json",
+      "bytes": 4707,
+      "sha256": "84f3e29d2fafe082968c94d3c7b802f04548c7598ac62780891463029241a871"
+    }
+  ]
+}

@@ -149,7 +149,7 @@ The trusted Host owns authorization, confirmation, pricing, payment facts, valid
 
 ## Scope and actual readiness
 
-**2026-12-01 gap inventory:** the [numbered progress and source-gap report](<docs/实施/2026-12-01-缺口盘点/README.md>) maps all 42 functional requirements and 66 original development tasks to 37 source/contract gaps and 15 external or acceptance items. The five synthetic observations retain their original inventory scope. See [continuous build progress](<docs/实施/持续构建/README.md>) for subsequent implementation: the first round strengthens location, finite normalization, optional-missing and conditional-required checks; unapproved exclusions remain review items. Full acceptance, charging and deployment remain unapproved; frozen baselines are unchanged.
+**2026-12-01 gap inventory:** the [numbered progress and source-gap report](<docs/实施/2026-12-01-缺口盘点/README.md>) maps all 42 functional requirements and 66 original development tasks to 37 source/contract gaps and 15 external or acceptance items. The five synthetic observations retain their original inventory scope. See [continuous build progress](<docs/实施/持续构建/README.md>) for subsequent implementation: the first round strengthens location, finite normalization, optional-missing and conditional-required checks. Round two adds artifact-v2 empty templates/audit sheets, field-source linkage and six scoped report sections; approved exclusion, semantic merges/splits and real quality remain incomplete. Full acceptance, charging and deployment remain unapproved; frozen baselines are unchanged.
 
 | Area | Current fact |
 | --- | --- |

@@ -12,6 +12,7 @@ import type { Schema } from '../shared/contracts.js';
 import { buildArtifacts,MEDIA } from '../storage/artifacts.js';
 import { RESULT_FILES,type LocalStore,type ResultFileName } from '../storage/local-store.js';
 import { validatePackage } from '../validation/package.js';
+import { coverageUsage,sourceRecordLinks } from '../validation/lineage.js';
 import type { ValidatedResult } from '../validation/result.js';
 import { get,type BindingRow,type ContractRow,type PlanRow,type RunRow,type SessionRow,type SourceRow,type TaskRow } from '../domain/models.js';
 
@@ -54,8 +55,9 @@ export class Publisher {
    {artifactSetId:reservation.artifactSetId,taskId:run.task_id,runId:run.id,resultVersion:reservation.resultVersion,
     sourceSetHash:plan.source_set_sha256,createdAt:reservation.createdAt,model});
   const ajv=new Ajv2020({strict:false});(formats as unknown as (a:Ajv2020)=>void)(ajv);
-  const schema=JSON.parse(await readFile(join(PROJECT_ROOT,'assets/development/v3.0.0/artifact-manifest.schema.json'),'utf8'));
   const manifest=JSON.parse((await this.store.read(`sessions/${session.id}/candidate/manifest.json`)).toString('utf8'));
+  const manifestSchema=manifest.format_version==='P07-ARTIFACT-2'?'assets/implementation/contracts/artifact-manifest.v2.schema.json':'assets/development/v3.0.0/artifact-manifest.schema.json';
+  const schema=JSON.parse(await readFile(join(PROJECT_ROOT,manifestSchema),'utf8'));
   invariant(ajv.validate(schema,manifest),'ARTIFACT_MANIFEST_INVALID','结果文件清单不符合封存契约。',422);
   await validatePackage(this.store,session.id,validated);
   const publication:Publication={protocol:'P07-PUBLICATION-1',reservation,attemptId,validated,expected};
@@ -102,11 +104,13 @@ export class Publisher {
     field_id:field.field_id,raw_object_key:base+'/result.json',raw_text:field.raw_text,typed_value:JSON.stringify(field.typed_value),status:field.status,unit:field.unit,transform_chain:JSON.stringify(field.transform_chain)});
     for(const evidenceId of field.evidence_ids)fieldEvidence.push({id:newId(),owner_id:job.owner_id,field_value_id:id,evidence_id:evidenceId,relation:'SUPPORTS'});}
    await insertMany(tx,'field_values',fieldRows);await insertMany(tx,'field_evidence',fieldEvidence);
+   await insertMany(tx,'record_lineage',sourceRecordLinks(v).map(l=>({id:newId(),owner_id:job.owner_id,record_id:l.record_id,
+    source_unit_id:l.source_unit_id,relation_kind:l.relation_kind,reason:JSON.stringify({protocol:'P07-LINEAGE-1',basis:'VERIFIED_FIELD_EVIDENCE',field_ids:l.field_ids,evidence_ids:l.evidence_ids})})));
    await insertMany(tx,'issues',v.issues.map(issue=>({id:issue.issue_id,owner_id:job.owner_id,result_id:r.resultId,record_id:issue.record_id,
     field_id:issue.field_id,code:issue.code,severity:issue.severity,status:issue.status,allowed_decisions:JSON.stringify(issue.allowed_decisions),
     details:{message:issue.message,evidence_ids:issue.evidence_ids}})));
-   await insertMany(tx,'coverage_entries',v.coverageEntries.map(c=>({id:newId(),owner_id:job.owner_id,run_id:run.id,source_unit_id:c.unit_id,
-    disposition:c.disposition,reason:c.reason})));
+   await insertMany(tx,'coverage_entries',coverageUsage(v).map(c=>({id:newId(),owner_id:job.owner_id,run_id:run.id,source_unit_id:c.unit_id,
+    disposition:c.disposition,reason:c.reason,details:{protocol:'P07-COVERAGE-USAGE-1',usage:c.usage,record_ids:c.record_ids,semantic_completeness:'NOT_CERTIFIED'}})));
    const manifest=expected.find(e=>e.name==='manifest.json')!;
    await insertRow(tx,'artifact_sets',{id:r.artifactSetId,owner_id:job.owner_id,run_id:run.id,result_id:r.resultId,status:'READY',manifest_sha256:manifest.sha256});
    await insertMany(tx,'artifacts',stored.map(s=>{const name=s.key.split('/').at(-1)! as ResultFileName;return {id:newId(),owner_id:job.owner_id,
