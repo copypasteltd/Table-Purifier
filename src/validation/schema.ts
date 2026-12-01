@@ -9,8 +9,8 @@ export function decimal(value:Scalar):Decimal {
   invariant(typeof value==='string'&&/^-?(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/.test(value),'INVALID_DECIMAL','小数必须使用精确十进制字符串。',422);
   return new ExactDecimal(value);
 }
-export function validateValue(field:Field,value:Scalar):void {
-  if(value===null){invariant(!field.required||field.nullable,'MISSING_REQUIRED','必填字段缺少有效值。',422);return;}
+export function validateValue(field:Field,value:Scalar,conditionalMissingAllowed=false):void {
+  if(value===null){invariant(!field.required||field.nullable&&conditionalMissingAllowed,'MISSING_REQUIRED','必填字段缺少有效值或明确适用条件。',422);return;}
   switch(field.type){
     case 'TEXT':invariant(typeof value==='string'&&value.length<=50_000,'FIELD_TYPE_MISMATCH','文本字段类型错误。',422);break;
     case 'INTEGER':invariant(typeof value==='number'&&Number.isSafeInteger(value),'FIELD_TYPE_MISMATCH','整数超出精度或类型错误。',422);break;
@@ -34,12 +34,27 @@ export function validateSchema(schema:Schema['SchemaDefinition']):void {
     invariant(field.type!=='ENUM'||!field.closed_enum||!!field.enum_values?.length,'ENUM_VALUES_REQUIRED','封闭枚举必须声明候选值。',422);
     invariant(field.type==='DECIMAL'||field.scale===undefined||field.scale===null,'INVALID_SCALE','只有十进制字段可设置小数位。',422);
     invariant(!field.enum_values||new Set(field.enum_values).size===field.enum_values.length,'DUPLICATE_ENUM','枚举选项不能重复。',422);
+    invariant(!(field.required&&field.nullable)||schema.rules.some(r=>r.op==='REQUIRED_IF'&&r.field_id===field.field_id),
+      'REQUIRED_NULLABLE_CONDITION_REQUIRED','必填且可空字段必须有明确的顶层条件必填规则。',422);
   }
   invariant(schema.identity_keys.every(id=>ids.has(id))&&new Set(schema.identity_keys).size===schema.identity_keys.length,
     'IDENTITY_FIELD_MISSING','主键必须引用现有字段。',422);
   invariant(schema.export_policy.formula_protection,'FORMULA_PROTECTION_REQUIRED','导出必须启用公式注入防护。',422);
   try{new Intl.DateTimeFormat(schema.locale,{timeZone:schema.timezone});}catch{invariant(false,'INVALID_LOCALE','规范的语言或时区无效。',422);}
   for(const rule of schema.rules)compileRule(rule,schema.fields);
+}
+/** Conditional absence is allowed only when every explicit condition is false. */
+export function allowsConditionalMissing(schema:Schema['SchemaDefinition'],field:Field,values:ReadonlyMap<string,Scalar>):boolean {
+  if(!field.required)return true;
+  if(!field.nullable)return false;
+  const rules=schema.rules.filter(r=>r.op==='REQUIRED_IF'&&r.field_id===field.field_id);
+  return rules.length>0&&rules.every(r=>{
+    const condition=r.args?.[0];if(!condition)return false;
+    const fields:string[]=[];const collect=(node:Rule)=>{if(node.op==='FIELD'&&node.field_id)fields.push(node.field_id);for(const child of node.args??[])collect(child);};
+    collect(condition);
+    if(fields.some(id=>!values.has(id)||values.get(id)===null))return false;
+    try{return !compileRule(condition,schema.fields)(values);}catch{return false;}
+  });
 }
 type Kind='scalar'|'decimal'|'boolean';
 export function compileRule(rule:Rule,fields:Field[]):(values:ReadonlyMap<string,Scalar>)=>boolean {

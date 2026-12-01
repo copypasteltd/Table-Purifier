@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { newId,contentHash } from '../shared/crypto.js';
 import type { Contracts,Schema } from '../shared/contracts.js';
 import { invariant } from '../shared/errors.js';
-import { compileRule,validateSchema,validateValue,type Scalar } from './schema.js';
+import { allowsConditionalMissing,compileRule,validateSchema,validateValue,type Scalar } from './schema.js';
+import { validateEvidenceLocator } from './provenance.js';
+import { verifiedExtraction,verifiedNormalization } from './normalization.js';
 
 export interface SourceUnit {unit_id:string;source_id:string;ordinal:number;kind:Schema['Locator']['kind'];locator:Schema['Locator'];
   sha256:string;text:string;readability:'READABLE'|'PARTIAL'|'UNREADABLE';confidence:number|null;limitations:string[];}
@@ -33,9 +35,7 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
   const evidence:Evidence[]=candidate.evidence.map(raw=>{
     const unit=unitMap.get(raw.unit_id);invariant(unit,'EVIDENCE_SOURCE_MISSING','证据未关联本次资料。',422);
     const locator=contracts.validate<Schema['Locator']>('Locator',raw.locator);
-    invariant(locator.kind===unit.locator.kind&&locator.page_or_ordinal===unit.locator.page_or_ordinal
-      &&locator.path===unit.locator.path,'EVIDENCE_LOCATOR_MISMATCH','证据位置与可信读取结果不符。',422);
-    invariant(unit.text.includes(raw.excerpt),'EVIDENCE_NOT_FOUND','证据摘录未出现在对应资料单元中。',422);
+    validateEvidenceLocator(unit,locator,raw.excerpt);
     return {...raw,locator};
   });
   const evidenceMap=new Map(evidence.map(e=>[e.evidence_id,e]));
@@ -60,13 +60,24 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
   for(const record of records){
     invariant(record.fields.length===schema.fields.length&&new Set(record.fields.map(f=>f.field_id)).size===record.fields.length
       &&record.fields.every(f=>fieldMap.has(f.field_id)),'RECORD_SCHEMA_MISMATCH','记录字段与已确认规范不一致。',422);
-    if(record.disposition==='EXCLUDED')invariant(!!record.exclusion_reason,'EXCLUSION_REASON_REQUIRED','排除记录必须注明理由。',422);
+    // Candidate declarations are not user authorization. Until an explicit
+    // versioned exclusion decision is wired, retain the row for review.
+    if(record.disposition==='EXCLUDED'){
+      invariant(!!record.exclusion_reason,'EXCLUSION_REASON_REQUIRED','排除记录必须注明理由。',422);
+      record.disposition='NEEDS_REVIEW';
+      addIssue(record,null,'EXCLUSION_UNCONFIRMED','候选排除尚未绑定用户明确批准的范围，记录已保留待核。');
+    }
+    const recordValues=new Map(record.fields.map(f=>[f.field_id,f.typed_value]));
     for(const value of record.fields){
       const field=fieldMap.get(value.field_id)!;
       invariant(value.unit===field.unit,'VALUE_UNIT_MISMATCH','字段值单位与已确认规范不同。',422);
       invariant(value.evidence_ids.every(id=>evidenceMap.has(id)),'EVIDENCE_SOURCE_MISSING','字段引用了不存在的证据。',422);
-      try{validateValue(field,value.typed_value);}catch{addIssue(record,field.field_id,'INVALID_FIELD_VALUE','值缺失、类型、格式或精度不符合规范。');}
-      if(['MISSING','CONFLICT','UNREADABLE'].includes(value.status))addIssue(record,field.field_id,value.status,'该字段需要确认后才能通过验收。');
+      const missingAllowed=allowsConditionalMissing(schema,field,recordValues);
+      try{validateValue(field,value.typed_value,missingAllowed);}catch{addIssue(record,field.field_id,'INVALID_FIELD_VALUE','值缺失、类型、格式或精度不符合规范。');}
+      if(['CONFLICT','UNREADABLE'].includes(value.status)||value.status==='MISSING'&&!missingAllowed)
+        addIssue(record,field.field_id,value.status,'该字段需要确认后才能通过验收。');
+      if(value.status==='MISSING'&&value.typed_value!==null)
+        addIssue(record,field.field_id,'FIELD_STATUS_MISMATCH','缺失状态不能携带未确认的非空值。');
       if(value.typed_value!==null){
         if(value.status==='USER_PROVIDED'){
           invariant(userValues.has(record.record_id+':'+field.field_id)&&userValues.get(record.record_id+':'+field.field_id)===value.typed_value,
@@ -77,9 +88,10 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
         else{
           if(value.raw_text!==null&&!value.evidence_ids.some(id=>evidenceMap.get(id)!.excerpt.includes(value.raw_text!)))
             addIssue(record,field.field_id,'RAW_VALUE_NOT_IN_EVIDENCE','原始值没有出现在引用证据中。');
-          if(value.status==='EXTRACTED'&&value.typed_value!==value.raw_text&&typeof value.typed_value==='string')
-            addIssue(record,field.field_id,'TRANSFORM_NOT_DECLARED','字段值与原始摘录不同，但未声明转换。');
-          if(value.status==='NORMALIZED'&&!value.transform_chain.length)addIssue(record,field.field_id,'TRANSFORM_NOT_DECLARED','规范化值缺少转换说明。');
+          if(value.status==='EXTRACTED'&&!verifiedExtraction(field,value))
+            addIssue(record,field.field_id,'TRANSFORM_NOT_DECLARED','字段值不能从原始摘录直接且无损地取得。');
+          if(value.status==='NORMALIZED'&&!verifiedNormalization(field,value))
+            addIssue(record,field.field_id,'UNVERIFIED_TRANSFORM','规范化规则版本、输入依赖或独立重算结果不符。');
           if(value.evidence_ids.some(id=>(unitMap.get(evidenceMap.get(id)!.unit_id)!.confidence??1)<0.8))
             addIssue(record,field.field_id,'LOW_CONFIDENCE_SOURCE','该值来自识别置信度不足的资料，需要人工核对。');
         }

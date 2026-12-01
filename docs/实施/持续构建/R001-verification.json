@@ -1,0 +1,129 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R001",
+  "date": "2026-12-01",
+  "baseline": "c0433d39f14422f9f8529d3af289143deedf99a8",
+  "phase": "IN_PROGRESS",
+  "scope": "T01 TRUSTED VALIDATION BOUNDARIES ONLY",
+  "validator": "P07-HOST-VALIDATOR-2",
+  "normalization": "P07-NORMALIZE-1",
+  "checks": [
+    {
+      "command": "npm run typecheck",
+      "attempt": "initial",
+      "status": "FAILED_STRICT_TYPES",
+      "corrected": true
+    },
+    {
+      "command": "npm run typecheck && npm run test:unit",
+      "status": "PASSED_EARLIER_SOURCE",
+      "files": 12,
+      "tests": 96
+    },
+    {
+      "command": "npm run check",
+      "status": "INTERRUPTED_AFTER_TEST_OUTPUT",
+      "tests_reported_passed": 105,
+      "files": 15,
+      "full_command_success": false,
+      "reason": "A project test PostgreSQL io_worker retained output after test runner completion; job tree canceled; exact cleanup cause unproven."
+    },
+    {
+      "command": "npm run typecheck && npm run test:unit && npm run build",
+      "status": "PASS",
+      "exit_code": 0,
+      "files": 12,
+      "tests": 97
+    },
+    {
+      "command": "npm run typecheck && node node_modules/vitest/vitest.mjs run tests/unit/validation-boundaries.test.ts && npm run build && npm run build:miniapps",
+      "status": "PASS",
+      "exit_code": 0,
+      "targeted_tests": 17,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32
+    },
+    {
+      "check": "project-owned initdb/postgres/vitest process check after canceled job",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "command": "npm run typecheck && npm run test:unit && npm run build",
+      "scope": "FINAL_STABLE_R001_SOURCE",
+      "status": "PASS",
+      "exit_code": 0,
+      "files": 12,
+      "tests": 97
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "command": "python -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "checks_passed": 2382,
+      "checks_failed": 0,
+      "scope": "STATIC_ONLY"
+    }
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform identity/payment/refund",
+    "native mini-program devices",
+    "production deployment",
+    "complete functional acceptance"
+  ],
+  "gaps": {
+    "G01": "LOCAL_VERIFIED_BOUNDED_LOCATOR",
+    "G02": "LOCAL_VERIFIED_FINITE_LEXICAL_RULES",
+    "G03": "IN_PROGRESS_FAIL_CLOSED_EXCLUSION_ONLY",
+    "G04": "LOCAL_VERIFIED",
+    "G05": "LOCAL_VERIFIED"
+  },
+  "frozen_baselines_changed": false,
+  "migrations_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/agent/runner.ts",
+      "bytes": 9032,
+      "sha256": "014e520d784d40b5267bbe231c739df3a795f02a2b589cc6802ced6cbc8305e6"
+    },
+    {
+      "path": "src/validation/result.ts",
+      "bytes": 11873,
+      "sha256": "600300eab9603b27d1873c5be7ae509319e35db45681e73c38ce3c5ebab84440"
+    },
+    {
+      "path": "src/validation/schema.ts",
+      "bytes": 9481,
+      "sha256": "49c6317f9e0ab230d18b3318c8a65278f6f55d5f12aebe94c3e166a7fc18a1ce"
+    },
+    {
+      "path": "src/validation/provenance.ts",
+      "bytes": 2293,
+      "sha256": "2c2c1b293710961ce17612a06bf8386cd27a04dfc6553d3adcf5a2ab8d5b6a82"
+    },
+    {
+      "path": "src/validation/normalization.ts",
+      "bytes": 2677,
+      "sha256": "57b4d928215bc4e89cdf9acb5446373e68a37f3363bf147a9e4c10f05a8eaae5"
+    },
+    {
+      "path": "src/storage/artifacts.ts",
+      "bytes": 6517,
+      "sha256": "2b33de4404345c4d773d3c44f6dec564e1df86e7518f3b383427744ffcab1fcf"
+    },
+    {
+      "path": "tests/unit/validation-boundaries.test.ts",
+      "bytes": 9167,
+      "sha256": "ddbb1a72fe48c051851cf115dd80c75a19c7784aea4ffa695181e32ef3c8ec4e"
+    }
+  ]
+}

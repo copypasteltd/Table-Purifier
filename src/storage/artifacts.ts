@@ -46,7 +46,7 @@ export async function buildArtifacts(store:LocalStore,sessionId:string,resultId:
   const units=new Map(validated.units.map(u=>[u.unit_id,u]));
   files.set('provenance.jsonl',Buffer.from(validated.evidence.map(e=>JSON.stringify({...e,source_id:units.get(e.unit_id)!.source_id,
     source_unit_sha256:units.get(e.unit_id)!.sha256,original_available:false})).join('\n')+'\n'));
-  files.set('validation.json',json({validator_version:'P07-HOST-VALIDATOR-1',result_id:resultId,quality:validated.quality,
+  files.set('validation.json',json({validator_version:'P07-HOST-VALIDATOR-2',result_id:resultId,quality:validated.quality,
     counts:validated.counts,coverage:validated.coverage,binding_sha256:bindingHash,plan_sha256:planHash,result_sha256:validated.contentHash,
     checks:['SCHEMA','EXACT_TYPES','SOURCE_ANCHORS','COVERAGE','RULES','IDENTITY','DISPOSITION','FORMULA_PROTECTION'],
     limitations:['结构、规则和引用校验不能保证所有语义理解正确，存在歧义时保留问题。',...validated.limitations]}));
@@ -56,7 +56,7 @@ export async function buildArtifacts(store:LocalStore,sessionId:string,resultId:
     result_version:context.resultVersion,binding_sha256:bindingHash,source_set_sha256:context.sourceSetHash,quality_status:validated.quality,
     created_at:context.createdAt,expires_at:null,files:entries,counts:{total_candidates:validated.counts.total_candidates,accepted:validated.counts.accepted,
       needs_review:validated.counts.needs_review,excluded:validated.counts.excluded},
-    versions:{parser:'p07-agent-tools-1',ocr:null,model:context.model,prompt:'P07-SKILL-IMPLEMENTATION-1',rule:'P07-HOST-VALIDATOR-1',exporter:'P07-EXPORT-1'},
+    versions:{parser:'p07-agent-tools-1',ocr:null,model:context.model,prompt:'P07-SKILL-IMPLEMENTATION-1',rule:'P07-HOST-VALIDATOR-2',exporter:'P07-EXPORT-1'},
     limitations:validated.limitations}));
   const expected=[];
   for(const name of RESULT_FILES){const content=files.get(name)!;const saved=await store.write(`sessions/${sessionId}/candidate/${name}`,content);

@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — R001可信验收边界 / Trusted validation boundaries
+
+- 校验实际Unicode字符区间、可信来源坐标与摘录；对有限版本化规范化规则独立重算，未知或错值转待核，数值直接提取也核对原文字。
+  Validate Unicode-codepoint ranges and trusted coordinates; independently recompute finite normalization and verify direct numeric extraction. Unknown or changed facts require review.
+- 保留未批准排除记录；合法可选缺失不一律阻断，必填且可空需明确顶层条件，未知条件不放行。Host发送新版验收合同，导出标记验证器v2；冻结基线不改。
+  Retain unapproved exclusions; allow legitimate optional missing fields while requiring explicit conditions for nullable required fields. The Host sends a v2 validation contract; frozen baselines are preserved.
+- 新增17项边界回归与有界Unicode/数值性质检查；97单元及独立类型/后端/双端构建通过。早期105项混合回归报告通过但命令未正常收尾，停止所属作业树并记录限制，不升为完整PASS。
+  Added 17 boundary cases and bounded Unicode/numeric properties. 97 unit cases and independent type/server/native-source builds pass. An earlier 105-case mixed run reported passes but failed to settle; its owned tree was stopped and the full command is not marked PASS.
+- 持续构建目标保持进行中；未进行真实模型/付款/真机或部署，G03完整批准排除流程及其余台账继续开放。
+  Continuous implementation remains in progress; live models, payments, devices and deployment are not accepted. Full approved exclusion and all remaining ledger items stay open.
+
 ### 2026-12-01 — 未完成内容与代码缺口盘点 / Open-work inventory
 
 - 新增42项功能及66项原开发任务的独立现状映射，整理37项源码/合同缺口、15项真实接入/验收待办、责任岗位、完成条件和依赖顺序；保留冻结历史清单。

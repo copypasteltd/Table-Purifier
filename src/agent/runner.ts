@@ -14,6 +14,7 @@ import { NativeIsolation } from './isolation.js';
 import { loadFullSkill,type FullSkill } from './skill.js';
 import { DocumentTools } from './tools.js';
 import { parseAgentJson } from './protocol.js';
+import { NORMALIZATION_RULES,NORMALIZATION_VERSION } from '../validation/normalization.js';
 
 export interface AgentInput {sessionId:string;phase:AgentPhase;threadId:string|null;sources:SourceRow[];control:Record<string,unknown>;
  units?:SourceUnit[];budgetMs?:number;signal:AbortSignal;onThread?:(id:string)=>Promise<void>;onProgress?:(kind:'READING'|'PROCESSING')=>Promise<void>;}
@@ -66,7 +67,12 @@ export class CodexAgentRuntime implements AgentRuntime {
    const options={model:this.config.P07_CODEX_MODEL,workingDirectory:join(root,'work'),skipGitRepoCheck:true,
     sandboxMode:'workspace-write' as const,networkAccessEnabled:false,webSearchMode:'disabled' as const,approvalPolicy:'never' as const};
    const thread=input.threadId?codex.resumeThread(input.threadId,options):codex.startThread(options);
-   const control={protocol:'P07-HOST-CONTROL-1',phase:input.phase,session_id:input.sessionId,...input.control};
+   const control={...input.control,protocol:'P07-HOST-CONTROL-1',phase:input.phase,session_id:input.sessionId,
+      validation_contract:{protocol:'P07-HOST-VALIDATOR-2',normalization_version:NORMALIZATION_VERSION,
+       normalization_rules:NORMALIZATION_RULES,normalization_inputs:'Exactly this field_id; each operation is recomputed in order.',
+       evidence_offsets:'Source-global Unicode code points; exact trusted bbox only; excerpts must occur inside the declared range.',
+       exclusions:'No automatic row exclusion; retain unapproved exclusions as NEEDS_REVIEW.',
+       conditional_required:'required=true and nullable=true requires a top-level REQUIRED_IF; unknown conditions do not permit missing values.'}};
    const stream=await thread.runStreamed(JSON.stringify(control),{signal});
    let final='';let usage:Usage|null=null;let commands=0;let sawError=false;
    for await(const event of stream.events){
