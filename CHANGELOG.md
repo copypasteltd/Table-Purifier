@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R007原请求恢复与账号重授权 / Original-request recovery and account reauthorization
+
+- 前向0015增加安全恢复引用与不可变取消墓碑；原动作查询不回放正文，明确停止与迟到原请求同锁，已提交不撤销、BUSY/NOT_OBSERVED不当失败。收银仅找原订单引用，不自动重付。
+  Forward migration 0015 adds safe recovery references and immutable cancellation facts. Lookup never replays bodies; explicit cancellation shares the original write lock. Committed actions are not revoked and absent/busy receipts never authorize replay. Checkout recovery returns only the original order reference.
+- 双端生产客户端发送前持久无正文journal，账号/平台/app/服务范围隔离，过期需明确授权，重启与迟到旧响应不重放；当前引用可靠回读，未知时阻断新写。版本冲突保留页面草稿，不自动覆盖。
+  Both native clients persist content-free intent metadata before sending, isolate it by account/platform/app/service, explicitly reauthorize expired logins and reject stale responses. Unknown writes block new writes; current references are read back and version conflicts preserve in-page drafts.
+- MP10改明确准备调整会话，刷新只读；恢复界面沿用B组件。两端恢复/授权截图、38页采集、录屏/GIF及摘要清单更新，174布局场景/26交互通过；均为合成源码预览，不是真机/付款证据。
+  Rework preparation is explicit and refresh is read-only. Existing B components render recovery controls. Updated recovery screenshots, 38 captures, video/GIFs and manifests; 174 layout and 26 interaction checks pass as synthetic source previews, not device/payment evidence.
+- 生产客户端恢复与原生DB测试覆盖未知写/重启、明确授权、账号与迟到响应隔离、存储失败、收银冲突、版本草稿、BUSY、取消竞态和原凭据。上传ACK队列、字段级比较及真实授权/设备仍未闭合；整体目标继续，不部署或启售。
+  Production-client and native-DB regressions cover lost acknowledgements/restart, explicit authorization, account/stale-response isolation, storage failures, checkout conflicts, draft versions, busy receipts and cancellation races. Upload acknowledgement queues, field-level comparison and live authorization/devices remain open; no deployment or sales.
+
 ### 2026-12-02 — R006一次受限修复与独立复验 / One bounded repair and independent revalidation
 
 - 前向0014新增Worker专用强制RLS修复意图；每Run最多一次，原候选/反馈先封存回读，身份/摘要不可变、终态不回退、清理后不复活。反馈仅包含有限问题代码和原候选字段标识，不存资料值。

@@ -33,6 +33,7 @@ const copy = x => x === undefined ? undefined : structuredClone(x);
 const registration={schema,records,issue,evidence};
 const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
+ state.recoveryFixture=null;state.authRequired=false;
   const fixture=scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=copy(fixture));
   for (const key of Object.keys(state)) delete state[key];
@@ -144,3 +145,11 @@ export function remember() {}
 export function deletionReference() { return null; }
 export function rememberDeletion() {}
 reset();
+
+// Synthetic recovery states exercise the real controller/view only, not production journal or API persistence.
+export async function authenticate(){}
+export async function reauthenticate(){state.authRequired=false;return {changed:false};}
+export function pendingRecovery(){return state.recoveryFixture?{key:'fixture-recovery'}:null;}
+export function recoveryView(){return state.recoveryFixture??null;}
+export async function recoverOriginal(cancel=false){if(!state.recoveryFixture)return null;state.recoveryFixture=cancel?{title:'上次提交已停止',status:'CANCELED',message:'合成演示：原请求已停止，不会重发正文。',keySuffix:'演示凭据',canCancel:false,canAcknowledge:true}:{title:'上次提交待核对',status:'COMMITTED',message:'合成演示：原动作已提交；不会再次付款或重发正文。',keySuffix:'演示凭据',canCancel:false,canAcknowledge:true};return state.recoveryFixture;}
+export async function acknowledgeRecovery(){state.recoveryFixture=null;return {status:'COMMITTED'};}

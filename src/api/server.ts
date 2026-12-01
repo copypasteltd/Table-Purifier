@@ -4,6 +4,8 @@ import multipart from '@fastify/multipart';
 import { z } from 'zod';
 import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
+import {registerRecoveryRoutes} from './recovery-routes.js';
+import {intentDigest} from '../shared/request-recovery.js';
 import { join } from 'node:path';
 import { migrationReadiness } from '../db/readiness.js';
 import {PROGRESS_CODES,progressDataSchema,progressQuerySchema} from '../shared/progress.js';
@@ -79,7 +81,7 @@ export async function buildServer(a:Application){
     };
     if(op.method==='GET')return action();
     const session=await linkedSession(tx,n,id,body);
-    return idempotent(tx,actor.owner,op.operationId+':'+op.path,key,{params,query,body:body??null},action,session);
+    return idempotent(tx,actor.owner,op.operationId+':'+op.path,key,{params,query,body:body??null},action,session,{method:op.method as 'POST'|'DELETE',path:req.url,sha256:intentDigest(op.method,req.url,body,key),payload:body});
    });
    return reply.code(op.status).send(a.contracts.validate('Response'+n,{request_id:req.id,data},true));
   }});
@@ -107,7 +109,7 @@ export async function buildServer(a:Application){
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {run_id:string}).run_id);
   a.contracts.validate('Request54',req.body);const key=String(req.headers['idempotency-key']??'');
   const data=await a.db.withOwner(actor.owner,async tx=>{const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','账号当前不可新建会话。',403);
-   return idempotent(tx,actor.owner,'transport:prepare-rework:'+id,key,req.body,()=>a.decisions.prepare(tx,actor,id,req.body as Body<'54'>));
+   return idempotent(tx,actor.owner,'transport:prepare-rework:'+id,key,req.body,()=>a.decisions.prepare(tx,actor,id,req.body as Body<'54'>),undefined,{method:'POST',path:req.url,sha256:intentDigest('POST',req.url,req.body,key),payload:req.body});
   });return reply.send({request_id:req.id,data});
  });
  app.get('/transport/v1/tasks/:task_id/plan',async req=>{
@@ -152,11 +154,12 @@ export async function buildServer(a:Application){
     next:rows.length>cursor.limit&&last?{after_turn_ordinal:last.turn_ordinal,after_sequence:last.sequence}:null})};
   });
  });
+ registerRecoveryRoutes(app,a,bearer);
  registerCorrectionRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);
   z.object({}).strict().parse(req.body);const key=String(req.headers['idempotency-key']??'');
-  const data=await a.db.withOwner(actor.owner,tx=>idempotent(tx,actor.owner,'transport:retry-deletion:'+id,key,{},()=>a.privacy.retry(tx,actor,id)));
+  const data=await a.db.withOwner(actor.owner,tx=>idempotent(tx,actor.owner,'transport:retry-deletion:'+id,key,{},()=>a.privacy.retry(tx,actor,id),undefined,{method:'POST',path:req.url,sha256:intentDigest('POST',req.url,req.body,key),payload:req.body}));
   return {request_id:req.id,data:a.contracts.validate('DeletionJob',data,true)};
  });
  let downloads=0;

@@ -1,4 +1,4 @@
-import { state,api,refreshTask,restore,remember,clearDraft,readPlan,orderContext,resultSchema,prepareRework,businessTransport,deletionReference,rememberDeletion } from './client.js';
+import { state,api,refreshTask,restore,remember,clearDraft,readPlan,orderContext,resultSchema,prepareRework,businessTransport,deletionReference,rememberDeletion,authenticate,reauthenticate,pendingRecovery,recoveryView,recoverOriginal,acknowledgeRecovery } from './client.js';
 import { environment,navigate,confirm,uuid,chooseImage,chooseOffice,fileBytes,upload,pay,fetchFile,openFile,copyFileLink,provider } from './platform.js';
 import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
@@ -13,17 +13,18 @@ const writable=()=>state.session&&['READY_FOR_INPUT','INPUT_RECEIVED','WAITING_C
 function values(record,schema){return record.fields.map(f=>({id:f.field_id,label:schema?.fields.find(x=>x.field_id===f.field_id)?.label??f.field_id,value:f.typed_value===null?'—':String(f.typed_value),status:f.status,evidence:f.evidence_ids}));}
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
- data:{page,brand,title:titles[page],loading:false,error:'',notice:'',phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
+ data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
   sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   draft:null,ruleViews:[],fieldTypes,comparators,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
- onLoad(query={}){this.route=query;this.pendingKeys={};this.visible=true;this.localFile=null;},
+ onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
  onShow(){this.visible=true;this.perform(async()=>{if(!state.session&&page!=='MP17'&&page!=='MP18')await restore();await this.refresh();});},
  onHide(){this.visible=false;clearTimeout(this.poller);},
  onUnload(){this.visible=false;clearTimeout(this.poller);this.localFile=null;},
  async perform(fn){if(this.data.loading)return;this.setData({loading:true,error:''});try{await fn();}
-  catch(e){this.setData({error:e.message??'操作未完成，请重试。',...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
-  finally{this.setData({loading:false});}},
+   catch(e){this.setData({error:e.message??'操作未完成，请重试。',authRequired:!!state.authRequired,conflictVersions:e.currentVersions?Object.entries(e.currentVersions).map(([k,v])=>k+'：'+v).join('；'):this.data.conflictVersions,...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
+
+  finally{this.setData({loading:false,authRequired:!!state.authRequired,recovery:recoveryView()});}},
  key(action){return this.pendingKeys[action]??(this.pendingKeys[action]=uuid());},
  done(action){delete this.pendingKeys[action];},
  async write(action,path,body){const r=await api(path,'POST',body,this.key(action));this.done(action);return r;},
@@ -38,6 +39,13 @@ export function createPage(page){return {
  async ensureTask(){if(!writable())throw new Error('请先新建会话，并等待准备完成。');
   if(!state.task){const goal=state.draftGoal??this.data.goal;state.task=await this.write('create-task','/tasks',{mode:this.data.mode,client_request_id:this.key('task-request'),agent_session_id:state.session.session_id,...(goal?{optional_goal:goal}:{})});state.draftGoal='';remember();}return refreshTask();},
  async refresh(){
+   await authenticate();
+   if(this.scopeOwner&&this.scopeOwner!==state.accountId){this.route={};this.pendingKeys={};this.editorKey=null;this.originalSchema=null;this.localFile=null;this.lastDownload=null;this.issueKey=null;this.schemaRun=null;
+    const cleared=Object.fromEntries(Object.entries(this.data).map(([key,value])=>[key,Array.isArray(value)?[]:typeof value==='boolean'?false:typeof value==='string'?'':null]));
+    this.setData({...cleared,...createPage(page).data,notice:'当前账号已变更，已清空本页草稿；旧账号的待核对动作不会在新账号重放。'});
+   }
+   this.scopeOwner=state.accountId;this.setData({authRequired:!!state.authRequired,recovery:recoveryView()});
+   if(pendingRecovery())return;
   if(this.route.template&&page==='MP07'){const t=await api('/private-templates/'+this.route.template);state.selectedTemplate=t;
    this.setData({templateEdit:true,name:t.name});this.loadEditor(t.schema,'private:'+t.template_id+':'+t.version);return;}
   if(this.route.task&&state.task?.task_id!==this.route.task){state.task=await api('/tasks/'+this.route.task);state.session=await api('/agent-sessions/'+state.task.agent_session_id);state.run=null;state.quote=null;state.confirmation=null;state.proposal=null;state.order=null;}
@@ -73,8 +81,8 @@ export function createPage(page){return {
     if(this.issueKey!==issue.issue_id){this.issueKey=issue.issue_id;this.setData({selectedAction:'',selectedEvidence:'',decisionPreview:null});
      let record=null,cursor=null;for(let batch=0;batch<50;batch++){const r=await api(`/runs/${state.run.run_id}/records?result_version=${state.run.result_version}&limit=20${cursor?'&cursor='+encodeURIComponent(cursor):''}`);record=r.records.find(r=>r.record_id===issue.record_id);if(record||!r.next_cursor)break;cursor=r.next_cursor;}
      this.setData(issueView(issue,record,state.resultSchema));}
-    if(!state.reworkSession||state.reworkForRun!==state.run.run_id){const prepared=await prepareRework(state.run.run_id,this.key('rework-session'),this.key('rework-request'),config.skillReleaseId);state.reworkSession={session_id:prepared.session_id};state.reworkForRun=state.run.run_id;this.done('rework-session');}
-    state.reworkSession=await api('/agent-sessions/'+state.reworkSession.session_id);this.setData({reworkReady:state.reworkSession.status==='READY_FOR_INPUT',reworkPhase:STATUS[state.reworkSession.status]});
+     if(state.reworkSession&&state.reworkForRun===state.run.run_id){state.reworkSession=await api('/agent-sessions/'+state.reworkSession.session_id);this.setData({reworkReady:state.reworkSession.status==='READY_FOR_INPUT',reworkPhase:STATUS[state.reworkSession.status]});}
+     else this.setData({reworkReady:false,reworkPhase:'先明确准备新的调整会话，完成初始化后再提交修改。'});
     const excerpts=[];for(const id of issue.evidence_ids.slice(0,8))excerpts.push(await api('/evidence/'+id));this.setData({excerpts});}
    if(page==='MP12'&&state.run.result_version){const r=await api('/runs/'+state.run.run_id+'/artifacts'),names=['result.xlsx','standard.xlsx','issues.xlsx'];this.setData({files:r.artifacts,primaryFiles:names.map(name=>r.artifacts.find(f=>f.name===name)).filter(Boolean),additionalFiles:r.artifacts.filter(f=>!names.includes(f.name)),resultVersion:r.result_version});}
   }
@@ -93,13 +101,20 @@ export function createPage(page){return {
  onAction(e){const action=e.detail?.action??e.action??e.currentTarget?.dataset?.action,id=e.detail?.id??e.id??e.currentTarget?.dataset?.id;
   this.perform(()=>this.act(action,id));},
  async act(action,id){
-  if(action==='refresh'){await this.refresh();return;}
+  const recoveryActions=['reauthorize','recover-original','cancel-original','acknowledge-recovery','refresh'];
+  if(!recoveryActions.includes(action)&&pendingRecovery())throw new Error('请先核对上次提交的原动作，当前不会清除草稿或再次提交。');
+  if(action==='refresh'){if(!state.session)await restore();await this.refresh();return;}
+   if(action==='reauthorize'){const result=await reauthenticate();if(!result.changed)await restore();await this.refresh();return;}
+   if(action==='recover-original'){await recoverOriginal();this.setData({recovery:recoveryView()});return;}
+   if(action==='cancel-original'){if(!recoveryView()?.canCancel||!await confirm('停止尚未提交的原请求','服务端将与原请求按相同操作锁核对。已提交的动作不会被撤回；尚未提交的原标识将禁止迟到执行。资料正文未保存在本机，需要时由你重新填写。','停止原请求'))return;await recoverOriginal(true);this.setData({recovery:recoveryView()});return;}
+   if(action==='acknowledge-recovery'){if(!recoveryView()?.canAcknowledge)return;await acknowledgeRecovery();this.pendingKeys={};this.route={};this.editorKey=null;this.setData({notice:'已核对原动作，重新读取当前资源。没有重发提交或打开收银。',recovery:null,error:''});await this.refresh();return;}
+   if(action==='prepare-rework'){if(!state.run)throw new Error('请从原结果选择问题。');const r=await prepareRework(state.run.run_id,this.key('rework-session'),this.key('rework-request'),config.skillReleaseId);state.reworkSession={session_id:r.session_id};state.reworkForRun=state.run.run_id;this.done('rework-session');remember();await this.refresh();return;}
   if(action==='toggle-files'){this.setData({moreFiles:!this.data.moreFiles});return;}
   if(action==='toggle-record'){this.setData({expandedRecord:this.data.expandedRecord===id?'':id});return;}
   if(action==='edit-field'){this.setData({expandedField:this.data.expandedField===id?'':id});return;}
   if(action==='prepare-correction'){
    const r=await businessTransport('/runs/'+state.run.run_id+'/correction-sessions','POST',{client_request_id:this.key('correction-request'),skill_release_id:config.skillReleaseId},this.key('correction-session'));
-   this.done('correction-session');clearDraft();state.correction=true;state.session=await api('/agent-sessions/'+r.session_id);remember();await navigate('MP01');return;
+   this.done('correction-session');clearDraft(true);state.correction=true;state.session=await api('/agent-sessions/'+r.session_id);remember();await navigate('MP01');return;
   }
   if(action==='start-correction'){
    const authorization=this.data.correction?.authorization;if(authorization?.status!=='APPROVED'||!state.quote?.quote_id)throw new Error('请先查看估费，并等待原单纠错审核通过。');const p=await readPlan();
@@ -220,7 +235,7 @@ export function createPage(page){return {
   if(action==='decision-submit'){
    const p=this.data.decisionPreview;if(!p)throw new Error('请先预览本次修改影响。');
    const r=await this.write('decision-submit','/runs/'+state.run.run_id+'/decisions',{preview_id:p.preview_id,preview_hash:p.preview_hash,expected_result_version:state.run.result_version});
-   clearDraft();state.session=await api('/agent-sessions/'+r.new_session_id);remember();await navigate('MP01');return;
+   clearDraft(true);state.session=await api('/agent-sessions/'+r.new_session_id);remember();await navigate('MP01');return;
   }
   if(action==='copy-file-link'){
    if(!state.capability?.flags.export)throw new Error('当前构建尚未通过结果领取能力验证。');

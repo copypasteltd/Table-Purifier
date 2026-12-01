@@ -13,9 +13,11 @@ async function client(provider:'ALIPAY'|'DOUYIN'){
  let phase='INITIALIZING',task:any=null;const stored:unknown[]=[];const config={apiBaseUrl:'https://unit-test.invalid',buildId:'fixture',skillReleaseId:'fixture',ALIPAY:{appAlias:'test'},DOUYIN:{appAlias:'test'}};
  const bundled=await build({entryPoints:[join(PROJECT_ROOT,'miniapp/src/controller.js')],bundle:true,write:false,format:'cjs',platform:'neutral',target:'es2017',define:{__P07_PROVIDER__:JSON.stringify(provider)},plugins:[{
   name:'test-configuration',setup(b){b.onLoad({filter:/config\.generated\.json$/},()=>({contents:JSON.stringify(config),loader:'json'}));}}]});
- const host={getSystemInfoSync:()=>({platform:'android',version:'fixture',SDKVersion:'fixture'}),getStorageSync:()=>provider==='ALIPAY'?{data:{token:'fixture'}}:{token:'fixture'},setStorageSync:(value:unknown)=>{stored.push(value);},
+ const storage=new Map<string,unknown>();const host={getSystemInfoSync:()=>({platform:'android',version:'fixture',SDKVersion:'fixture'}),getStorageSync:(key:any)=>{const name=typeof key==='string'?key:key.key;const data=storage.get(name);return provider==='ALIPAY'?{data}:data;},setStorageSync:(key:any,data?:unknown)=>{const name=typeof key==='string'?key:key.key,value=typeof key==='string'?data:key.data;storage.set(name,value);stored.push({key:name,data:value});},removeStorageSync:(key:any)=>storage.delete(typeof key==='string'?key:key.key),getAuthCode:(p:any)=>p.success({authCode:'synthetic'}),login:(p:any)=>p.success({code:'synthetic'}),
   request(p:{url:string;method:string;data:unknown;success:(r:unknown)=>void}){requests.push(p);let data:unknown;
-   if(p.url.includes('capabilities'))data={flags:{file_input:false,template_input:false,export:false},commercial_enabled:false};
+   if(p.url.endsWith('/auth/platform-sessions'))data={session_token:'a'.repeat(64),expires_at:new Date(Date.now()+3600000).toISOString(),account_id:id};
+   else if(p.url.endsWith('/auth/context'))data={account_id:id,provider,app_alias:'test',status:'ACTIVE',process_consent_id:null};
+   else if(p.url.includes('capabilities'))data={flags:{file_input:false,template_input:false,export:false},commercial_enabled:false};
    else if(p.url.endsWith('/agent-sessions')){contracts.validate('Request54',p.data);data={session_id:id,status:'INITIALIZING',operation_id:id};}
    else if(p.url.includes('/agent-sessions/'))data={session_id:id,status:phase,task_id:null};
    else if(p.url.endsWith('/tasks')&&p.method==='POST'){const body=p.data as {mode:string;optional_goal?:string};task={task_id:id,agent_session_id:id,version:1,goal:body.optional_goal??'',mode:body.mode,sources:[]};data=task;}

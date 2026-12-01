@@ -3,7 +3,7 @@
 <b-folder variant="issue-folder" title="{{issueRecordTitle}}"><view class="muted">{{issueRecordSubtitle}}</view><view class="issue-facts"><view p:for="{{issueFacts}}" p:key="id" class="field-row"><text class="field-label">{{item.label}}</text><text class="field-value"><text class="{{item.unresolved?'cell-unresolved':''}}">{{item.value}}</text></text></view></view><view p:if="{{!issueRecordAvailable}}" class="small">完整记录暂不可用，当前仅展示问题字段，请查看来源依据。</view></b-folder>
 <b-heading title="来源依据"/>
 <b-evidence p:for="{{excerpts}}" p:key="evidence_id" title="{{item.locator.path||'结果保留摘录'}}" text="{{item.excerpt}}"><button class="text-button" data-action="evidence" data-id="{{item.evidence_id}}" onTap="onAction">查看来源<image class="chevron" src="/assets/icons/chevron.png" aria-hidden="true"/></button><button p:if="{{canEvidence&&reworkReady}}" class="button" data-action="CHOOSE_EVIDENCE" data-id="{{item.evidence_id}}" onTap="onChoice">{{selectedEvidence===item.evidence_id?'已选择此依据':'采用此依据'}}</button></b-evidence>
-<b-progress p:if="{{!reworkReady}}" title="先准备新的调整会话" text="{{reworkPhase}}"/>
+<b-progress p:if="{{!reworkReady}}" title="先准备新的调整会话" text="{{reworkPhase}}"><button class="button" data-action="prepare-rework" onTap="onAction" disabled="{{loading}}">准备调整会话</button></b-progress>
 <view p:if="{{reworkReady}}">
 <b-decision title="如何处理该字段">
  <button p:if="{{canUserValue}}" aria-pressed="{{selectedAction==='USER_VALUE'}}" class="choice {{selectedAction==='USER_VALUE'?'selected':''}}" data-action="USER_VALUE" onTap="onChoice"><view class="choice-title"><view class="radio {{selectedAction==='USER_VALUE'?'radio-selected':''}}" aria-hidden="true"/><text>补充{{issueLabel}}</text></view><text class="small">输入准确值，记为你主动补充</text></button>

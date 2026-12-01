@@ -1,0 +1,344 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R007",
+  "date": "2026-12-02",
+  "baseline": "f2f217371746e0966b4908ecf2b76a32558de656",
+  "phase": "IN_PROGRESS",
+  "scope": "ACCOUNT_SCOPED_CONTENT_FREE_JSON_REQUEST_RECOVERY_AND_EXPLICIT_REAUTHORIZATION_SUBSET",
+  "checks": [
+    {
+      "command": "typecheck + first native recovery build",
+      "status": "FAILED_MISSING_NEW_SHARED_DECLARATION",
+      "exit_code": 2,
+      "reason": "Added explicit recovery-view.d.ts without weakening compiler settings."
+    },
+    {
+      "command": "early miniapp and native API regression",
+      "status": "FAILED_LEGACY_HOST_FIXTURE",
+      "exit_code": 1,
+      "passed_tests": 5,
+      "failed_tests": 4,
+      "reason": "Old synthetic storage returned a token object for every key, including the new explicit-reauthorization marker. Replaced it with per-key native storage and explicit current-account responses; production gates and assertions were not weakened."
+    },
+    {
+      "command": "typecheck + existing miniapp regression with account-aware host fixtures",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 6
+    },
+    {
+      "command": "production request recovery client suite + existing miniapp suite",
+      "status": "PASS_BEFORE_FINAL_DYNAMIC_ACCOUNT_RESET",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 23,
+      "recovery_cases": 17
+    },
+    {
+      "command": "native API receipt recovery and cancel-versus-write tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 5
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_BEFORE_FINAL_DYNAMIC_ACCOUNT_RESET",
+      "exit_code": 0,
+      "test_files": 22,
+      "tests_passed": 192,
+      "tests_failed": 0,
+      "tests_skipped": 0
+    },
+    {
+      "check": "late review strengthening",
+      "status": "PASS_FINAL_SOURCE",
+      "facts": [
+        "Complete dynamic page-data clearing on account change, including evidence excerpts, issue facts, file lists and selections.",
+        "Stale account responses cannot update current account references or clear another account journal.",
+        "Explicit rework preparation replaces implicit writes on read-only page refresh.",
+        "Known checkout errors never silently discard original-order recovery metadata."
+      ]
+    },
+    {
+      "command": "typecheck + final production client and existing miniapp suites + dual build",
+      "status": "PASS_FINAL_TARGETED_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 25,
+      "recovery_cases": 19
+    },
+    {
+      "check": "final dynamic account reset regression",
+      "status": "PASS_FINAL_TARGETED_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 25,
+      "recovery_cases": 19,
+      "facts": [
+        "Every dynamic page-data field is cleared, including excerpts, issue facts, artifact lists, counts and selection state.",
+        "Original code/recovery metadata is not weakened to achieve isolation."
+      ]
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 22,
+      "tests_passed": 194,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "recovery_client_cases": 19,
+      "native_api_cases": 5,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 954571,
+      "douyin_bytes": 961099
+    },
+    {
+      "command": "npm run design:audit && npm run docs:capture && npm run docs:media",
+      "status": "PASS_FINAL_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 174,
+      "interaction_regressions": 26,
+      "failures": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 60,
+      "all_owned_browsers_contexts_and_temporary_servers_closed": true
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_LOCAL_DOCUMENT_MEDIA_SOURCE_IDENTITY_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2036,
+      "checks_failed": 0
+    },
+    {
+      "check": "compiled installed-module fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "688d30871e01fad1d0951b8adb069e435aa6e7d555683bc84fb85733c849c486",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned native test processes after final builds",
+      "status": "NONE_REMAINING"
+    }
+  ],
+  "journal": {
+    "protocol": "P07-REQUEST-JOURNAL-1",
+    "one_pending_write_per_account_service_scope": true,
+    "contains_body": false,
+    "contains_token": false,
+    "contains_checkout_payload": false,
+    "replays_original_write": false,
+    "storage_failure_policy": "DO_NOT_SEND_OR_CLEAR_UNKNOWN"
+  },
+  "server_recovery": {
+    "protocol": "P07-REQUEST-RECOVERY-1",
+    "forward_migration": "0015",
+    "previous_migrations_changed": false,
+    "lookup_returns": "FIXED_STATUS_AND_SAFE_UUID_REFERENCES_ONLY",
+    "cancellation": "EXPLICIT_CONFIRMATION_SAME_ORIGINAL_ACTION_LOCK_LATE_WRITE_FENCE",
+    "not_observed_allows_replay": false,
+    "checkout": "ORIGINAL_ORDER_REFERENCE_ONLY_NO_AUTOMATIC_PAY"
+  },
+  "remaining": [
+    "multipart upload acknowledgement, same-upload retry and per-file queue recovery G17",
+    "full field-level conflict comparison, goal/schema change preview and explicit adoption G22",
+    "live Alipay/Douyin authorization and real native storage/background/network behavior across four device environments",
+    "legacy unscoped local records and damaged credentials require conservative original-account verification/support",
+    "complete end-to-end fault, financial and product acceptance"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform login/payment/refund/channel",
+    "native mini-program devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_DEVICE_PAYMENT_OR_PLATFORM_AUTH",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02.json",
+    "layout_cases": 174,
+    "interaction_regressions": 26,
+    "design_failures": 0,
+    "screenshots": 38,
+    "media_files": 60,
+    "video": "docs/media/walkthrough.mp4",
+    "raw_recording_retained": "IGNORED_PROJECT_RUNTIME_ONLY",
+    "all_owned_browser_resources_closed": true,
+    "video_duration_seconds": 57.24,
+    "total_bytes": 12631801,
+    "capture_receipt_sha256": "a17f05a7c90bf77455d2453bf4b660b0cf3940363ecdc42764108d1fbdffb5a4"
+  },
+  "source_files": [
+    {
+      "path": "migrations/0015_request_recovery_receipts.sql",
+      "bytes": 1497,
+      "sha256": "2ecedd56c786f2e39c9f8b5c280ecf870ba7671f0cf4030f5a466abfe19263b4"
+    },
+    {
+      "path": "src/api/recovery-routes.ts",
+      "bytes": 6736,
+      "sha256": "8ac9ce1d85a440dec6593e8dede84f360548321a2ca688556138ae6ec9c2a457"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 22564,
+      "sha256": "0439ab64963e14bcb333238da75442d4a4e0ce77827f7ad8c4a2dc5004f303e3"
+    },
+    {
+      "path": "src/api/correction-routes.ts",
+      "bytes": 5098,
+      "sha256": "97250e038fa13f4baf096005bd506b0628e116ce537e50204f3fa93a6742adcf"
+    },
+    {
+      "path": "src/db/idempotency.ts",
+      "bytes": 2296,
+      "sha256": "447f16223ed53748cce0cd9c38b76ca353a7981105bb4edf9afde7100a7948b9"
+    },
+    {
+      "path": "src/shared/request-recovery.ts",
+      "bytes": 2927,
+      "sha256": "4a81040d6ecd0a0fa2db60d268f5d3f4c7019a654df403de1c19b5561f7ee095"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5898,
+      "sha256": "acb6b821d1a8929a4ff175ce0c49567825f5f237468eb0317ce578f02205667e"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "bytes": 13805,
+      "sha256": "a4a6f4210a04a33ee33adcfce17dd4fb523f8b580638c442a505665a4ef8ec1b"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "bytes": 5341,
+      "sha256": "55a484d0f153142bbdb5fd5a75629e29a97b8f38e196ee7281171c1d66c8ba70"
+    },
+    {
+      "path": "miniapp/src/platform.js",
+      "bytes": 7240,
+      "sha256": "a1628418b85d186659825adeb21c3d39167027bc2465b776a77afadc245f6658"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 42059,
+      "sha256": "42023cd86301a3c474a6863714c80ab3bfd566aa0123b444bef52f12f024f7ff"
+    },
+    {
+      "path": "miniapp/src/recovery-view.js",
+      "bytes": 1347,
+      "sha256": "c9b64059571a864fd9d51204f54e4907988c72c704b688f2adfba8e90cf3031f"
+    },
+    {
+      "path": "miniapp/src/recovery-view.d.ts",
+      "bytes": 36,
+      "sha256": "9f96ddb99df14d755e97992eb6da7f7578d02552ed4bc1512dd316e8fafda307"
+    },
+    {
+      "path": "miniapp/src/pages/MP10.xml",
+      "bytes": 3412,
+      "sha256": "5a7f6a794adec09ee78ead6041d4ea395f7f9fe28726e96dbe6683b997fb8c77"
+    },
+    {
+      "path": "scripts/build-miniapps.ts",
+      "bytes": 7305,
+      "sha256": "8223622a3b3a3ed5c442888ab4017536b5616abd98d7e7908a9b200e601d97a1"
+    },
+    {
+      "path": "scripts/generate-runtime-transport.ts",
+      "bytes": 2455,
+      "sha256": "fb9bf37d3ddd647592434a8b5835a1ee16628ef1fdba4c52908219bd8ebaa1d5"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 14961,
+      "sha256": "6c116d38c01434b8dd89b5c9961080417e32e78d9ad429171519c24f6bb73432"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 10655,
+      "sha256": "b93724c4babad1b28276dd1dd5d523fabf1b4d2f8ad45fb1cdd77e3defac4c06"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 15661,
+      "sha256": "5e3206327510629bce2f6f5ca2b16a5119983c42c8050737b75635fad0789f5c"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 13731,
+      "sha256": "9bdc8ecb8a21ee5e8c732e9ab5aad8a3b7969ea0b6b91bbc40b2a3c694b860dc"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 9662,
+      "sha256": "b1ee0cc3166629a84c861834047fa21d8839e7d6540abe1d735e950cea5ea52b"
+    },
+    {
+      "path": "tests/integration/api.test.ts",
+      "bytes": 20080,
+      "sha256": "ff7c6714ab7cdcdcf95b1d3c108d6f5d050a04ffd32b0fcbc95b8b7fdd75eb2e"
+    },
+    {
+      "path": "tests/unit/miniapp.test.ts",
+      "bytes": 6695,
+      "sha256": "cbbc69ee79be83bcb88ff7ee2d3847f0eae8f9f5e3931d00b264cc3638fa37da"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 12769,
+      "sha256": "a8cfa1b8ab5135cb9fe299ab8480ef25ab7a8c6b6f564af575c0f2b2c0987b16"
+    },
+    {
+      "path": "assets/implementation/contracts/runtime-transport.v1.schema.json",
+      "bytes": 21366,
+      "sha256": "7a12786dc490d1fbf801351b339ed2d1f15b80fc391ee98927c5404071e1f017"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 52283,
+      "sha256": "92afa4f0cf4a7e5770a5ca82ae1b268db72ea8b65755c9f965776ff1f91bd1ba"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 52286,
+      "sha256": "f8ce7dd4aa823e69106f1bf9e011f3ff17aa7dbade637847b4a4474085048f5e"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 19722,
+      "sha256": "a17f05a7c90bf77455d2453bf4b660b0cf3940363ecdc42764108d1fbdffb5a4"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 25567,
+      "sha256": "e991b16c75ae192ee881579ed6330582dba2790cdea16d3b8610235c789837ba"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02.json",
+      "bytes": 97267,
+      "sha256": "fc98ef9b458d6a17b1d7d816b20d92b76dbed676634f5dbd0818a01b48e783ae"
+    }
+  ]
+}

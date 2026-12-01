@@ -7,6 +7,7 @@ import { WorkerEngine } from '../../src/worker/engine.js';
 import { buildServer } from '../../src/api/server.js';
 import { loadConfig,PROJECT_ROOT } from '../../src/shared/config.js';
 import { newId,sha256 } from '../../src/shared/crypto.js';
+import {intentDigest,requestRecoverySchema} from '../../src/shared/request-recovery.js';
 import { loadFullSkill } from '../../src/agent/skill.js';
 import type { AgentRuntime } from '../../src/agent/runner.js';
 import {executionFixture} from '../helpers/execution-fixture.js';
@@ -81,6 +82,43 @@ it('registers the 56 contracts, keeps uploads behind actual READY, validates env
  const capability=await app.inject('/v1/p07/capabilities?provider=DOUYIN&app_alias=test&os=IOS&host_version=1&base_sdk=1&build_id=unreleased');
  expect(capability.statusCode,capability.body).toBe(200);expect(capability.json().data.commercial_enabled).toBe(false);
 });
+it('recovers only safe original-request references and fences an explicitly canceled late write',async()=>{
+ const path='/v1/p07/privacy/consents',payload={policy_version:services.config.P07_POLICY_VERSION,scopes:['PROCESS_DATA'],action:'GRANT'},key=newId(),digest=intentDigest('POST',path,payload,key);
+ const lookup=(k:string,d=digest,authorization=token)=>app.inject({url:'/transport/v1/request-recovery/'+k+'?method=POST&path='+encodeURIComponent(path)+'&intent_sha256='+d,headers:{authorization:'Bearer '+authorization}});
+ expect((await lookup(key)).json().data.status).toBe('NOT_OBSERVED');
+ const original=await app.inject({method:'POST',url:path,headers:headers(key),payload});expect(original.statusCode,original.body).toBe(200);
+ const recovered=await lookup(key);expect(recovered.statusCode,recovered.body).toBe(200);expect(requestRecoverySchema.safeParse(recovered.json().data).success).toBe(true);
+ expect(recovered.json().data).toMatchObject({status:'COMMITTED',replay_allowed:false,references:{consent_id:original.json().data.consent_id}});expect(recovered.body).not.toContain('PROCESS_DATA');expect(recovered.body).not.toContain('session_token');
+ const committedCancel=await app.inject({method:'POST',url:'/transport/v1/request-recovery/'+key+'/cancel',headers:headers(),payload:{method:'POST',path,intent_sha256:digest,confirm:true}});expect(committedCancel.json().data.status).toBe('COMMITTED');expect(committedCancel.json().data.references).toEqual(recovered.json().data.references);
+ expect((await lookup(key,digest,otherToken)).json().data.status).toBe('NOT_OBSERVED');expect((await lookup(key,'0'.repeat(64))).statusCode).toBe(409);
+ await db.admin.query('UPDATE p07.idempotency_records SET response_body=NULL WHERE owner_id=$1 AND key_hash=$2',[owner,sha256(key)]);
+ expect((await lookup(key)).json().data.status).toBe('RETIRED');
+ const cancelKey=newId(),cancelDigest=intentDigest('POST',path,payload,cancelKey),cancel={method:'POST',path,intent_sha256:cancelDigest,confirm:true};
+ const canceled=await app.inject({method:'POST',url:'/transport/v1/request-recovery/'+cancelKey+'/cancel',headers:headers(),payload:cancel});expect(canceled.statusCode,canceled.body).toBe(200);expect(canceled.json().data.status).toBe('CANCELED');
+ const n=Number((await db.admin.query('SELECT count(*) n FROM p07.consents WHERE owner_id=$1',[owner])).rows[0].n);
+ const late=await app.inject({method:'POST',url:path,headers:headers(cancelKey),payload});expect(late.statusCode,late.body).toBe(409);expect(late.json().error.code).toBe('REQUEST_CANCELED');
+ expect(Number((await db.admin.query('SELECT count(*) n FROM p07.consents WHERE owner_id=$1',[owner])).rows[0].n)).toBe(n);
+ await expect(db.app.withOwner(owner,t=>t.query('UPDATE p07.idempotency_records SET recovery_sha256=$2 WHERE key_hash=$1',[sha256(cancelKey),'f'.repeat(64)]))).rejects.toMatchObject({message:'RECOVERY_RECEIPT_IMMUTABLE'});
+ const op=services.contracts.operations.find(o=>o.method==='POST'&&o.path===path)!;const busyKey=newId(),busyDigest=intentDigest('POST',path,payload,busyKey),lock=await db.admin.connect();
+ try{await lock.query('BEGIN');await lock.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[owner+op.operationId+':'+op.path+sha256(busyKey)]);
+  expect((await lookup(busyKey,busyDigest)).json().data.status).toBe('BUSY');
+  const busyCancel=await app.inject({method:'POST',url:'/transport/v1/request-recovery/'+busyKey+'/cancel',headers:headers(),payload:{...cancel,intent_sha256:busyDigest}});expect(busyCancel.json().data.status).toBe('BUSY');
+ }finally{await lock.query('ROLLBACK');lock.release();}
+ const legacyKey=newId();await db.app.withOwner(owner,t=>t.query("INSERT INTO p07.idempotency_records(id,owner_id,route_id,key_hash,request_sha256,response_body,state,expires_at) VALUES($1,$2,$3,$4,$5,'{}','COMPLETED',now()+interval '1 hour')",[newId(),owner,op.operationId+':'+op.path,sha256(legacyKey),'c'.repeat(64)]));
+ expect((await lookup(legacyKey)).json().data.status).toBe('LEGACY_UNAVAILABLE');
+ const context=await app.inject({url:'/transport/v1/auth/context',headers:headers()});expect(context.json().data).toMatchObject({account_id:owner,provider:'ALIPAY',app_alias:'test',process_consent_id:original.json().data.consent_id});
+ expect((await app.inject({url:'/transport/v1/request-recovery/'+newId()+'?method=POST&path='+encodeURIComponent('/transport/v1/operator/corrections')+'&intent_sha256='+digest,headers:headers()})).statusCode).toBe(400);
+});
+
+it('finds a committed new session without returning its original body or rerunning bootstrap',async()=>{
+ const path='/v1/p07/agent-sessions',body={client_request_id:newId(),skill_release_id:skill.releaseId},key=newId(),digest=intentDigest('POST',path,body,key);
+ const original=await app.inject({method:'POST',url:path,headers:headers(key),payload:body});expect(original.statusCode,original.body).toBe(200);
+ const before=(await db.admin.query('SELECT count(*)::integer n FROM p07.jobs WHERE owner_id=$1',[owner])).rows[0].n;
+ const recovered=await app.inject({url:'/transport/v1/request-recovery/'+key+'?method=POST&path='+encodeURIComponent(path)+'&intent_sha256='+digest,headers:headers()});
+ expect(recovered.json().data).toMatchObject({status:'COMMITTED',references:{session_id:original.json().data.session_id,operation_id:original.json().data.operation_id}});
+ expect(recovered.body).not.toContain('skill_release_id');expect((await db.admin.query('SELECT count(*)::integer n FROM p07.jobs WHERE owner_id=$1',[owner])).rows[0].n).toBe(before);
+});
+
 it('reports a migration hash mismatch as unready without disclosing database details',async()=>{
  const saved=(await db.admin.query('SELECT name,sha256 FROM p07_meta.migrations ORDER BY name LIMIT 1')).rows[0];
  try{await db.admin.query('UPDATE p07_meta.migrations SET sha256=$2 WHERE name=$1',[saved.name,'0'.repeat(64)]);

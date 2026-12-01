@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R006",
+  "round": "R007",
   "full_goal_complete": false,
-  "code_baseline": "efd1a3c1b8281dfdafa468ca7b2154ea76b7b24c",
+  "code_baseline": "f2f217371746e0966b4908ecf2b76a32558de656",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R006-verification.json",
+  "last_evidence": "R007-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -138,16 +138,20 @@
     {
       "id": "G15",
       "title": "未知写动作缺少跨页面和重启持久原请求恢复",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "设计无正文泄漏的原意图journal/摘要及操作查询，绑定账号/方法/路径/版本，先查原动作再决定新提交。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_JSON_RECOVERY_SUBSET",
+      "evidence": [
+        "R007-verification.json"
+      ],
+      "remaining": "Account-scoped content-free JSON write journal, safe receipt lookup and explicit cancel/late-write fence verified locally. Multipart ACK/queue recovery remains G17, full field diff remains G22; native storage/network/payment and complete fault acceptance remain open."
     },
     {
       "id": "G16",
       "title": "登录失效与恢复上下文不完整",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "过期重授权后只查询恢复原资源，恢复当前授权/方案/订单；不盲重放未知写、不自动重收款。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_JSON_RECOVERY_SUBSET",
+      "evidence": [
+        "R007-verification.json"
+      ],
+      "remaining": "Explicit expired-login reauthorization, original-account context/consent/reference recovery and stale-response isolation verified locally. Live platform authorization/device acceptance, legacy unscoped local-state handling and comprehensive login/fault matrix remain open."
     },
     {
       "id": "G17",
@@ -194,11 +198,12 @@
     {
       "id": "G23",
       "title": "错误当前版本和恢复信息在传输层丢失",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_BACKEND",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_CLIENT_AND_BACKEND_SUBSET",
       "evidence": [
-        "R004-verification.json"
+        "R004-verification.json",
+        "R007-verification.json"
       ],
-      "remaining": "Backend safe partial-version/operation projection is implemented; frontend request journal, draft preservation and explicit conflict comparison remain G15/G16/G22."
+      "remaining": "Safe partial current versions reach both native clients and in-page drafts are preserved; original-action journal and lookup are implemented. Full field-level comparison/explicit adoption remains G22; device acceptance remains open."
     },
     {
       "id": "G24",
@@ -256,7 +261,8 @@
       "evidence": [
         "R002-verification.json",
         "R005-verification.json",
-        "R006-verification.json"
+        "R006-verification.json",
+        "R007-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },

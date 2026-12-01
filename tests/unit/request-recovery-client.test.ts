@@ -1,0 +1,98 @@
+import {beforeAll,describe,expect,it} from 'vitest';
+import {build} from 'esbuild';
+import {createContext,runInContext} from 'node:vm';
+import {join} from 'node:path';
+import {newId,canonicalJson} from '../../src/shared/crypto.js';
+import {intentDigest} from '../../src/shared/request-recovery.js';
+import {PROJECT_ROOT} from '../../src/shared/config.js';
+const accountA=newId(),accountB=newId(),session=newId();
+const config={apiBaseUrl:'https://synthetic.invalid',buildId:'synthetic',skillReleaseId:'synthetic',ALIPAY:{appAlias:'test'},DOUYIN:{appAlias:'test'}};
+const bundles=new Map<string,string>();
+beforeAll(async()=>{for(const provider of ['ALIPAY','DOUYIN']){
+ const code=await build({stdin:{contents:"export * from './miniapp/src/client.js';export * from './miniapp/src/journal.js';export {createPage} from './miniapp/src/controller.js';",resolveDir:PROJECT_ROOT},bundle:true,write:false,format:'cjs',platform:'neutral',target:'es2017',define:{__P07_PROVIDER__:JSON.stringify(provider)},plugins:[{name:'fixture-config',setup(b){b.onLoad({filter:/config\.generated\.json$/},()=>({contents:JSON.stringify(config),loader:'json'}));}}]});bundles.set(provider,code.outputFiles[0]!.text);
+}});
+function harness(provider:string){
+ const storage=new Map<string,any>(),requests:any[]=[];let account=accountA,mode='normal',outcome='COMMITTED',writeCalls=0,loginCalls=0,payCalls=0,storageFail=false;let releaseHeld:(()=>void)|null=null;
+ const host:any={getSystemInfoSync:()=>({platform:'android',version:'synthetic',SDKVersion:'synthetic'}),
+  getStorageSync:(key:any)=>{if(storageFail)throw new Error('synthetic storage read failure');const value=storage.get(typeof key==='string'?key:key.key);return provider==='ALIPAY'?{data:value}:value;},
+  setStorageSync:(key:any,data:any)=>{if(storageFail)throw new Error('synthetic storage write failure');storage.set(typeof key==='string'?key:key.key,JSON.parse(JSON.stringify(typeof key==='string'?data:key.data)));},
+  removeStorageSync:(key:any)=>storage.delete(typeof key==='string'?key:key.key),
+  getAuthCode:(p:any)=>{loginCalls++;p.success({authCode:'synthetic'});},login:(p:any)=>{loginCalls++;p.success({code:'synthetic'});},
+  tradePay:()=>{payCalls++;},requestOrder:()=>{payCalls++;},getOrderPayment:()=>{payCalls++;},
+  request(p:any){requests.push({url:p.url,method:p.method,data:p.data,headers:p.headers??p.header});let status=200,data:any;
+   if(p.url.endsWith('/auth/platform-sessions'))data={account_id:account,session_token:'a'.repeat(64),expires_at:new Date(Date.now()+3600000).toISOString()};
+   else if(p.url.endsWith('/auth/context'))data={account_id:account,provider,app_alias:'test',status:'ACTIVE',process_consent_id:null};
+   else if(p.url.includes('/request-recovery/'))data={protocol:'P07-REQUEST-RECOVERY-1',status:p.url.endsWith('/cancel')?'CANCELED':outcome,references:outcome==='COMMITTED'?{session_id:session}:{},replay_allowed:false,cancel_supported:true,observed_at:new Date().toISOString()};
+   else if(p.method==='POST'){
+    writeCalls++;if(mode==='held'){releaseHeld=()=>p.success(provider==='ALIPAY'?{status:200,data:{data:{session_id:session,status:'INITIALIZING',operation_id:newId()}}}:{statusCode:200,data:{data:{session_id:session,status:'INITIALIZING',operation_id:newId()}}});return;}if(mode==='timeout'){p.fail({});return;}if(mode==='auth'){status=401;data=null;}else if(mode==='conflict'){status=409;data=null;}else data={session_id:session,status:'INITIALIZING',operation_id:newId()};
+   }else if(p.url.includes('/agent-sessions/'))data={session_id:session,version:1,status:'READY_FOR_INPUT'};
+   else if(p.url.includes('/capabilities'))data={flags:{},commercial_enabled:false};
+   else if(p.url.endsWith('/tasks?limit=20')||p.url.endsWith('/orders?limit=20')||p.url.endsWith('/private-templates?limit=20'))data={items:[],next_cursor:null};
+   else if(mode==='auth'){status=401;data=null;}
+   else data={};
+   const response=status===401?{error:{code:'AUTH_REQUIRED',message:'Synthetic expiry.'}}:status===409?{error:{code:'VERSION_CONFLICT',message:'Synthetic conflict.',current_versions:{task_version:8,secret:'private'}}}:{data};
+   p.success(provider==='ALIPAY'?{status,data:response}:{statusCode:status,data:response});
+  }};
+ function load(){const module={exports:{} as any},context=createContext({module,exports:module.exports,my:host,tt:host,Uint8Array,Uint32Array,DataView,Date,Math,Set,Map,Promise,encodeURIComponent,setTimeout,clearTimeout});runInContext(bundles.get(provider)!,context);return module.exports;}
+ return {load,storage,requests,releaseHeld:()=>releaseHeld?.(),setAccount:(id:string)=>{account=id;},setMode:(m:string)=>{mode=m;},setOutcome:(s:string)=>{outcome=s;},setStorageFail:(v:boolean)=>{storageFail=v;},counts:()=>({writeCalls,loginCalls,payCalls})};
+}
+for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' production request journal and account recovery',()=>{
+ it('persists no content and never replays an unknown write after page/restart, only a read and explicit acknowledgement',async()=>{
+  const h=harness(provider),a=h.load(),key=newId(),body={client_request_id:newId(),skill_release_id:'synthetic',optional_goal:'SYNTHETIC_PRIVATE_GOAL'};
+  h.setMode('timeout');await expect(a.api('/agent-sessions','POST',body,key)).rejects.toThrow();expect(h.counts().writeCalls).toBe(1);
+  const entry=a.pendingRecovery();expect(entry.key).toBe(key);expect(entry.intent_sha256).toBe(intentDigest('POST','/v1/p07/agent-sessions',body,key));expect(JSON.stringify([...h.storage])).not.toContain('SYNTHETIC_PRIVATE_GOAL');
+  await expect(a.api('/agent-sessions','POST',body,newId())).rejects.toMatchObject({code:'RECOVERY_REQUIRED'});expect(h.counts().writeCalls).toBe(1);
+  const b=h.load();h.setMode('normal');await b.restore();expect(b.pendingRecovery().key).toBe(key);expect(b.state.session).toBeNull();expect(h.counts().writeCalls).toBe(1);
+  await b.recoverOriginal();expect(b.recoveryView().canAcknowledge).toBe(true);await b.acknowledgeRecovery();expect(b.state.session.session_id).toBe(session);expect(b.pendingRecovery()).toBeNull();expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);
+ });
+ it('requires explicit authorization after expiry and keeps the original request under the original account',async()=>{
+  const h=harness(provider),a=h.load();h.setMode('auth');await expect(a.api('/agent-sessions','POST',{client_request_id:newId(),skill_release_id:'synthetic'},newId())).rejects.toMatchObject({code:'AUTH_REQUIRED'});
+  const key=a.pendingRecovery().key,logins=h.counts().loginCalls;
+  const b=h.load();await expect(b.restore()).rejects.toMatchObject({code:'AUTH_REQUIRED'});expect(h.counts().loginCalls).toBe(logins);
+  h.setMode('normal');await b.reauthenticate();await b.recoverOriginal();expect(b.pendingRecovery().key).toBe(key);expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);
+ });
+ it('isolates another account and clears its page drafts without reading or replaying the old journal',async()=>{
+  const h=harness(provider),a=h.load();h.setMode('timeout');await expect(a.api('/agent-sessions','POST',{client_request_id:newId(),skill_release_id:'synthetic'},newId())).rejects.toThrow();const original=a.pendingRecovery().key;
+  const page=a.createPage('MP02');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({task:newId()});page.setData({text:'OLD_ACCOUNT_PRIVATE_DRAFT',draft:{purpose:'private'}});
+  h.setAccount(accountB);h.setMode('normal');await page.act('reauthorize');expect(page.data.text).toBe('');expect(page.data.draft).toBeNull();expect(a.state.accountId).toBe(accountB);expect(a.pendingRecovery()).toBeNull();
+  expect(h.requests.filter(r=>r.url.includes('/request-recovery/'))).toHaveLength(0);expect(h.counts().writeCalls).toBe(1);
+  h.setAccount(accountA);await a.reauthenticate();expect(a.pendingRecovery().key).toBe(original);page.onUnload();
+ });
+ it('never treats NOT_OBSERVED or BUSY as permission to write, and cancels only through the explicit fence action',async()=>{
+  const h=harness(provider),a=h.load();h.setMode('timeout');await expect(a.api('/agent-sessions','POST',{client_request_id:newId(),skill_release_id:'synthetic'},newId())).rejects.toThrow();
+  h.setMode('normal');h.setOutcome('NOT_OBSERVED');await a.recoverOriginal();expect(a.recoveryView()).toMatchObject({canCancel:true,canAcknowledge:false});await expect(a.acknowledgeRecovery()).rejects.toMatchObject({code:'RECOVERY_REQUIRED'});
+  h.setOutcome('BUSY');await a.recoverOriginal();expect(a.recoveryView().canAcknowledge).toBe(false);expect(h.counts().writeCalls).toBe(1);
+  await a.recoverOriginal(true);expect(a.recoveryView().status).toBe('CANCELED');await a.acknowledgeRecovery();expect(a.pendingRecovery()).toBeNull();expect(h.counts().writeCalls).toBe(1);
+ });
+ it('clears every dynamic source excerpt, issue fact, artifact and selection on account switch',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();const page=a.createPage('MP10');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({run:newId()});
+  page.setData({issue:{message:'PRIVATE_SOURCE'},issueFacts:[{value:'PRIVATE_FACT'}],excerpts:[{excerpt:'PRIVATE_EXCERPT'}],additionalFiles:[{name:'PRIVATE_NAME'}],primaryFiles:[{name:'PRIVATE_FILE'}],counts:{accepted:7},ruleViews:[{text:'PRIVATE_RULE'}],previewRows:[{value:'PRIVATE_ROW'}],selectedAction:'USER_VALUE',supportAccess:true});
+  h.setAccount(accountB);await page.act('reauthorize');expect(JSON.stringify(page.data)).not.toContain('PRIVATE_');expect(page.data.counts).toBeNull();expect(page.data.excerpts).toEqual([]);expect(page.data.supportAccess).toBe(false);expect(page.route).toEqual({});page.onUnload();
+ });
+ it('rejects an old account late success without applying it to the new account or clearing its journal',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();h.setMode('held');const pending=a.api('/agent-sessions','POST',{client_request_id:newId(),skill_release_id:'synthetic'},newId());await Promise.resolve();await Promise.resolve();
+  h.setAccount(accountB);h.setMode('normal');await a.reauthenticate();h.releaseHeld();await expect(pending).rejects.toMatchObject({code:'AUTH_CONTEXT_CHANGED'});expect(a.state.accountId).toBe(accountB);expect(a.state.session).toBeNull();expect(a.pendingRecovery()).toBeNull();
+  h.setAccount(accountA);await a.reauthenticate();expect(a.pendingRecovery()).not.toBeNull();expect(h.counts().writeCalls).toBe(1);
+ });
+ it('refuses to send when journal storage is unreadable and leaves content only in page memory',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();h.setStorageFail(true);
+  await expect(a.api('/agent-sessions','POST',{client_request_id:newId(),skill_release_id:'synthetic'},newId())).rejects.toThrow();expect(h.counts().writeCalls).toBe(0);
+ });
+ it('does not drop a checkout receipt on a merchant UNKNOWN conflict and never calls platform pay while recovering',async()=>{
+  const h=harness(provider),a=h.load();h.setMode('conflict');await expect(a.api('/orders/'+newId()+'/checkout','POST',{expected_channel:provider},newId())).rejects.toMatchObject({code:'VERSION_CONFLICT'});expect(a.pendingRecovery()).not.toBeNull();
+  h.setMode('normal');h.setOutcome('ORDER_REFERENCE');await a.recoverOriginal();expect(a.recoveryView().status).toBe('ORDER_REFERENCE');expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);
+ });
+ it('preserves a version-conflict draft and safe versions without automatic refresh/overwrite',async()=>{
+  const h=harness(provider),a=h.load(),page=a.createPage('MP02');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});page.setData({text:'UNSAVED_PRIVATE_TEXT'});h.setMode('conflict');
+  await page.perform(()=>a.api('/tasks/'+newId()+'/sources','POST',{role:'SOURCE',text:page.data.text,expected_task_version:1},newId()));
+  expect(page.data.text).toBe('UNSAVED_PRIVATE_TEXT');expect(page.data.conflictVersions).toBe('task_version：8');expect(a.pendingRecovery()).toBeNull();expect(JSON.stringify([...h.storage])).not.toContain('UNSAVED_PRIVATE_TEXT');page.onUnload();
+ });
+});
+
+it('matches server canonical digest over a bounded safe-integer and Unicode object domain',async()=>{
+ const h=harness('ALIPAY'),a=h.load(),key=newId();for(let n=-32;n<=32;n++)for(const text of ['甲','😀','e\u0301','\u{10000}','\ue000']){
+  const body={count:n,text,truth:n%2===0,nullable:null,list:[text,n],nested:{'\u{10000}':n,'\ue000':text}};
+  expect(a.canonical(body)).toBe(canonicalJson(body));expect(a.requestDigest('POST','/v1/p07/tasks',body,key)).toBe(intentDigest('POST','/v1/p07/tasks',body,key));
+ }
+ for(const bad of [NaN,Infinity,0.1,Number.MAX_SAFE_INTEGER+1,undefined,'\ud800'])expect(()=>a.canonical(bad)).toThrow();
+});

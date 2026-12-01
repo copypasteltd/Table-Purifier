@@ -66,6 +66,16 @@ function getStored(key) {
     return null;
   }
 }
+function readStoredStrict(key) {
+  const raw2 = provider === "ALIPAY" ? host.getStorageSync({ key }) : host.getStorageSync(key);
+  if (raw2 && typeof raw2 === "object" && raw2.error) {
+    const inventory = typeof host.getStorageInfoSync === "function" ? host.getStorageInfoSync() : null;
+    if (!(inventory == null ? void 0 : inventory.error) && Array.isArray(inventory == null ? void 0 : inventory.keys) && !inventory.keys.includes(key)) return null;
+    throw new Error("\u672C\u673A\u5B58\u50A8\u4E0D\u53EF\u8BFB\u53D6\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002");
+  }
+  const value = provider === "ALIPAY" ? raw2 == null ? void 0 : raw2.data : raw2;
+  return value === "" ? null : value != null ? value : null;
+}
 function store(key, data) {
   if (provider === "ALIPAY") host.setStorageSync({ key, data });
   else host.setStorageSync(key, data);
@@ -75,12 +85,12 @@ function forget(key) {
   else host.removeStorageSync(key);
 }
 function environment() {
-  var _a2, _b2, _c, _d;
+  var _a3, _b2, _c, _d;
   const s = host.getSystemInfoSync();
   return {
     provider,
     app_alias: options.appAlias,
-    os: /ios/i.test((_a2 = s.platform) != null ? _a2 : s.system) ? "IOS" : "ANDROID",
+    os: /ios/i.test((_a3 = s.platform) != null ? _a3 : s.system) ? "IOS" : "ANDROID",
     host_version: String((_c = (_b2 = s.version) != null ? _b2 : s.appVersion) != null ? _c : "unknown"),
     base_sdk: String((_d = s.SDKVersion) != null ? _d : "unknown"),
     build_id: config_generated_default.buildId
@@ -95,11 +105,11 @@ async function loginCode() {
   return r.code;
 }
 async function request(path, method, body, token2, key) {
-  var _a2, _b2, _c, _d;
+  var _a3, _b2, _c, _d, _e, _f;
   if (!apiBase || !/^https:\/\//.test(apiBase)) throw new Error("\u670D\u52A1\u5730\u5740\u5C1A\u672A\u914D\u7F6E\uFF0C\u8BF7\u8054\u7CFB\u670D\u52A1\u63D0\u4F9B\u65B9\u3002");
   const header = __spreadValues(__spreadValues({ "Content-Type": "application/json" }, token2 ? { Authorization: "Bearer " + token2 } : {}), key ? { "Idempotency-Key": key } : {});
-  const response = await invoke("request", { url: apiBase + path, method, data: body != null ? body : {}, [provider === "ALIPAY" ? "headers" : "header"]: header, timeout: 2e4, dataType: "json" });
-  const status = (_a2 = response.status) != null ? _a2 : response.statusCode;
+  const response = await invoke("request", __spreadProps(__spreadValues({ url: apiBase + path, method }, method === "GET" || method === "DELETE" && body == null ? {} : { data: body != null ? body : {} }), { [provider === "ALIPAY" ? "headers" : "header"]: header, timeout: 2e4, dataType: "json" }));
+  const status = (_a3 = response.status) != null ? _a3 : response.statusCode;
   let payload = response.data;
   if (typeof payload === "string") try {
     payload = JSON.parse(payload);
@@ -110,8 +120,16 @@ async function request(path, method, body, token2, key) {
     const error = new Error((_c = (_b2 = payload == null ? void 0 : payload.error) == null ? void 0 : _b2.message) != null ? _c : "\u64CD\u4F5C\u5C1A\u672A\u5B8C\u6210\uFF0C\u8BF7\u5237\u65B0\u5F53\u524D\u72B6\u6001\u3002");
     error.code = (_d = payload == null ? void 0 : payload.error) == null ? void 0 : _d.code;
     error.requestId = payload == null ? void 0 : payload.request_id;
+    error.httpStatus = status;
+    error.operationId = (_e = payload == null ? void 0 : payload.error) == null ? void 0 : _e.operation_id;
+    const versions = (_f = payload == null ? void 0 : payload.error) == null ? void 0 : _f.current_versions;
+    if (versions && typeof versions === "object") {
+      error.currentVersions = {};
+      for (const k of ["version", "session_version", "task_version", "source_set_version", "goal_version", "proposal_version", "plan_version", "result_version", "run_version", "template_version"]) if (Number.isSafeInteger(versions[k]) && versions[k] > 0) error.currentVersions[k] = versions[k];
+    }
     throw error;
   }
+  if (!payload || typeof payload !== "object" || !Object.prototype.hasOwnProperty.call(payload, "data")) throw new Error("\u670D\u52A1\u672A\u8FD4\u56DE\u53EF\u6838\u5BF9\u7684\u7ED3\u679C\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
   return payload.data;
 }
 async function confirm(title, content, confirmText = "\u7EE7\u7EED") {
@@ -123,27 +141,27 @@ function navigate(page, query = {}) {
   return invoke(["MP01", "MP13", "MP14", "MP15"].includes(page) ? "reLaunch" : "navigateTo", { url: "/pages/" + page + "/index" + (q ? "?" + q : "") });
 }
 async function chooseImage() {
-  var _a2, _b2;
+  var _a3, _b2;
   const r = await invoke("chooseImage", { count: 1, sizeType: ["original"], sourceType: ["album", "camera"] });
-  return provider === "ALIPAY" ? { path: (_a2 = r.apFilePaths) == null ? void 0 : _a2[0], name: "\u8D44\u6599\u56FE\u7247.jpg" } : { path: (_b2 = r.tempFilePaths) == null ? void 0 : _b2[0], name: "\u8D44\u6599\u56FE\u7247.jpg" };
+  return provider === "ALIPAY" ? { path: (_a3 = r.apFilePaths) == null ? void 0 : _a3[0], name: "\u8D44\u6599\u56FE\u7247.jpg" } : { path: (_b2 = r.tempFilePaths) == null ? void 0 : _b2[0], name: "\u8D44\u6599\u56FE\u7247.jpg" };
 }
 async function chooseOffice() {
-  var _a2;
+  var _a3;
   if (!options.approvedOfficePicker || !options.officePickerEvidence) throw new Error("\u5F53\u524D\u73AF\u5883\u672A\u5F00\u653E\u529E\u516C\u6587\u4EF6\u9009\u62E9\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u6216\u6DFB\u52A0\u8D44\u6599\u56FE\u7247\u3002");
   if (provider === "ALIPAY" && options.approvedOfficePicker === "chooseFileFromDisk") {
     const r = await invoke("chooseFileFromDisk", {});
-    return { path: r.apFilePath, name: (_a2 = r.fileName) != null ? _a2 : "\u89C4\u8303\u6587\u4EF6" };
+    return { path: r.apFilePath, name: (_a3 = r.fileName) != null ? _a3 : "\u89C4\u8303\u6587\u4EF6" };
   }
   throw new Error("\u6B64\u6784\u5EFA\u672A\u63D0\u4F9B\u5DF2\u6838\u9A8C\u7684\u529E\u516C\u6587\u4EF6\u5165\u53E3\u3002");
 }
 async function fileBytes(path) {
-  var _a2;
-  const fs = (_a2 = host.getFileSystemManager) == null ? void 0 : _a2.call(host);
+  var _a3;
+  const fs = (_a3 = host.getFileSystemManager) == null ? void 0 : _a3.call(host);
   if (!fs) throw new Error("\u5F53\u524D\u7248\u672C\u6682\u4E0D\u80FD\u8BFB\u53D6\u6587\u4EF6\u6458\u8981\uFF0C\u8BF7\u4F7F\u7528\u7C98\u8D34\u6587\u5B57\u5165\u53E3\u3002");
   return new Promise((resolve, reject) => fs.readFile({ filePath: path, success: (r) => resolve(new Uint8Array(r.data)), fail: () => reject(new Error("\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")) }));
 }
 async function upload(path, grant) {
-  var _a2;
+  var _a3;
   const r = await invoke("uploadFile", __spreadProps(__spreadValues({
     url: grant.limited_upload_target,
     filePath: path,
@@ -151,7 +169,7 @@ async function upload(path, grant) {
   }, provider === "ALIPAY" ? { fileType: "image" } : {}), {
     [provider === "ALIPAY" ? "headers" : "header"]: { Authorization: "Bearer " + grant.upload_token }
   }));
-  const status = (_a2 = r.status) != null ? _a2 : r.statusCode;
+  const status = (_a3 = r.status) != null ? _a3 : r.statusCode;
   if (status !== 200) throw new Error("\u6587\u4EF6\u5C1A\u672A\u63A5\u6536\u5B8C\u6210\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u4E0A\u4F20\u3002");
   return typeof r.data === "string" ? JSON.parse(r.data) : r.data;
 }
@@ -167,9 +185,9 @@ async function pay(payload) {
   await invoke("getOrderPayment", { orderId: r.orderId });
 }
 async function fetchFile(url) {
-  var _a2, _b2;
+  var _a3, _b2;
   const r = await invoke("downloadFile", { url });
-  const status = (_a2 = r.status) != null ? _a2 : r.statusCode;
+  const status = (_a3 = r.status) != null ? _a3 : r.statusCode;
   if (status !== 200) throw new Error("\u9886\u53D6\u94FE\u63A5\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u9886\u53D6\u3002");
   return (_b2 = r.apFilePath) != null ? _b2 : r.tempFilePath;
 }
@@ -178,100 +196,6 @@ async function openFile(path) {
 }
 function copyFileLink(url) {
   return provider === "ALIPAY" ? invoke("setClipboard", { text: url }) : invoke("setClipboardData", { data: url });
-}
-
-// miniapp/src/client.js
-var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, capability: null, consent: null, reworkSession: null, reworkForRun: null };
-var _a, _b;
-var token = (_b = (_a = getStored("p07-login")) == null ? void 0 : _a.token) != null ? _b : null;
-var loginPromise = null;
-async function authenticate() {
-  if (token) return;
-  if (!loginPromise) loginPromise = (async () => {
-    const code = await loginCode(), key = uuid(), r = await request("/v1/p07/auth/platform-sessions", "POST", { provider, app_alias: options.appAlias, one_time_code: code }, null, key);
-    token = r.session_token;
-    store("p07-login", { token, expires: r.expires_at });
-  })().finally(() => {
-    loginPromise = null;
-  });
-  await loginPromise;
-}
-async function api(path, method = "GET", body, key, publicCall = false) {
-  if (!publicCall) await authenticate();
-  try {
-    return await request("/v1/p07" + path, method, body, publicCall ? null : token, method === "GET" ? null : key != null ? key : uuid());
-  } catch (error) {
-    if (error.code === "AUTH_REQUIRED") {
-      token = null;
-      forget("p07-login");
-    }
-    throw error;
-  }
-}
-function remember() {
-  var _a2, _b2, _c, _d;
-  store("p07-current", { session: (_a2 = state.session) == null ? void 0 : _a2.session_id, task: (_b2 = state.task) == null ? void 0 : _b2.task_id, run: (_c = state.run) == null ? void 0 : _c.run_id, order: (_d = state.order) == null ? void 0 : _d.order_id, purpose: state.correction ? "PLATFORM_CORRECTION" : null });
-}
-async function restore() {
-  const ids = getStored("p07-current");
-  if (!ids) return;
-  state.correction = ids.purpose === "PLATFORM_CORRECTION";
-  if (ids.session) state.session = await api("/agent-sessions/" + ids.session);
-  if (ids.task) state.task = await api("/tasks/" + ids.task);
-  if (ids.run) state.run = await api("/runs/" + ids.run);
-  if (ids.order) state.order = await api("/orders/" + ids.order);
-}
-async function refreshTask() {
-  if (state.task) state.task = await api("/tasks/" + state.task.task_id);
-  return state.task;
-}
-async function readPlan() {
-  await authenticate();
-  return request("/transport/v1/tasks/" + state.task.task_id + "/plan", "GET", null, token);
-}
-async function orderContext(id) {
-  await authenticate();
-  return request("/transport/v1/orders/" + id + "/context", "GET", null, token);
-}
-async function resultSchema() {
-  await authenticate();
-  const r = await request("/transport/v1/runs/" + state.run.run_id + "/schema?result_version=" + state.run.result_version, "GET", null, token);
-  state.resultSchema = r.schema;
-  return r.schema;
-}
-async function prepareRework(id, key, clientRequestId, skillReleaseId) {
-  await authenticate();
-  return request("/transport/v1/runs/" + id + "/rework-sessions", "POST", { client_request_id: clientRequestId, skill_release_id: skillReleaseId }, token, key);
-}
-async function businessTransport(path, method = "GET", body, key) {
-  await authenticate();
-  return request("/transport/v1" + path, method, body, token, key);
-}
-function deletionReference() {
-  var _a2, _b2;
-  return (_b2 = (_a2 = getStored("p07-deletion")) == null ? void 0 : _a2.id) != null ? _b2 : null;
-}
-function rememberDeletion(job) {
-  store("p07-deletion", { id: job.deletion_request_id });
-}
-function clearDraft() {
-  state.session = null;
-  state.task = null;
-  state.draftGoal = "";
-  state.draftMode = "DISCOVER";
-  state.proposal = null;
-  state.confirmation = null;
-  state.quote = null;
-  state.order = null;
-  state.run = null;
-  state.resultSchema = null;
-  state.selectedIssue = null;
-  state.selectedTemplate = null;
-  state.reworkSession = null;
-  state.reworkForRun = null;
-  state.correction = false;
-  state.consent = null;
-  remember();
 }
 
 // miniapp/src/sha256.js
@@ -305,6 +229,418 @@ function sha256(bytes) {
   return h.map((n) => n.toString(16).padStart(8, "0")).join("");
 }
 
+// miniapp/src/journal.js
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var HASH = /^[a-f0-9]{64}$/;
+var states = ["UNKNOWN", "COMMITTED", "RETIRED", "CANCELED", "NOT_OBSERVED", "BUSY", "LEGACY_UNAVAILABLE", "ORDER_REFERENCE"];
+function utf8(text) {
+  const out = [];
+  for (let i = 0; i < text.length; i++) {
+    let p = text.charCodeAt(i);
+    if (p >= 55296 && p <= 56319) {
+      const q = text.charCodeAt(++i);
+      if (!(q >= 56320 && q <= 57343)) throw new Error("\u8F93\u5165\u5305\u542B\u65E0\u6548\u5B57\u7B26\u3002");
+      p = 65536 + (p - 55296 << 10) + (q - 56320);
+    } else if (p >= 56320 && p <= 57343) throw new Error("\u8F93\u5165\u5305\u542B\u65E0\u6548\u5B57\u7B26\u3002");
+    if (p < 128) out.push(p);
+    else if (p < 2048) out.push(192 | p >> 6, 128 | p & 63);
+    else if (p < 65536) out.push(224 | p >> 12, 128 | p >> 6 & 63, 128 | p & 63);
+    else out.push(240 | p >> 18, 128 | p >> 12 & 63, 128 | p >> 6 & 63, 128 | p & 63);
+  }
+  return new Uint8Array(out);
+}
+function canonical(value) {
+  if (value === null) return "null";
+  if (typeof value === "string") {
+    utf8(value);
+    return JSON.stringify(value);
+  }
+  if (typeof value === "boolean") return String(value);
+  if (typeof value === "number") {
+    if (!Number.isSafeInteger(value)) throw new Error("\u6570\u503C\u5FC5\u987B\u4E3A\u5B89\u5168\u6574\u6570\uFF0C\u7CBE\u786E\u5C0F\u6570\u8BF7\u4F7F\u7528\u6587\u5B57\u3002");
+    return Object.is(value, -0) ? "0" : String(value);
+  }
+  if (Array.isArray(value)) return "[" + Array.from(value, canonical).join(",") + "]";
+  if (value && typeof value === "object") {
+    const compare = (a, b) => {
+      const aa = Array.from(a), bb = Array.from(b);
+      for (let i = 0; i < Math.min(aa.length, bb.length); i++) {
+        const d = aa[i].codePointAt(0) - bb[i].codePointAt(0);
+        if (d) return d;
+      }
+      return aa.length - bb.length;
+    };
+    return "{" + Object.keys(value).sort(compare).map((k) => canonical(k) + ":" + canonical(value[k])).join(",") + "}";
+  }
+  throw new Error("\u63D0\u4EA4\u5185\u5BB9\u4E0D\u662F\u6709\u6548JSON\u3002");
+}
+var digestText = (text) => sha256(utf8(text));
+var requestDigest = (method, path, body, key) => digestText("P07-INTENT-1\n" + key + "\n" + method + "\n" + path + "\n" + canonical(body != null ? body : null));
+function safeRequestPath(path) {
+  if (typeof path !== "string" || path.length > 1400 || path.includes("%") || path.includes("..") || path.includes("#") || path.includes("\\")) return false;
+  const parts = path.split("?");
+  if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path)) return false;
+  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
+  if (!parts[0].split("/").slice(1).every((s) => staticParts.has(s) || UUID.test(s))) return false;
+  return !parts[1] || parts[1].split("&").every((q) => /^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
+}
+function journalContext(owner, provider2, alias, base) {
+  if (!UUID.test(owner) || !["ALIPAY", "DOUYIN"].includes(provider2)) throw new Error("\u7F3A\u5C11\u5DF2\u6838\u5B9E\u7684\u5F53\u524D\u8D26\u53F7\uFF0C\u4E0D\u80FD\u63D0\u4EA4\u3002");
+  return digestText(provider2 + "|" + alias + "|" + base + "|" + owner);
+}
+function validateEntry(raw2, scope2, owner) {
+  if (!raw2 || raw2.protocol !== "P07-REQUEST-JOURNAL-1" || raw2.scope !== scope2 || raw2.owner_id !== owner || !UUID.test(raw2.key) || !HASH.test(raw2.intent_sha256) || !["POST", "DELETE"].includes(raw2.method) || !safeRequestPath(raw2.path) || !Number.isSafeInteger(raw2.created_at) || raw2.created_at < 0 || !states.includes(raw2.status)) return null;
+  const keys = ["protocol", "scope", "owner_id", "key", "intent_sha256", "method", "path", "created_at", "status"];
+  if (Object.keys(raw2).some((k) => !keys.includes(k))) return null;
+  return Object.fromEntries(keys.map((k) => [k, raw2[k]]));
+}
+function createJournal(storage, scope2, owner) {
+  const name = "p07-request-" + scope2;
+  const current = () => {
+    const raw2 = storage.get(name);
+    if (raw2 === null || raw2 === void 0) return null;
+    const parsed = validateEntry(raw2, scope2, owner);
+    if (!parsed) {
+      const e = new Error("\u672C\u673A\u539F\u8BF7\u6C42\u51ED\u636E\u5F02\u5E38\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002\u8BF7\u5728\u539F\u8D26\u53F7\u6838\u5BF9\u4EFB\u52A1\u4E0E\u8BA2\u5355\u540E\u8054\u7CFB\u552E\u540E\u3002");
+      e.code = "RECOVERY_STORAGE_INVALID";
+      throw e;
+    }
+    return parsed;
+  };
+  return {
+    current,
+    begin(method, path, body, key) {
+      if (current()) {
+        const e = new Error("\u4E0A\u6B21\u63D0\u4EA4\u7ED3\u679C\u5C1A\u672A\u6838\u5BF9\u3002\u8BF7\u5148\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF0C\u4E0D\u8981\u91CD\u590D\u63D0\u4EA4\u3002");
+        e.code = "RECOVERY_REQUIRED";
+        throw e;
+      }
+      if (!UUID.test(key) || !safeRequestPath(path)) throw new Error("\u8BF7\u6C42\u6807\u8BC6\u6216\u8DEF\u5F84\u65E0\u6548\uFF0C\u672A\u53D1\u9001\u3002");
+      const entry = { protocol: "P07-REQUEST-JOURNAL-1", scope: scope2, owner_id: owner, key, intent_sha256: requestDigest(method, path, body, key), method, path, created_at: Date.now(), status: "UNKNOWN" };
+      storage.set(name, entry);
+      const observed = validateEntry(storage.get(name), scope2, owner);
+      if (!observed || canonical(observed) !== canonical(entry)) throw new Error("\u539F\u8BF7\u6C42\u51ED\u636E\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u672A\u53D1\u9001\u3002");
+      return entry;
+    },
+    mark(status) {
+      const old = current();
+      if (!old || !states.includes(status)) throw new Error("\u539F\u8BF7\u6C42\u51ED\u636E\u4E0D\u53EF\u66F4\u65B0\u3002");
+      const expected = __spreadProps(__spreadValues({}, old), { status });
+      storage.set(name, expected);
+      const observed = current();
+      if (!observed || canonical(observed) !== canonical(expected)) throw new Error("\u539F\u8BF7\u6C42\u6838\u5BF9\u7ED3\u679C\u5C1A\u672A\u53EF\u9760\u4FDD\u5B58\u3002");
+      return observed;
+    },
+    clear() {
+      storage.remove(name);
+      if (storage.get(name) !== void 0 && storage.get(name) !== null) throw new Error("\u539F\u8BF7\u6C42\u51ED\u636E\u5C1A\u672A\u79FB\u9664\uFF0C\u4E0D\u80FD\u65B0\u63D0\u4EA4\u3002");
+    }
+  };
+}
+
+// miniapp/src/client.js
+var UUID2 = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+var service = digestText(provider + "|" + options.appAlias + "|" + apiBase);
+var loginKey = "p07-login-" + service;
+var authKey = "p07-auth-required-" + service;
+var savedLogin = getStored(loginKey);
+var savedBlock = getStored(authKey);
+var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, capability: null, consent: null, reworkSession: null, reworkForRun: null, accountId: null, authRequired: !!savedBlock, accountChanged: false, recoveryResult: null };
+var token = savedLogin && typeof savedLogin.token === "string" && /^[a-f0-9]{64}$/.test(savedLogin.token) ? savedLogin.token : null;
+var _a;
+var expires = (_a = savedLogin == null ? void 0 : savedLogin.expires) != null ? _a : null;
+var _a2, _b;
+var expectedOwner = (_b = (_a2 = savedLogin == null ? void 0 : savedLogin.owner_id) != null ? _a2 : savedBlock == null ? void 0 : savedBlock.owner_id) != null ? _b : null;
+var verified = false;
+var loginPromise = null;
+var scope = null;
+var journal = null;
+var identityEpoch = 0;
+function fault(code, message) {
+  const e = new Error(message);
+  e.code = code;
+  return e;
+}
+function resetMemory() {
+  for (const k of ["session", "task", "proposal", "confirmation", "quote", "order", "run", "resultSchema", "resultVersion", "selectedIssue", "selectedTemplate", "capability", "consent", "reworkSession", "reworkForRun", "recoveryResult"]) state[k] = null;
+  state.draftGoal = "";
+  state.draftMode = "DISCOVER";
+  state.correction = false;
+}
+function expire() {
+  var _a3, _b2;
+  identityEpoch++;
+  token = null;
+  verified = false;
+  state.authRequired = true;
+  forget(loginKey);
+  store(authKey, { owner_id: (_b2 = (_a3 = state.accountId) != null ? _a3 : expectedOwner) != null ? _b2 : null });
+}
+async function raw(path, method = "GET", body, key) {
+  const epoch = identityEpoch;
+  try {
+    const result = await request(path, method, body, token, key);
+    if (epoch !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u8D26\u53F7\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u8FDF\u5230\u54CD\u5E94\u4E0D\u4F1A\u5E94\u7528\u5230\u5F53\u524D\u8D26\u53F7\u3002");
+    return result;
+  } catch (e) {
+    if (epoch === identityEpoch && e.code === "AUTH_REQUIRED") expire();
+    throw e;
+  }
+}
+async function bindAccount() {
+  const context = await raw("/transport/v1/auth/context");
+  if (!UUID2.test(context == null ? void 0 : context.account_id) || context.provider !== provider || context.app_alias !== options.appAlias) throw fault("AUTH_CONTEXT_INVALID", "\u5F53\u524D\u8D26\u53F7\u4E0A\u4E0B\u6587\u4E0D\u53EF\u6838\u5BF9\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002");
+  const changed = !!expectedOwner && expectedOwner !== context.account_id || !!state.accountId && state.accountId !== context.account_id;
+  if (changed) {
+    identityEpoch++;
+    resetMemory();
+    state.accountChanged = true;
+  }
+  state.accountId = context.account_id;
+  state.consent = UUID2.test(context.process_consent_id) ? context.process_consent_id : null;
+  expectedOwner = context.account_id;
+  scope = journalContext(context.account_id, provider, options.appAlias, apiBase);
+  journal = createJournal({ get: readStoredStrict, set: store, remove: forget }, scope, context.account_id);
+  verified = true;
+  store(loginKey, { token, expires, owner_id: context.account_id });
+  return context;
+}
+async function authenticate() {
+  if (state.authRequired) throw fault("AUTH_REQUIRED", "\u767B\u5F55\u5DF2\u5931\u6548\u3002\u8BF7\u660E\u786E\u91CD\u65B0\u6388\u6743\uFF0C\u518D\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u91CD\u53D1\u3002");
+  if (token && expires && (!Number.isFinite(Date.parse(expires)) || Date.parse(expires) <= Date.now())) {
+    expire();
+    throw fault("AUTH_REQUIRED", "\u767B\u5F55\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6388\u6743\u540E\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
+  }
+  if (verified && token) return;
+  if (!loginPromise) loginPromise = (async () => {
+    const generation = identityEpoch;
+    if (!token) {
+      const code = await loginCode(), key = uuid(), r = await request("/v1/p07/auth/platform-sessions", "POST", { provider, app_alias: options.appAlias, one_time_code: code }, null, key);
+      if (!/^[a-f0-9]{64}$/.test(r == null ? void 0 : r.session_token) || !UUID2.test(r.account_id) || !Number.isFinite(Date.parse(r.expires_at))) throw fault("AUTH_CONTEXT_INVALID", "\u5E73\u53F0\u767B\u5F55\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\u3002");
+      if (generation !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u767B\u5F55\u6D41\u7A0B\u5DF2\u4EA4\u63A5\uFF0C\u65E7\u6388\u6743\u7ED3\u679C\u4E0D\u4F1A\u7528\u4E8E\u5F53\u524D\u8D26\u53F7\u3002");
+      token = r.session_token;
+      expires = r.expires_at;
+    }
+    await bindAccount();
+  })().finally(() => {
+    loginPromise = null;
+  });
+  await loginPromise;
+}
+async function reauthenticate() {
+  identityEpoch++;
+  state.accountChanged = false;
+  state.authRequired = false;
+  forget(authKey);
+  token = null;
+  verified = false;
+  try {
+    await authenticate();
+  } catch (e) {
+    expire();
+    throw e;
+  }
+  return { changed: state.accountChanged };
+}
+var currentKey = () => scope ? "p07-current-" + scope : null;
+function safeIds(raw2) {
+  if (!raw2 || raw2.protocol !== "P07-CURRENT-1" || raw2.scope !== scope || raw2.owner_id !== state.accountId) return {};
+  const result = {};
+  for (const k of ["session", "task", "run", "order", "reworkSession", "reworkForRun"]) if (UUID2.test(raw2[k])) result[k] = raw2[k];
+  if (raw2.purpose === "PLATFORM_CORRECTION") result.purpose = raw2.purpose;
+  return result;
+}
+function saveIds(ids) {
+  if (!scope) return;
+  const expected = __spreadValues({ protocol: "P07-CURRENT-1", scope, owner_id: state.accountId }, ids);
+  store(currentKey(), expected);
+  const observed = readStoredStrict(currentKey());
+  if (JSON.stringify(observed) !== JSON.stringify(expected)) throw fault("RECOVERY_STORAGE_INVALID", "\u5F53\u524D\u8D44\u6E90\u5F15\u7528\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
+}
+function responseRefs(path, body, result) {
+  const old = safeIds(getStored(currentKey())), ids = __spreadValues({}, old);
+  for (const row of [body, result]) if (row && typeof row === "object") {
+    for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID2.test(row[from])) ids[to] = row[from];
+  }
+  if (path.endsWith("/rework-sessions")) {
+    ids.session = old.session;
+    ids.reworkSession = result.session_id;
+    ids.reworkForRun = path.split("/").at(-2);
+  }
+  if (path.endsWith("/agent-sessions") || path.endsWith("/correction-sessions") || path.endsWith("/decisions")) {
+    delete ids.task;
+    delete ids.run;
+    delete ids.order;
+    if (path.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
+  }
+  if (UUID2.test(result == null ? void 0 : result.deletion_request_id)) rememberDeletion(result);
+  saveIds(ids);
+}
+async function send(path, method = "GET", body, key) {
+  await authenticate();
+  if (method === "GET") return raw(path, method, body);
+  const originalJournal = journal, entry = originalJournal.begin(method, path, body, key != null ? key : uuid());
+  let result;
+  try {
+    result = await raw(path, method, body, entry.key);
+  } catch (e) {
+    const ambiguous = ["IDEMPOTENCY_CONFLICT", "IDEMPOTENCY_EXPIRED", "AUTH_REQUIRED", "REQUEST_CANCELED"];
+    if (!path.endsWith("/checkout") && Number.isInteger(e.httpStatus) && e.httpStatus >= 400 && e.httpStatus < 500 && ![408].includes(e.httpStatus) && !ambiguous.includes(e.code)) originalJournal.clear();
+    throw e;
+  }
+  responseRefs(path, body, result);
+  originalJournal.clear();
+  return result;
+}
+async function api(path, method = "GET", body, key, publicCall = false) {
+  if (publicCall) return request("/v1/p07" + path, method, body, null, null);
+  return send("/v1/p07" + path, method, body, key);
+}
+function remember() {
+  var _a3;
+  if (!scope || (journal == null ? void 0 : journal.current())) return;
+  const ids = { purpose: state.correction ? "PLATFORM_CORRECTION" : null };
+  for (const [from, to] of [["session", "session"], ["task", "task"], ["run", "run"], ["order", "order"], ["reworkSession", "reworkSession"]]) {
+    const id = (_a3 = state[from]) == null ? void 0 : _a3[from === "reworkSession" ? "session_id" : from + "_id"];
+    if (UUID2.test(id)) ids[to] = id;
+  }
+  if (UUID2.test(state.reworkForRun)) ids.reworkForRun = state.reworkForRun;
+  saveIds(ids);
+}
+async function restore() {
+  var _a3;
+  await authenticate();
+  await bindAccount();
+  const ids = safeIds(getStored(currentKey()));
+  state.correction = ids.purpose === "PLATFORM_CORRECTION";
+  if (journal.current()) return;
+  if (ids.session) state.session = await api("/agent-sessions/" + ids.session);
+  if (ids.task) state.task = await api("/tasks/" + ids.task);
+  if (ids.run) state.run = await api("/runs/" + ids.run);
+  if (ids.order) state.order = await api("/orders/" + ids.order);
+  if (ids.reworkSession) {
+    state.reworkSession = await api("/agent-sessions/" + ids.reworkSession);
+    state.reworkForRun = (_a3 = ids.reworkForRun) != null ? _a3 : null;
+  }
+}
+async function refreshTask() {
+  if (state.task) state.task = await api("/tasks/" + state.task.task_id);
+  return state.task;
+}
+async function readPlan() {
+  return send("/transport/v1/tasks/" + state.task.task_id + "/plan");
+}
+async function orderContext(id) {
+  return send("/transport/v1/orders/" + id + "/context");
+}
+async function resultSchema() {
+  const r = await send("/transport/v1/runs/" + state.run.run_id + "/schema?result_version=" + state.run.result_version);
+  state.resultSchema = r.schema;
+  return r.schema;
+}
+async function prepareRework(id, key, clientRequestId, skillReleaseId) {
+  return send("/transport/v1/runs/" + id + "/rework-sessions", "POST", { client_request_id: clientRequestId, skill_release_id: skillReleaseId }, key);
+}
+async function businessTransport(path, method = "GET", body, key) {
+  return send("/transport/v1" + path, method, body, key);
+}
+function deletionReference() {
+  const value = scope ? getStored("p07-deletion-" + scope) : null;
+  return (value == null ? void 0 : value.owner_id) === state.accountId && UUID2.test(value.id) ? value.id : null;
+}
+function rememberDeletion(job) {
+  if (scope && UUID2.test(job == null ? void 0 : job.deletion_request_id)) store("p07-deletion-" + scope, { owner_id: state.accountId, id: job.deletion_request_id });
+}
+function clearDraft(preserveReferences = false) {
+  resetMemory();
+  if (!preserveReferences) remember();
+}
+function pendingRecovery() {
+  var _a3;
+  return (_a3 = journal == null ? void 0 : journal.current()) != null ? _a3 : null;
+}
+function recoveryView() {
+  var _a3;
+  let entry;
+  try {
+    entry = pendingRecovery();
+  } catch (e) {
+    return { status: "LOCAL_INVALID", title: "\u539F\u8BF7\u6C42\u51ED\u636E\u4E0D\u53EF\u8BFB\u53D6", message: "\u672C\u673A\u51ED\u636E\u5F02\u5E38\uFF0C\u5DF2\u505C\u6B62\u65B0\u63D0\u4EA4\u3002\u8BF7\u5728\u539F\u8D26\u53F7\u6838\u5BF9\u4EFB\u52A1\u4E0E\u8BA2\u5355\u6216\u8054\u7CFB\u552E\u540E\uFF0C\u4E0D\u8981\u6E05\u9664\u51ED\u636E\u540E\u91CD\u4ED8\u3002", keySuffix: "\u4E0D\u53EF\u6838\u5BF9", canCancel: false, canAcknowledge: false };
+  }
+  if (!entry) return null;
+  const messages = { UNKNOWN: "\u4E0A\u6B21\u63D0\u4EA4\u672A\u6536\u5230\u53EF\u9760\u7ED3\u679C\u3002\u5148\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF0C\u4E0D\u8981\u91CD\u590D\u63D0\u4EA4\u3002", COMMITTED: "\u539F\u52A8\u4F5C\u5DF2\u63D0\u4EA4\u3002\u8BF7\u8BFB\u53D6\u5F53\u524D\u4EFB\u52A1\u6216\u8BA2\u5355\uFF1B\u4E0D\u4F1A\u91CD\u53D1\u539F\u8BF7\u6C42\u3002", RETIRED: "\u539F\u52A8\u4F5C\u66FE\u63D0\u4EA4\uFF0C\u6B63\u6587\u56DE\u6267\u5DF2\u6E05\u7406\u3002\u53EA\u80FD\u8BFB\u53D6\u5F53\u524D\u8D44\u6E90\uFF0C\u4E0D\u4F1A\u91CD\u653E\u3002", CANCELED: "\u539F\u8BF7\u6C42\u5DF2\u505C\u6B62\uFF0C\u8FDF\u5230\u8BF7\u6C42\u4E0D\u80FD\u518D\u6267\u884C\u3002\u6B63\u6587\u6CA1\u6709\u4FDD\u5B58\u5728\u672C\u673A\uFF0C\u9700\u8981\u65F6\u7531\u4F60\u91CD\u65B0\u586B\u5199\u3002", NOT_OBSERVED: "\u6682\u672A\u67E5\u5230\u63D0\u4EA4\u51ED\u636E\uFF0C\u4E0D\u8868\u793A\u539F\u8BF7\u6C42\u4E00\u5B9A\u672A\u6267\u884C\u3002\u53EF\u7A0D\u540E\u518D\u67E5\uFF0C\u6216\u660E\u786E\u505C\u6B62\u5C1A\u672A\u63D0\u4EA4\u7684\u539F\u8BF7\u6C42\u3002", BUSY: "\u539F\u8BF7\u6C42\u4ECD\u5728\u6838\u5BF9\u6216\u63D0\u4EA4\u4E2D\uFF0C\u8BF7\u7A0D\u540E\u67E5\u8BE2\uFF0C\u4E0D\u8981\u91CD\u53D1\u3002", LEGACY_UNAVAILABLE: "\u5386\u53F2\u52A8\u4F5C\u7F3A\u5C11\u5B89\u5168\u6062\u590D\u51ED\u636E\u3002\u8BF7\u6838\u5BF9\u4EFB\u52A1\u4E0E\u539F\u8BA2\u5355\u6216\u8054\u7CFB\u552E\u540E\uFF0C\u4E0D\u81EA\u52A8\u91CD\u53D1\u3002", ORDER_REFERENCE: "\u5DF2\u627E\u56DE\u539F\u8BA2\u5355\u5F15\u7528\uFF1B\u8FD9\u4E0D\u8BC1\u660E\u4ED8\u6B3E\u6210\u529F\u3002\u8BF7\u8BFB\u53D6\u539F\u8BA2\u5355\u5B9E\u9645\u72B6\u6001\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u6253\u5F00\u6536\u94F6\u3002" };
+  const observed = ((_a3 = state.recoveryResult) == null ? void 0 : _a3.key) === entry.key ? state.recoveryResult : null;
+  return {
+    status: entry.status,
+    title: "\u4E0A\u6B21\u63D0\u4EA4\u5F85\u6838\u5BF9",
+    message: messages[entry.status],
+    keySuffix: entry.key.slice(-8),
+    canCancel: entry.status === "NOT_OBSERVED" && (observed == null ? void 0 : observed.cancel_supported) === true,
+    canAcknowledge: !!observed && ["COMMITTED", "RETIRED", "CANCELED", "ORDER_REFERENCE"].includes(entry.status)
+  };
+}
+function validateObservation(data) {
+  if ((data == null ? void 0 : data.protocol) !== "P07-REQUEST-RECOVERY-1" || data.replay_allowed !== false || !["COMMITTED", "RETIRED", "CANCELED", "NOT_OBSERVED", "BUSY", "LEGACY_UNAVAILABLE", "ORDER_REFERENCE"].includes(data.status) || !data.references || typeof data.references !== "object") throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u6838\u5BF9\u54CD\u5E94\u4E0D\u53EF\u7528\uFF0C\u672A\u89E3\u9664\u63D0\u4EA4\u4FDD\u62A4\u3002");
+  const refs = {}, allowed = ["session_id", "task_id", "run_id", "order_id", "operation_id", "template_id", "deletion_request_id", "upload_id", "source_id", "contract_id", "binding_id", "quote_id", "ticket_id", "consent_id", "authorization_id"];
+  for (const [key, value] of Object.entries(data.references)) {
+    if (!allowed.includes(key) || !UUID2.test(value)) throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u5F15\u7528\u4E0D\u53EF\u6838\u5BF9\u3002");
+    refs[key] = value;
+  }
+  return __spreadProps(__spreadValues({}, data), { references: refs });
+}
+async function recoverOriginal(cancel = false) {
+  await authenticate();
+  const entry = journal.current();
+  if (!entry) return null;
+  const identity = { method: entry.method, path: entry.path, intent_sha256: entry.intent_sha256 };
+  const url = "/transport/v1/request-recovery/" + entry.key;
+  const data = validateObservation(cancel ? await raw(url + "/cancel", "POST", __spreadProps(__spreadValues({}, identity), { confirm: true })) : await raw(url + "?" + Object.entries(identity).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&")));
+  state.recoveryResult = __spreadProps(__spreadValues({}, data), { key: entry.key });
+  journal.mark(data.status);
+  return recoveryView();
+}
+async function acknowledgeRecovery() {
+  await authenticate();
+  const entry = journal.current(), result = state.recoveryResult;
+  if (!entry || (result == null ? void 0 : result.key) !== entry.key || !["COMMITTED", "RETIRED", "CANCELED", "ORDER_REFERENCE"].includes(result.status)) throw fault("RECOVERY_REQUIRED", "\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u7ED3\u679C\u3002");
+  const refs = result.references, workflow = /\/(agent-sessions|correction-sessions|decisions)$/.test(entry.path);
+  const ids = {};
+  for (const [key, name] of [["session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (refs[key]) ids[name] = refs[key];
+  if (workflow) {
+    delete ids.task;
+    delete ids.run;
+    delete ids.order;
+    if (entry.path.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
+  }
+  if (result.status !== "CANCELED") {
+    const previous = safeIds(getStored(currentKey()));
+    if (entry.path.endsWith("/rework-sessions")) {
+      delete ids.session;
+      ids.reworkSession = refs.session_id;
+      ids.reworkForRun = refs.run_id;
+    }
+    saveIds(workflow ? ids : __spreadValues(__spreadValues({}, previous), ids));
+    if (refs.deletion_request_id) {
+      rememberDeletion(refs);
+      resetMemory();
+      saveIds({});
+    }
+  }
+  journal.clear();
+  state.recoveryResult = null;
+  resetMemory();
+  await restore();
+  if (refs.order_id) {
+    state.order = await api("/orders/" + refs.order_id);
+    const ctx = await orderContext(refs.order_id);
+    state.task = await api("/tasks/" + ctx.task_id);
+    state.session = await api("/agent-sessions/" + ctx.session_id);
+    state.run = ctx.run_id ? await api("/runs/" + ctx.run_id) : null;
+    remember();
+  }
+  return { status: result.status };
+}
+
 // miniapp/src/pages.generated.js
 var titles = { "MP01": "\u6574\u7406\u9996\u9875", "MP02": "\u8D44\u6599\u6E05\u5355", "MP03": "\u89C4\u8303\u8F93\u5165", "MP04": "\u9884\u68C0\u4E0E\u62A5\u4EF7", "MP05": "\u5904\u7406\u8FDB\u5EA6", "MP06": "\u63A8\u8350\u89C4\u8303", "MP07": "\u5B57\u6BB5\u7F16\u8F91", "MP08": "\u7ED3\u679C\u6982\u89C8", "MP09": "\u95EE\u9898\u5217\u8868", "MP10": "\u8BB0\u5F55\u95EE\u9898\u8BE6\u60C5", "MP11": "\u6765\u6E90\u4F9D\u636E", "MP12": "\u7ED3\u679C\u9886\u53D6", "MP13": "\u4EFB\u52A1\u5217\u8868", "MP14": "\u6211\u7684\u89C4\u8303", "MP15": "\u6211\u7684", "MP16": "\u8BA2\u5355\u8BE6\u60C5", "MP17": "\u9690\u79C1\u4E0E\u6570\u636E\u7BA1\u7406", "MP18": "\u5E2E\u52A9\u4E0E\u552E\u540E" };
 
@@ -328,23 +664,23 @@ var comparators = [
 ];
 var clone = (value) => JSON.parse(JSON.stringify(value));
 function describeRule(rule, fields) {
-  var _a2, _b2, _c, _d, _e;
+  var _a3, _b2, _c, _d, _e;
   const label = (id) => {
-    var _a3, _b3;
-    return (_b3 = (_a3 = fields.find((f) => f.field_id === id)) == null ? void 0 : _a3.label) != null ? _b3 : id;
+    var _a4, _b3;
+    return (_b3 = (_a4 = fields.find((f) => f.field_id === id)) == null ? void 0 : _a4.label) != null ? _b3 : id;
   };
   if (rule.op === "FIELD") return label(rule.field_id);
   if (rule.op === "CONST") return String(rule.value);
-  if (rule.op === "COMPARE") return ((_a2 = rule.args) != null ? _a2 : []).map((x) => describeRule(x, fields)).join(" " + ((_c = (_b2 = comparators.find((c) => c.value === rule.comparator)) == null ? void 0 : _b2.label) != null ? _c : "\u6BD4\u8F83") + " ");
+  if (rule.op === "COMPARE") return ((_a3 = rule.args) != null ? _a3 : []).map((x) => describeRule(x, fields)).join(" " + ((_c = (_b2 = comparators.find((c) => c.value === rule.comparator)) == null ? void 0 : _b2.label) != null ? _c : "\u6BD4\u8F83") + " ");
   if (rule.op === "REQUIRED_IF") return "\u5F53 " + describeRule(rule.args[0], fields) + " \u65F6\uFF0C" + label(rule.field_id) + " \u5FC5\u586B";
   const names = { AND: " \u5E76\u4E14 ", OR: " \u6216\u8005 ", DECIMAL_ADD: " + ", DECIMAL_SUBTRACT: " \u2212 ", DECIMAL_MULTIPLY: " \xD7 ", DECIMAL_DIVIDE: " \xF7 " };
   return "(" + ((_d = rule.args) != null ? _d : []).map((x) => describeRule(x, fields)).join((_e = names[rule.op]) != null ? _e : "\u3001") + ")";
 }
 function editorView(schema) {
   return { draft: schema, fields: schema.fields.map((f) => {
-    var _a2, _b2;
+    var _a3, _b2;
     return __spreadProps(__spreadValues({}, f), {
-      typeLabel: (_a2 = fieldTypes.find((t) => t.value === f.type)) == null ? void 0 : _a2.label,
+      typeLabel: (_a3 = fieldTypes.find((t) => t.value === f.type)) == null ? void 0 : _a3.label,
       enumText: ((_b2 = f.enum_values) != null ? _b2 : []).join("\n")
     });
   }), ruleViews: schema.rules.map((r, index) => ({ index, label: describeRule(r, schema.fields) })) };
@@ -427,24 +763,24 @@ function tableView(records, schema) {
 function issueView(issue, record, schema) {
   const field = schema == null ? void 0 : schema.fields.find((f) => f.field_id === issue.field_id), cells = (record == null ? void 0 : record.fields) || [];
   const label = (f) => {
-    var _a2;
-    return ((_a2 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a2.label) || f.field_id;
+    var _a3;
+    return ((_a3 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a3.label) || f.field_id;
   };
   const identified = cells.filter((f) => {
-    var _a2;
-    return f.typed_value != null && ((_a2 = schema == null ? void 0 : schema.identity_keys) == null ? void 0 : _a2.includes(f.field_id));
+    var _a3;
+    return f.typed_value != null && ((_a3 = schema == null ? void 0 : schema.identity_keys) == null ? void 0 : _a3.includes(f.field_id));
   });
   const other = cells.filter((f) => {
-    var _a2;
-    return f.typed_value != null && !((_a2 = schema == null ? void 0 : schema.identity_keys) == null ? void 0 : _a2.includes(f.field_id)) && f.field_id !== issue.field_id;
+    var _a3;
+    return f.typed_value != null && !((_a3 = schema == null ? void 0 : schema.identity_keys) == null ? void 0 : _a3.includes(f.field_id)) && f.field_id !== issue.field_id;
   }).sort((a, b) => {
-    var _a2, _b2;
-    return Number(((_a2 = schema == null ? void 0 : schema.fields.find((f) => f.field_id === b.field_id)) == null ? void 0 : _a2.type) === "INTEGER") - Number(((_b2 = schema == null ? void 0 : schema.fields.find((f) => f.field_id === a.field_id)) == null ? void 0 : _b2.type) === "INTEGER");
+    var _a3, _b2;
+    return Number(((_a3 = schema == null ? void 0 : schema.fields.find((f) => f.field_id === b.field_id)) == null ? void 0 : _a3.type) === "INTEGER") - Number(((_b2 = schema == null ? void 0 : schema.fields.find((f) => f.field_id === a.field_id)) == null ? void 0 : _b2.type) === "INTEGER");
   });
   const issueCell = cells.find((f) => f.field_id === issue.field_id);
   const facts = [issueCell || { field_id: issue.field_id, typed_value: null }, ...other].slice(0, 3).map((f) => {
-    var _a2;
-    return { id: f.field_id, label: label(f), value: f.typed_value == null ? "\u5F85\u8865" : String(f.typed_value) + (((_a2 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a2.unit) ? " " + schema.fields.find((x) => x.field_id === f.field_id).unit : ""), unresolved: f.field_id === issue.field_id };
+    var _a3;
+    return { id: f.field_id, label: label(f), value: f.typed_value == null ? "\u5F85\u8865" : String(f.typed_value) + (((_a3 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a3.unit) ? " " + schema.fields.find((x) => x.field_id === f.field_id).unit : ""), unresolved: f.field_id === issue.field_id };
   });
   return {
     issueLabel: (field == null ? void 0 : field.label) || issue.field_id,
@@ -521,8 +857,8 @@ var labels = { CONFIRMED: "\u670D\u52A1\u7AEF\u5DF2\u6838\u5B9E\u4ED8\u6B3E", PE
 var writable = () => state.session && ["READY_FOR_INPUT", "INPUT_RECEIVED", "WAITING_CONFIRMATION", "QUOTABLE"].includes(state.session.status);
 function values(record, schema) {
   return record.fields.map((f) => {
-    var _a2, _b2;
-    return { id: f.field_id, label: (_b2 = (_a2 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a2.label) != null ? _b2 : f.field_id, value: f.typed_value === null ? "\u2014" : String(f.typed_value), status: f.status, evidence: f.evidence_ids };
+    var _a3, _b2;
+    return { id: f.field_id, label: (_b2 = (_a3 = schema == null ? void 0 : schema.fields.find((x) => x.field_id === f.field_id)) == null ? void 0 : _a3.label) != null ? _b2 : f.field_id, value: f.typed_value === null ? "\u2014" : String(f.typed_value), status: f.status, evidence: f.evidence_ids };
   });
 }
 function recordView(record, schema) {
@@ -538,6 +874,9 @@ function createPage(page) {
       loading: false,
       error: "",
       notice: "",
+      authRequired: false,
+      recovery: null,
+      conflictVersions: "",
       phase: "",
       ready: false,
       mode: "DISCOVER",
@@ -602,6 +941,7 @@ function createPage(page) {
     },
     onLoad(query = {}) {
       this.route = query;
+      this.scopeOwner = state.accountId;
       this.pendingKeys = {};
       this.visible = true;
       this.localFile = null;
@@ -623,20 +963,20 @@ function createPage(page) {
       this.localFile = null;
     },
     async perform(fn) {
-      var _a2;
+      var _a3;
       if (this.data.loading) return;
       this.setData({ loading: true, error: "" });
       try {
         await fn();
       } catch (e) {
-        this.setData(__spreadValues({ error: (_a2 = e.message) != null ? _a2 : "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002" }, e.requestId ? { notice: "\u8BF7\u6C42\u7F16\u53F7\uFF1A" + e.requestId } : {}));
+        this.setData(__spreadValues({ error: (_a3 = e.message) != null ? _a3 : "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002", authRequired: !!state.authRequired, conflictVersions: e.currentVersions ? Object.entries(e.currentVersions).map(([k, v]) => k + "\uFF1A" + v).join("\uFF1B") : this.data.conflictVersions }, e.requestId ? { notice: "\u8BF7\u6C42\u7F16\u53F7\uFF1A" + e.requestId } : {}));
       } finally {
-        this.setData({ loading: false });
+        this.setData({ loading: false, authRequired: !!state.authRequired, recovery: recoveryView() });
       }
     },
     key(action) {
-      var _a2;
-      return (_a2 = this.pendingKeys[action]) != null ? _a2 : this.pendingKeys[action] = uuid();
+      var _a3;
+      return (_a3 = this.pendingKeys[action]) != null ? _a3 : this.pendingKeys[action] = uuid();
     },
     done(action) {
       delete this.pendingKeys[action];
@@ -652,22 +992,22 @@ function createPage(page) {
       this.setData({ [field]: e.detail.value });
     },
     onChoice(e) {
-      var _a2;
+      var _a3;
       if (page === "MP10" && !this.data.reworkReady) return;
-      this.setData({ selectedAction: e.currentTarget.dataset.action, selectedEvidence: (_a2 = e.currentTarget.dataset.id) != null ? _a2 : "", decisionPreview: null });
+      this.setData({ selectedAction: e.currentTarget.dataset.action, selectedEvidence: (_a3 = e.currentTarget.dataset.id) != null ? _a3 : "", decisionPreview: null });
     },
     onMode(e) {
       if (state.task) return;
       this.setData({ mode: e.currentTarget.dataset.mode });
     },
     loadEditor(schema, key) {
-      var _a2, _b2;
+      var _a3, _b2;
       if (this.editorKey === key) {
         this.setData(editorView(clone(this.data.draft)));
         return;
       }
       this.editorKey = key;
-      this.setData({ expandedField: (_b2 = (_a2 = schema.fields[0]) == null ? void 0 : _a2.field_id) != null ? _b2 : "" });
+      this.setData({ expandedField: (_b2 = (_a3 = schema.fields[0]) == null ? void 0 : _a3.field_id) != null ? _b2 : "" });
       this.originalSchema = clone(schema);
       this.setData(editorView(clone(schema)));
     },
@@ -686,10 +1026,10 @@ function createPage(page) {
       this.setData(editorView(draft));
     },
     async ensureTask() {
-      var _a2;
+      var _a3;
       if (!writable()) throw new Error("\u8BF7\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u5E76\u7B49\u5F85\u51C6\u5907\u5B8C\u6210\u3002");
       if (!state.task) {
-        const goal = (_a2 = state.draftGoal) != null ? _a2 : this.data.goal;
+        const goal = (_a3 = state.draftGoal) != null ? _a3 : this.data.goal;
         state.task = await this.write("create-task", "/tasks", __spreadValues({ mode: this.data.mode, client_request_id: this.key("task-request"), agent_session_id: state.session.session_id }, goal ? { optional_goal: goal } : {}));
         state.draftGoal = "";
         remember();
@@ -697,7 +1037,23 @@ function createPage(page) {
       return refreshTask();
     },
     async refresh() {
-      var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
+      await authenticate();
+      if (this.scopeOwner && this.scopeOwner !== state.accountId) {
+        this.route = {};
+        this.pendingKeys = {};
+        this.editorKey = null;
+        this.originalSchema = null;
+        this.localFile = null;
+        this.lastDownload = null;
+        this.issueKey = null;
+        this.schemaRun = null;
+        const cleared = Object.fromEntries(Object.entries(this.data).map(([key, value]) => [key, Array.isArray(value) ? [] : typeof value === "boolean" ? false : typeof value === "string" ? "" : null]));
+        this.setData(__spreadProps(__spreadValues(__spreadValues({}, cleared), createPage(page).data), { notice: "\u5F53\u524D\u8D26\u53F7\u5DF2\u53D8\u66F4\uFF0C\u5DF2\u6E05\u7A7A\u672C\u9875\u8349\u7A3F\uFF1B\u65E7\u8D26\u53F7\u7684\u5F85\u6838\u5BF9\u52A8\u4F5C\u4E0D\u4F1A\u5728\u65B0\u8D26\u53F7\u91CD\u653E\u3002" }));
+      }
+      this.scopeOwner = state.accountId;
+      this.setData({ authRequired: !!state.authRequired, recovery: recoveryView() });
+      if (pendingRecovery()) return;
       if (this.route.template && page === "MP07") {
         const t = await api("/private-templates/" + this.route.template);
         state.selectedTemplate = t;
@@ -705,7 +1061,7 @@ function createPage(page) {
         this.loadEditor(t.schema, "private:" + t.template_id + ":" + t.version);
         return;
       }
-      if (this.route.task && ((_a2 = state.task) == null ? void 0 : _a2.task_id) !== this.route.task) {
+      if (this.route.task && ((_a3 = state.task) == null ? void 0 : _a3.task_id) !== this.route.task) {
         state.task = await api("/tasks/" + this.route.task);
         state.session = await api("/agent-sessions/" + state.task.agent_session_id);
         state.run = null;
@@ -801,14 +1157,10 @@ function createPage(page) {
             }
             this.setData(issueView(issue, record, state.resultSchema));
           }
-          if (!state.reworkSession || state.reworkForRun !== state.run.run_id) {
-            const prepared = await prepareRework(state.run.run_id, this.key("rework-session"), this.key("rework-request"), config_generated_default.skillReleaseId);
-            state.reworkSession = { session_id: prepared.session_id };
-            state.reworkForRun = state.run.run_id;
-            this.done("rework-session");
-          }
-          state.reworkSession = await api("/agent-sessions/" + state.reworkSession.session_id);
-          this.setData({ reworkReady: state.reworkSession.status === "READY_FOR_INPUT", reworkPhase: STATUS[state.reworkSession.status] });
+          if (state.reworkSession && state.reworkForRun === state.run.run_id) {
+            state.reworkSession = await api("/agent-sessions/" + state.reworkSession.session_id);
+            this.setData({ reworkReady: state.reworkSession.status === "READY_FOR_INPUT", reworkPhase: STATUS[state.reworkSession.status] });
+          } else this.setData({ reworkReady: false, reworkPhase: "\u5148\u660E\u786E\u51C6\u5907\u65B0\u7684\u8C03\u6574\u4F1A\u8BDD\uFF0C\u5B8C\u6210\u521D\u59CB\u5316\u540E\u518D\u63D0\u4EA4\u4FEE\u6539\u3002" });
           const excerpts = [];
           for (const id of issue.evidence_ids.slice(0, 8)) excerpts.push(await api("/evidence/" + id));
           this.setData({ excerpts });
@@ -854,13 +1206,53 @@ function createPage(page) {
       }
     },
     onAction(e) {
-      var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
-      const action = (_e = (_b2 = (_a2 = e.detail) == null ? void 0 : _a2.action) != null ? _b2 : e.action) != null ? _e : (_d = (_c = e.currentTarget) == null ? void 0 : _c.dataset) == null ? void 0 : _d.action, id = (_j = (_g = (_f = e.detail) == null ? void 0 : _f.id) != null ? _g : e.id) != null ? _j : (_i = (_h = e.currentTarget) == null ? void 0 : _h.dataset) == null ? void 0 : _i.id;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+      const action = (_e = (_b2 = (_a3 = e.detail) == null ? void 0 : _a3.action) != null ? _b2 : e.action) != null ? _e : (_d = (_c = e.currentTarget) == null ? void 0 : _c.dataset) == null ? void 0 : _d.action, id = (_j = (_g = (_f = e.detail) == null ? void 0 : _f.id) != null ? _g : e.id) != null ? _j : (_i = (_h = e.currentTarget) == null ? void 0 : _h.dataset) == null ? void 0 : _i.id;
       this.perform(() => this.act(action, id));
     },
     async act(action, id) {
-      var _a2, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l;
+      const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
+      if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
       if (action === "refresh") {
+        if (!state.session) await restore();
+        await this.refresh();
+        return;
+      }
+      if (action === "reauthorize") {
+        const result = await reauthenticate();
+        if (!result.changed) await restore();
+        await this.refresh();
+        return;
+      }
+      if (action === "recover-original") {
+        await recoverOriginal();
+        this.setData({ recovery: recoveryView() });
+        return;
+      }
+      if (action === "cancel-original") {
+        if (!((_a3 = recoveryView()) == null ? void 0 : _a3.canCancel) || !await confirm("\u505C\u6B62\u5C1A\u672A\u63D0\u4EA4\u7684\u539F\u8BF7\u6C42", "\u670D\u52A1\u7AEF\u5C06\u4E0E\u539F\u8BF7\u6C42\u6309\u76F8\u540C\u64CD\u4F5C\u9501\u6838\u5BF9\u3002\u5DF2\u63D0\u4EA4\u7684\u52A8\u4F5C\u4E0D\u4F1A\u88AB\u64A4\u56DE\uFF1B\u5C1A\u672A\u63D0\u4EA4\u7684\u539F\u6807\u8BC6\u5C06\u7981\u6B62\u8FDF\u5230\u6267\u884C\u3002\u8D44\u6599\u6B63\u6587\u672A\u4FDD\u5B58\u5728\u672C\u673A\uFF0C\u9700\u8981\u65F6\u7531\u4F60\u91CD\u65B0\u586B\u5199\u3002", "\u505C\u6B62\u539F\u8BF7\u6C42")) return;
+        await recoverOriginal(true);
+        this.setData({ recovery: recoveryView() });
+        return;
+      }
+      if (action === "acknowledge-recovery") {
+        if (!((_b2 = recoveryView()) == null ? void 0 : _b2.canAcknowledge)) return;
+        await acknowledgeRecovery();
+        this.pendingKeys = {};
+        this.route = {};
+        this.editorKey = null;
+        this.setData({ notice: "\u5DF2\u6838\u5BF9\u539F\u52A8\u4F5C\uFF0C\u91CD\u65B0\u8BFB\u53D6\u5F53\u524D\u8D44\u6E90\u3002\u6CA1\u6709\u91CD\u53D1\u63D0\u4EA4\u6216\u6253\u5F00\u6536\u94F6\u3002", recovery: null, error: "" });
+        await this.refresh();
+        return;
+      }
+      if (action === "prepare-rework") {
+        if (!state.run) throw new Error("\u8BF7\u4ECE\u539F\u7ED3\u679C\u9009\u62E9\u95EE\u9898\u3002");
+        const r = await prepareRework(state.run.run_id, this.key("rework-session"), this.key("rework-request"), config_generated_default.skillReleaseId);
+        state.reworkSession = { session_id: r.session_id };
+        state.reworkForRun = state.run.run_id;
+        this.done("rework-session");
+        remember();
         await this.refresh();
         return;
       }
@@ -879,7 +1271,7 @@ function createPage(page) {
       if (action === "prepare-correction") {
         const r = await businessTransport("/runs/" + state.run.run_id + "/correction-sessions", "POST", { client_request_id: this.key("correction-request"), skill_release_id: config_generated_default.skillReleaseId }, this.key("correction-session"));
         this.done("correction-session");
-        clearDraft();
+        clearDraft(true);
         state.correction = true;
         state.session = await api("/agent-sessions/" + r.session_id);
         remember();
@@ -887,8 +1279,8 @@ function createPage(page) {
         return;
       }
       if (action === "start-correction") {
-        const authorization = (_a2 = this.data.correction) == null ? void 0 : _a2.authorization;
-        if ((authorization == null ? void 0 : authorization.status) !== "APPROVED" || !((_b2 = state.quote) == null ? void 0 : _b2.quote_id)) throw new Error("\u8BF7\u5148\u67E5\u770B\u4F30\u8D39\uFF0C\u5E76\u7B49\u5F85\u539F\u5355\u7EA0\u9519\u5BA1\u6838\u901A\u8FC7\u3002");
+        const authorization = (_c = this.data.correction) == null ? void 0 : _c.authorization;
+        if ((authorization == null ? void 0 : authorization.status) !== "APPROVED" || !((_d = state.quote) == null ? void 0 : _d.quote_id)) throw new Error("\u8BF7\u5148\u67E5\u770B\u4F30\u8D39\uFF0C\u5E76\u7B49\u5F85\u539F\u5355\u7EA0\u9519\u5BA1\u6838\u901A\u8FC7\u3002");
         const p = await readPlan();
         state.run = await businessTransport("/corrections/" + authorization.authorization_id + "/runs", "POST", { session_id: state.session.session_id, contract_id: p.contract_id, plan_hash: p.plan.plan_hash, quote_id: state.quote.quote_id }, this.key("start-correction"));
         this.done("start-correction");
@@ -994,7 +1386,7 @@ function createPage(page) {
         return;
       }
       if (action === "add-image" || action === "add-office" || action === "add-template") {
-        if (!((_c = state.capability) == null ? void 0 : _c.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
+        if (!((_e = state.capability) == null ? void 0 : _e.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
         const task = await this.ensureTask(), selected = action === "add-image" ? await chooseImage() : await chooseOffice();
         if (!selected.path) throw new Error("\u672A\u9009\u62E9\u6587\u4EF6\u3002");
         const bytes = await fileBytes(selected.path), role = action === "add-template" ? "TEMPLATE" : "SOURCE";
@@ -1018,7 +1410,7 @@ function createPage(page) {
       }
       if (action === "clear-sources") {
         if (!writable()) throw new Error("\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u8C03\u6574\u8D44\u6599\u3002");
-        const sources = (_e = (_d = state.task) == null ? void 0 : _d.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _e : [];
+        const sources = (_g = (_f = state.task) == null ? void 0 : _f.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _g : [];
         if (!sources.length) return;
         if (!await confirm("\u6E05\u7A7A\u6765\u6E90\u8D44\u6599", "\u79FB\u9664\u672C\u6B21\u5168\u90E8\u6765\u6E90\u8D44\u6599\uFF1B\u89C4\u8303\u6587\u4EF6\u4FDD\u7559\u3002\u540E\u7EED\u65B9\u6848\u548C\u672A\u4ED8\u62A5\u4EF7\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u3002", "\u6E05\u7A7A\u8D44\u6599")) return;
         try {
@@ -1106,7 +1498,7 @@ function createPage(page) {
       if (action === "checkout" || action === "continue-checkout") {
         if (state.correction) throw new Error("\u539F\u5355\u7EA0\u9519\u8BF7\u8D70\u552E\u540E\u5BA1\u6838\u4E0E\u539F\u5B9E\u4ED8\u6743\u76CA\u6838\u9A8C\u3002");
         if (!state.order) {
-          if (!((_f = state.quote) == null ? void 0 : _f.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
+          if (!((_h = state.quote) == null ? void 0 : _h.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
           state.order = await this.write("order", "/orders", { quote_id: state.quote.quote_id, contract_hash: state.confirmation.contract_hash });
           remember();
         }
@@ -1171,7 +1563,7 @@ function createPage(page) {
         let d = { issue_id: i.issue_id, record_id: i.record_id, field_id: i.field_id, action: this.data.selectedAction };
         if (d.action === "USER_VALUE") {
           if (!this.data.value.trim()) throw new Error("\u8BF7\u8F93\u5165\u660E\u786E\u7684\u8865\u5145\u503C\u3002");
-          const field = (_g = state.resultSchema) == null ? void 0 : _g.fields.find((f) => f.field_id === i.field_id);
+          const field = (_i = state.resultSchema) == null ? void 0 : _i.fields.find((f) => f.field_id === i.field_id);
           let value = this.data.value;
           if ((field == null ? void 0 : field.type) === "INTEGER") {
             value = Number(value);
@@ -1192,14 +1584,14 @@ function createPage(page) {
         const p = this.data.decisionPreview;
         if (!p) throw new Error("\u8BF7\u5148\u9884\u89C8\u672C\u6B21\u4FEE\u6539\u5F71\u54CD\u3002");
         const r = await this.write("decision-submit", "/runs/" + state.run.run_id + "/decisions", { preview_id: p.preview_id, preview_hash: p.preview_hash, expected_result_version: state.run.result_version });
-        clearDraft();
+        clearDraft(true);
         state.session = await api("/agent-sessions/" + r.new_session_id);
         remember();
         await navigate("MP01");
         return;
       }
       if (action === "copy-file-link") {
-        if (!((_h = state.capability) == null ? void 0 : _h.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
+        if (!((_j = state.capability) == null ? void 0 : _j.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id);
         if (!file) throw new Error("\u8BF7\u5237\u65B0\u6587\u4EF6\u5217\u8868\u3002");
         if (!await confirm("\u590D\u5236\u6B64\u6587\u4EF6\u7684\u77ED\u671F\u9886\u53D6\u94FE\u63A5", "\u6B64\u94FE\u63A5\u4E94\u5206\u949F\u5185\u6709\u6548\uFF0C\u6301\u6709\u94FE\u63A5\u7684\u4EBA\u53EF\u4EE5\u9886\u53D6\u8BE5\u6587\u4EF6\u3002\u8BF7\u53EA\u5728\u81EA\u5DF1\u7684\u8BBE\u5907\u6216\u53EF\u4FE1\u63A5\u6536\u65B9\u4F7F\u7528\u3002", "\u590D\u5236\u94FE\u63A5")) return;
@@ -1209,7 +1601,7 @@ function createPage(page) {
         return;
       }
       if (action === "download") {
-        if (!((_i = state.capability) == null ? void 0 : _i.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
+        if (!((_k = state.capability) == null ? void 0 : _k.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id), attempt = uuid();
         if (!file) throw new Error("\u6587\u4EF6\u4FE1\u606F\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5237\u65B0\u3002");
         const observe = async (status) => this.write("export-" + status, "/artifacts/" + id + "/export-attempts", { client_attempt_id: attempt, observed_action: status, receipt_source: "CLIENT", environment: environment(), observed_at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -1320,7 +1712,7 @@ function createPage(page) {
           key = page === "MP09" ? "issues" : "records";
           path = "/runs/" + state.run.run_id + "/" + key + "?result_version=" + state.run.result_version + "&limit=20&cursor=" + cursor + (this.data.filter ? "&severity=" + this.data.filter : "");
         }
-        const r = await api(path), items = (_j = r.items) != null ? _j : r[key];
+        const r = await api(path), items = (_l = r.items) != null ? _l : r[key];
         this.setData({ [key]: [...this.data[key], ...key === "records" ? items.map((x) => recordView(x, state.resultSchema)) : items], nextCursor: r.next_cursor });
         return;
       }

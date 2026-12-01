@@ -5,6 +5,7 @@ import { PROJECT_ROOT } from '../src/shared/config.js';
 import { sha256 } from '../src/shared/crypto.js';
 import {navigationMarkup,rootPages,headerTitle} from '../miniapp/src/navigation.js';
 import {brand} from '../miniapp/src/brand.js';
+import {recoveryMarkup} from '../miniapp/src/recovery-view.js';
 
 const root=join(PROJECT_ROOT,'miniapp'),source=join(root,'src');
 const spec=JSON.parse(await readFile(join(PROJECT_ROOT,'assets/design/b-jade-folders/v1.0.0/specs/pages.json'),'utf8')) as {pages:{page_id:string;title:string}[]};
@@ -40,7 +41,7 @@ for(const provider of ['ALIPAY','DOUYIN'] as const){
   await put(`pages/${p.page_id}/index.js`,`const {createPage}=require('../../common/controller.js');Page(createPage('${p.page_id}'));\n`);
   const header=headerTitle(p.page_id,p.title);
   await put(`pages/${p.page_id}/index.json`,JSON.stringify({...alipay?{defaultTitle:header}:{navigationBarTitleText:header},usingComponents:componentRefs}));
-  await put(`pages/${p.page_id}/index.${ext}`,xml(`<b-frame variant="${variant}"><view p:if="{{loading}}" class="notice">正在处理，请稍候……</view><view p:if="{{error}}" class="error">{{error}}<button class="button" data-action="refresh" onTap="onAction">重新读取状态</button></view><b-message text="{{notice}}"/>${body}</b-frame>${tabs}`));
+  await put(`pages/${p.page_id}/index.${ext}`,xml(`<b-frame variant="${variant}"><view p:if="{{loading}}" class="notice">正在处理，请稍候……</view><view p:if="{{error}}" class="error">{{error}}<button class="button" data-action="refresh" onTap="onAction">重新读取状态</button></view><b-message text="{{notice}}"/>${recoveryMarkup}<view p:if="{{!authRequired&&!recovery}}">${body}</view></b-frame>${tabs}`));
   await put(`pages/${p.page_id}/index.${style}`,css);
  }
  await mkdir(join(out,'common'),{recursive:true});

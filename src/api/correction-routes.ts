@@ -7,6 +7,7 @@ import { invariant } from '../shared/errors.js';
 import { get,type ContractRow,type PlanRow,type TaskRow } from '../domain/models.js';
 import { one } from '../db/database.js';
 import { idempotent } from '../db/idempotency.js';
+import {intentDigest} from '../shared/request-recovery.js';
 
 export function registerCorrectionRoutes(app:FastifyInstance,a:Application,bearer:(req:FastifyRequest)=>string){
  const operator=(req:FastifyRequest)=>invariant(a.config.P07_OPERATOR_TOKEN_HASH&&constantTimeEqual(sha256(bearer(req)),a.config.P07_OPERATOR_TOKEN_HASH),'OPERATOR_AUTH_REQUIRED','需要独立的售后运营身份。',403);
@@ -31,7 +32,7 @@ export function registerCorrectionRoutes(app:FastifyInstance,a:Application,beare
  app.post('/transport/v1/runs/:run_id/correction-sessions',async req=>{const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {run_id:string}).run_id);
   a.contracts.validate('Request54',req.body);const key=String(req.headers['idempotency-key']??'');
   const data=await a.db.withOwner(actor.owner,async tx=>{const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','账号当前不能新建会话。',403);
-   return idempotent(tx,actor.owner,'transport:correction-session:'+id,key,req.body,()=>a.corrections.prepare(tx,actor,id,req.body as Body<'54'>));});return {request_id:req.id,data};
+   return idempotent(tx,actor.owner,'transport:correction-session:'+id,key,req.body,()=>a.corrections.prepare(tx,actor,id,req.body as Body<'54'>),undefined,{method:'POST',path:req.url,sha256:intentDigest('POST',req.url,req.body,key),payload:req.body});});return {request_id:req.id,data};
  });
  app.get('/transport/v1/tasks/:task_id/correction',async req=>{const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {task_id:string}).task_id);
   return {request_id:req.id,data:await a.db.withOwner(actor.owner,tx=>a.corrections.context(tx,id))};
@@ -39,6 +40,6 @@ export function registerCorrectionRoutes(app:FastifyInstance,a:Application,beare
  app.post('/transport/v1/corrections/:authorization_id/runs',async req=>{const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {authorization_id:string}).authorization_id);
   const body=z.object({session_id:z.uuid(),contract_id:z.uuid(),plan_hash:z.string().regex(/^[a-f0-9]{64}$/),quote_id:z.uuid()}).strict().parse(req.body),key=String(req.headers['idempotency-key']??'');
   const data=await a.db.withOwner(actor.owner,async tx=>{const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','账号当前不能生产。',403);
-   return idempotent(tx,actor.owner,'transport:correction-run:'+id,key,body,()=>a.corrections.start(tx,actor,id,body),body.session_id);});return {request_id:req.id,data:a.contracts.validate('Run',data,true)};
+   return idempotent(tx,actor.owner,'transport:correction-run:'+id,key,body,()=>a.corrections.start(tx,actor,id,body),body.session_id,{method:'POST',path:req.url,sha256:intentDigest('POST',req.url,body,key),payload:body});});return {request_id:req.id,data:a.contracts.validate('Run',data,true)};
  });
 }

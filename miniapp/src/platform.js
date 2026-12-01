@@ -13,6 +13,7 @@ export function uuid(){
  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.floor(Math.random()*16);return(c==='x'?r:r&3|8).toString(16);});
 }
 export function getStored(key){try{return provider==='ALIPAY'?host.getStorageSync({key}).data:host.getStorageSync(key);}catch{return null;}}
+export function readStoredStrict(key){const raw=provider==='ALIPAY'?host.getStorageSync({key}):host.getStorageSync(key);if(raw&&typeof raw==='object'&&raw.error){const inventory=typeof host.getStorageInfoSync==='function'?host.getStorageInfoSync():null;if(!inventory?.error&&Array.isArray(inventory?.keys)&&!inventory.keys.includes(key))return null;throw new Error('本机存储不可读取，已停止新提交。');}const value=provider==='ALIPAY'?raw?.data:raw;return value===''?null:value??null;}
 export function store(key,data){if(provider==='ALIPAY')host.setStorageSync({key,data});else host.setStorageSync(key,data);}
 export function forget(key){if(provider==='ALIPAY')host.removeStorageSync({key});else host.removeStorageSync(key);}
 export function environment(){const s=host.getSystemInfoSync();return {provider,app_alias:options.appAlias,os:/ios/i.test(s.platform??s.system)?'IOS':'ANDROID',
@@ -22,9 +23,11 @@ export async function loginCode(){if(provider==='ALIPAY'){const r=await invoke('
 export async function request(path,method,body,token,key){
  if(!apiBase||!/^https:\/\//.test(apiBase))throw new Error('服务地址尚未配置，请联系服务提供方。');
  const header={'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(key?{'Idempotency-Key':key}:{})};
- const response=await invoke('request',{url:apiBase+path,method,data:body??{},[provider==='ALIPAY'?'headers':'header']:header,timeout:20000,dataType:'json'});
+ const response=await invoke('request',{url:apiBase+path,method,...(method==='GET'||method==='DELETE'&&body==null?{}:{data:body??{}}),[provider==='ALIPAY'?'headers':'header']:header,timeout:20000,dataType:'json'});
  const status=response.status??response.statusCode;let payload=response.data;if(typeof payload==='string')try{payload=JSON.parse(payload);}catch{throw new Error('服务响应不可用。');}
- if(status<200||status>=300){const error=new Error(payload?.error?.message??'操作尚未完成，请刷新当前状态。');error.code=payload?.error?.code;error.requestId=payload?.request_id;throw error;}
+ if(status<200||status>=300){const error=new Error(payload?.error?.message??'操作尚未完成，请刷新当前状态。');error.code=payload?.error?.code;error.requestId=payload?.request_id;error.httpStatus=status;
+   error.operationId=payload?.error?.operation_id;const versions=payload?.error?.current_versions;if(versions&&typeof versions==='object'){error.currentVersions={};for(const k of ['version','session_version','task_version','source_set_version','goal_version','proposal_version','plan_version','result_version','run_version','template_version'])if(Number.isSafeInteger(versions[k])&&versions[k]>0)error.currentVersions[k]=versions[k];}throw error;}
+ if(!payload||typeof payload!=='object'||!Object.prototype.hasOwnProperty.call(payload,'data'))throw new Error('服务未返回可核对的结果，请查询原动作。');
  return payload.data;
 }
 export async function confirm(title,content,confirmText='继续'){
