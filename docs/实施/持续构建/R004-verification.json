@@ -1,0 +1,212 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R004",
+  "date": "2026-12-01",
+  "baseline": "4f048b0a51c0981a33e869a9ac49a44cac0d5c3e",
+  "phase": "IN_PROGRESS",
+  "scope": "BACKEND_TOOL_OBSERVATIONS_PROGRESS_AND_SAFE_CONFLICT_TRANSPORT_ONLY",
+  "checks": [
+    {
+      "command": "typecheck and targeted observations/errors unit tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "tests": 9
+    },
+    {
+      "command": "targeted native task-workflow/api first run",
+      "status": "FAILED_NEW_API_FIXTURE",
+      "passed_tests": 3,
+      "failed_tests": 1,
+      "reason": "New assertion mistakenly read source response.version instead of task_version; actual safe conflict version was correct."
+    },
+    {
+      "command": "targeted observations/errors + native task-workflow/api second run",
+      "status": "FAILED_NEW_API_FIXTURE",
+      "passed_tests": 12,
+      "failed_tests": 1,
+      "reason": "New synthetic progress turn omitted existing required job_id/attempt_id/fence fields. Fixed fixture with its actual bootstrap job; DB constraints unchanged."
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps earlier run",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 18,
+      "tests_passed": 130
+    },
+    {
+      "command": "typecheck and targeted observations/errors after fatal-limit review",
+      "status": "PASS_EARLIER_SOURCE",
+      "tests": 9
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 18,
+      "tests_passed": 132,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "observation_error_unit_cases": 11,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32
+    },
+    {
+      "check": "native PostgreSQL tool metadata/owner/progress/error regressions",
+      "status": "PASS_EXPLICIT_RUNTIME_FIXTURES",
+      "facts": [
+        "start and terminal tool metadata commit under original fenced turn",
+        "same metadata replay does not duplicate events",
+        "terminal metadata changes and foreign-owner writes rejected",
+        "concurrent progress sequences serialized",
+        "event budget overrun rejected",
+        "closed turn cannot accept tool records",
+        "safe partial current versions returned without submitted private text",
+        "progress response schema, pagination and owner isolation enforced",
+        "unknown historical event codes and private refs not projected"
+      ]
+    },
+    {
+      "check": "project-owned initdb/postgres/vitest processes after final tests",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "command": "node --import tsx scripts/generate-runtime-transport.ts",
+      "status": "PASS_IMPLEMENTATION_SCHEMA_ONLY"
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "command": "python -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "checks_passed": 2382,
+      "checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    }
+  ],
+  "gaps": {
+    "G14": "IN_PROGRESS_LOCAL_VERIFIED_BACKEND",
+    "G23": "IN_PROGRESS_LOCAL_VERIFIED_BACKEND"
+  },
+  "sensitive_content_policy": "Only fixed codes, UUIDs, per-turn HMAC digests, size/elapsed and numeric versions are persisted/projected; no raw tool arguments, source output, command, key, SQL or private event references.",
+  "bounds": {
+    "tool_calls_per_turn": 256,
+    "progress_events_per_turn": 2048,
+    "progress_page_limit": 100,
+    "tool_argument_bytes": 16000,
+    "tool_result_bytes": 8000000
+  },
+  "remaining": [
+    "frontend original-intent journal, explicit conflict comparison and draft preservation",
+    "complete operator-access audits, alerts and comprehensive model usage/failure projection",
+    "full checkpoints/side-effect recovery",
+    "real model/tool execution and native-device acceptance"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real payment/refund/channel",
+    "native mini-program devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "migrations_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/agent/observations.ts",
+      "bytes": 3772,
+      "sha256": "ff14b5794f4079f401ac20444c73cf3a049143a7ece72bf6340dd22ea226bf45"
+    },
+    {
+      "path": "src/agent/runner.ts",
+      "bytes": 10798,
+      "sha256": "e49b583edfd4a53fa72be073729e7dc30f53629e7470d51cda8c2268d60d2ea4"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 22082,
+      "sha256": "46f6597ca0d9909fc11c898aa5dcb745f29dc984582588dd799418f0b58f2f7c"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 27637,
+      "sha256": "52c0fcdcbac5cd5e1026998b4533da9b908b4d9b4cca0374d14379394abf7e10"
+    },
+    {
+      "path": "src/domain/result-service.ts",
+      "bytes": 13803,
+      "sha256": "bacf24edb44ca66dfba05b608d393f19d7857b3a9dfe58949d731fc043911eb0"
+    },
+    {
+      "path": "src/domain/library-service.ts",
+      "bytes": 9703,
+      "sha256": "16f310254ed9ab0e3d7acac3af3cab560984f0de609c02d40e8d2e28f3fc39b7"
+    },
+    {
+      "path": "src/shared/errors.ts",
+      "bytes": 3884,
+      "sha256": "06e2999cf9a2d0d20e0723e0024b2324abc0162e0224f2e323df92dfa3c98b5e"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5769,
+      "sha256": "834431a7cad8bf1152ff7c65cf6ecb77c2427ac53055b16fd54d5928e39242da"
+    },
+    {
+      "path": "src/shared/progress.ts",
+      "bytes": 2746,
+      "sha256": "731b10334ed50c3f654a169c762b4e12757d3509bf636297d27afb741af8234e"
+    },
+    {
+      "path": "src/worker/observations.ts",
+      "bytes": 3450,
+      "sha256": "b1dd4ed41a54f5048d4445726dac188390284c8b381c4ed7bc506bcb73b3713d"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 34509,
+      "sha256": "0a9033b75b12103236e6480c078954c639ef2fa0a5caf592ae648e631adffb26"
+    },
+    {
+      "path": "src/worker/cleanup.ts",
+      "bytes": 6533,
+      "sha256": "47aa2d61ecc44760c0c01087e90f56da11bb6897092bf6242fb5c0fedf275a62"
+    },
+    {
+      "path": "tests/unit/observations-errors.test.ts",
+      "bytes": 8395,
+      "sha256": "16812ba300b1407392dbce5a394ff1588e60ef7c4fbf03b8f8e98e88d5abceac"
+    },
+    {
+      "path": "tests/integration/api.test.ts",
+      "bytes": 14461,
+      "sha256": "373cbcecc66cf86bb25f68e3ae9881fa5347fb59014b821a2785b1c437495853"
+    },
+    {
+      "path": "tests/integration/database.test.ts",
+      "bytes": 7853,
+      "sha256": "498198c60b672aa4c59e8ebd1ba847168a7bc68de9225636f4a1e3f90ebeb680"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 28694,
+      "sha256": "c581d2e08622ef091b8804fa3de018bb6adc1690227c6491182ecc9ed756db56"
+    },
+    {
+      "path": "scripts/generate-runtime-transport.ts",
+      "bytes": 1551,
+      "sha256": "f84a2cfb2dafc95b000f008ddfd30539a91e7cefa29db29c377c327a7d27fc2c"
+    },
+    {
+      "path": "assets/implementation/contracts/runtime-transport.v1.schema.json",
+      "bytes": 12017,
+      "sha256": "8923abf8bf031817f24b9ba28c73b488594e978334432cae4576158e833758f7"
+    }
+  ]
+}

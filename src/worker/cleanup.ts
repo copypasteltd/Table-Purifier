@@ -53,7 +53,7 @@ export class RuntimeCleaner {
     AND NOT EXISTS(SELECT 1 FROM p07.result_versions r WHERE r.binding_id=b.id)`,[session.task_id]);
    await tx.query(`UPDATE p07.agent_turns SET completion_ref=NULL WHERE session_id=$1`,[id]);
    await tx.query(`UPDATE p07.agent_events SET private_event_ref=NULL WHERE turn_id IN(SELECT id FROM p07.agent_turns WHERE session_id=$1)`,[id]);
-   await tx.query(`UPDATE p07.agent_tool_invocations SET result_ref=NULL WHERE turn_id IN(SELECT id FROM p07.agent_turns WHERE session_id=$1)`,[id]);
+   await tx.query(`UPDATE p07.agent_tool_invocations SET result_ref=NULL,status=CASE WHEN status='RUNNING' THEN 'UNKNOWN' ELSE status END WHERE turn_id IN(SELECT id FROM p07.agent_turns WHERE session_id=$1)`,[id]);
    await tx.query('DELETE FROM p07.agent_checkpoints WHERE session_id=$1',[id]);
    await tx.query(`UPDATE p07.decisions SET user_value=CASE WHEN action='USER_VALUE' THEN '""'::jsonb ELSE NULL END,note=NULL
     WHERE batch_id IN(SELECT batch_id FROM p07.revision_intents WHERE session_id=$1)`,[id]);

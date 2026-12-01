@@ -86,7 +86,7 @@ export class ResultService {
   const set=await get<{run_id:string;status:string;revoked_at:Date|null}>(tx,'artifact_sets',artifact.artifact_set_id);
   invariant(set.status==='READY'&&!set.revoked_at,'ARTIFACT_NOT_READY','文件访问已撤销或尚未完成。',410);const result=await this.result(tx,set.run_id);return {artifact,result};}
  async downloadLink(tx:Transaction,actor:Actor,id:string,expectedVersion?:number):Promise<Schema['Data29']>{
-  const {artifact,result}=await this.artifact(tx,id);if(expectedVersion!==undefined)assertVersion(result.version,expectedVersion);const grantId=newId(),expires=new Date(Date.now()+300_000);
+  const {artifact,result}=await this.artifact(tx,id);if(expectedVersion!==undefined)assertVersion(result.version,expectedVersion,'result_version');const grantId=newId(),expires=new Date(Date.now()+300_000);
   const token=opaquePayload(this.config.P07_TOKEN_SECRET,{purpose:'DOWNLOAD',owner:actor.owner,grant:grantId,artifact:id,expires:expires.getTime()});
   await insertRow(tx,'download_grants',{id:grantId,owner_id:actor.owner,purpose:'ARTIFACT',artifact_id:id,token_hash:sha256(token),expires_at:expires,result_version:result.version});
   return {signed_url:this.config.P07_PUBLIC_URL+'/transport/v1/downloads/'+grantId+'?token='+encodeURIComponent(token),ttl_seconds:300,sha256:artifact.sha256,bytes:artifact.byte_count};
@@ -109,7 +109,7 @@ export class ResultService {
  }
  async cancel(tx:Transaction,actor:Actor,id:string,body:Body<'30'>):Promise<Schema['Data30']>{
   const initial=await get<RunRow>(tx,'runs',id),task=await get<TaskRow>(tx,'tasks',initial.task_id,true);
-  const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);const run=await get<RunRow>(tx,'runs',id,true);assertVersion(run.version,body.expected_run_version);
+  const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);const run=await get<RunRow>(tx,'runs',id,true);assertVersion(run.version,body.expected_run_version,'run_version');
   const op=await operation(tx,actor.owner,'CANCEL',task.id,id);
   if(!['QUEUED','RUNNING'].includes(run.execution_status)){
    await tx.query("UPDATE p07.operations SET status='SUCCEEDED',resource_ref=$2,finished_at=now() WHERE id=$1",[op,{id,kind:'RUN'}]);

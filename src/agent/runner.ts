@@ -4,7 +4,7 @@ import { Codex,type Usage } from '@openai/codex-sdk';
 import type { Config } from '../shared/config.js';
 import type { AgentPhase,PreloadReceipt } from '../shared/lifecycle.js';
 import { invariant } from '../shared/errors.js';
-import { sha256 } from '../shared/crypto.js';
+import { randomToken,sha256 } from '../shared/crypto.js';
 import { z } from 'zod';
 import type { SourceRow } from '../domain/models.js';
 import type { SourceUnit } from '../validation/result.js';
@@ -16,9 +16,10 @@ import { DocumentTools } from './tools.js';
 import { parseAgentJson } from './protocol.js';
 import { NORMALIZATION_RULES,NORMALIZATION_VERSION } from '../validation/normalization.js';
 import {assertSameExecution,createExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
+import {observedTools,type ObservationSink} from './observations.js';
 
 export interface AgentInput {sessionId:string;phase:AgentPhase;threadId:string|null;sources:SourceRow[];control:Record<string,unknown>;
- units?:SourceUnit[];budgetMs?:number;executionSnapshot?:ExecutionSnapshot;signal:AbortSignal;onThread?:(id:string)=>Promise<void>;onProgress?:(kind:'READING'|'PROCESSING')=>Promise<void>;}
+ units?:SourceUnit[];budgetMs?:number;executionSnapshot?:ExecutionSnapshot;signal:AbortSignal;onThread?:(id:string)=>Promise<void>;onProgress?:(kind:'READING'|'PROCESSING')=>Promise<void>;onToolObservation?:ObservationSink;}
 export interface AgentOutput {threadId:string;data:unknown;units:SourceUnit[];usage:Usage;receipt:PreloadReceipt;isolationReceipt:object;}
 export interface AgentRuntime {readonly enabled:boolean;readonly skill:FullSkill;readonly profileId:string;
  snapshot():Promise<ExecutionSnapshot>;run(input:AgentInput):Promise<AgentOutput>;stop(sessionId:string,remove?:boolean):Promise<void>;}
@@ -45,17 +46,22 @@ export class CodexAgentRuntime implements AgentRuntime {
   invariant(frozen.model,'MODEL_NOT_CONFIGURED','原运行快照没有已登记模型。',503);
   const root=await this.store.prepareSession(input.sessionId);
   await this.isolation.stop(input.sessionId);await this.isolation.prepare(input.sessionId);
-  let physical:object={};let broker:SessionBroker|undefined;
+  let physical:object={};let broker:SessionBroker|undefined;let recorded:ReturnType<typeof observedTools>|undefined;
   const phaseLimit=input.phase==='BOOTSTRAP'?frozen.bootstrap_ms:
    input.phase==='BATCH'||input.phase==='REPAIR'?frozen.batch_ms:frozen.analysis_ms;
   const limit=Math.min(phaseLimit,input.budgetMs??phaseLimit);invariant(Number.isSafeInteger(limit)&&limit>0,'COMPUTE_BUDGET_EXCEEDED','本次处理没有可用的累计预算。',429);
-  const signal=AbortSignal.any([input.signal,AbortSignal.timeout(limit)]);
+  invariant(input.onToolObservation,'TOOL_OBSERVATION_REQUIRED','缺少可信工具记录消费者，不能开始模型执行。',503);
+  const observationAbort=new AbortController();
+  const signal=AbortSignal.any([input.signal,AbortSignal.timeout(limit),observationAbort.signal]);
   try{
    if(input.phase==='BOOTSTRAP')physical=await this.isolation.probe(input.sessionId,signal);
    const tools=new DocumentTools(this.config,this.store,this.isolation,input.sessionId,input.sources,signal,input.units??[],
     this.config.P07_TESSERACT_PATH||null);
+   let observationFailed=false;
+   recorded=observedTools(tools,async event=>{try{await input.onToolObservation!(event);}
+    catch{observationFailed=true;observationAbort.abort();throw new Error('Tool metadata could not be committed.');}},randomToken(),256,()=>observationAbort.abort());
    broker=await SessionBroker.open({skill:this.skill,model:frozen.model,apiKey:this.config.P07_CODEX_API_KEY,
-    baseUrl:frozen.model_gateway,contextTokens:frozen.context_tokens,maxRequests:frozen.model_requests_max,signal,tools});
+    baseUrl:frozen.model_gateway,contextTokens:frozen.context_tokens,maxRequests:frozen.model_requests_max,signal,tools:recorded});
    const scope=await this.isolation.scope(input.sessionId,this.isolation.profile.codex,['BATCH','REPAIR'].includes(input.phase));
    await mkdir(join(root,'session/codex'),{recursive:true,mode:0o700});
    const shellEnv={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:join(root,'session'),TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
@@ -95,6 +101,8 @@ export class CodexAgentRuntime implements AgentRuntime {
      else if(event.item.type==='mcp_tool_call')await input.onProgress?.('READING');
     }
    }
+   await recorded.settle();
+   invariant(!observationFailed,'TOOL_OBSERVATION_UNAVAILABLE','工具记录未可靠提交，不能交付本次结果。',503);
    invariant(!sawError&&usage&&thread.id&&broker.receipt.verified_requests>0&&broker.receipt.tools_discovered,
     'AGENT_TURN_FAILED','本次处理未完成真实模型或完整工具上下文校验。',503);
    const isolationReceipt={physical_probe:physical,process:await this.isolation.verify(scope),model_context:broker.receipt};
@@ -111,6 +119,6 @@ export class CodexAgentRuntime implements AgentRuntime {
    else tools.assertAllRead();
    return {threadId:thread.id,data,units:tools.allUnits(),usage,receipt:{skill_manifest_sha256:this.skill.manifestHash,
     loaded_file_count:this.skill.fileCount,context_sha256:this.skill.contextHash,host_composition_verified:true,bootstrap_completed:true},isolationReceipt};
-  }finally{await broker?.close();await this.isolation.stop(input.sessionId);}
+  }finally{observationAbort.abort();await broker?.close();await this.isolation.stop(input.sessionId);await recorded?.settle().catch(()=>undefined);}
  }
 }

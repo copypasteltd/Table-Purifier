@@ -10,6 +10,7 @@ import { newId,sha256 } from '../../src/shared/crypto.js';
 import { loadFullSkill } from '../../src/agent/skill.js';
 import type { AgentRuntime } from '../../src/agent/runner.js';
 import {executionFixture} from '../helpers/execution-fixture.js';
+import {progressEnvelopeSchema,publicErrorEnvelopeSchema} from '../../src/shared/progress.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>,app:Awaited<ReturnType<typeof buildServer>>;
 const owner=newId(),identity=newId(),other=newId(),token='a'.repeat(64),otherToken='b'.repeat(64),root=join(PROJECT_ROOT,'runtime/tests/api-'+newId());
@@ -50,6 +51,16 @@ it('registers the 56 contracts, keeps uploads behind actual READY, validates env
  const task=await app.inject({method:'POST',url:'/v1/p07/tasks',headers:headers(),payload:taskBody});expect(task.statusCode,task.body).toBe(201);
  const t=task.json().data;
  const text=await app.inject({method:'POST',url:`/v1/p07/tasks/${t.task_id}/sources`,headers:headers(),payload:{role:'SOURCE',text:'张三\n李四',expected_task_version:t.version}});expect(text.statusCode,text.body).toBe(200);
+ const conflict=await app.inject({method:'POST',url:'/v1/p07/tasks/'+t.task_id+'/sources',headers:headers(),payload:{role:'SOURCE',text:'SYNTHETIC_PRIVATE_TEXT',expected_task_version:t.version}});
+ expect(conflict.statusCode).toBe(409);expect(conflict.json().error.code).toBe('VERSION_CONFLICT');expect(conflict.json().error.current_versions).toEqual({task_version:text.json().data.task_version});expect(conflict.body).not.toContain('SYNTHETIC_PRIVATE_TEXT');expect(publicErrorEnvelopeSchema.safeParse(conflict.json()).success).toBe(true);
+ const progressTurn=newId(),progressJob=(await db.admin.query("SELECT id,fence FROM p07.jobs WHERE owner_id=$1 AND payload->>'session_id'=$2 AND kind='BOOTSTRAP'",[owner,sessionId])).rows[0];
+ await db.admin.query("INSERT INTO p07.agent_turns(id,owner_id,session_id,ordinal,job_id,attempt_id,fence,input_sha256,status) VALUES($1,$2,$3,1,$4,$5,$6,$7,'COMPLETED')",[progressTurn,owner,sessionId,progressJob.id,newId(),progressJob.fence,'a'.repeat(64)]);
+ await db.admin.query("INSERT INTO p07.agent_events(id,owner_id,turn_id,sequence,kind,public_summary_code) VALUES($1,$2,$3,3,'PRIVATE_RAW_BODY','PRIVATE_RAW_BODY')",[newId(),owner,progressTurn]);
+ for(let n=0;n<3;n++)await db.admin.query("INSERT INTO p07.agent_events(id,owner_id,turn_id,sequence,kind,public_summary_code,private_event_ref) VALUES($1,$2,$3,$4,'READING','READING','PRIVATE_PATH_MUST_NOT_LEAK')",[newId(),owner,progressTurn,n]);
+ const events=await app.inject({url:'/transport/v1/agent-sessions/'+sessionId+'/events?limit=2',headers:headers()});expect(events.statusCode).toBe(200);expect(progressEnvelopeSchema.safeParse(events.json()).success).toBe(true);expect(events.json().data.items.map((e:{sequence:number})=>e.sequence)).toEqual([0,1]);expect(events.json().data.next).toEqual({after_turn_ordinal:1,after_sequence:1});expect(events.body).not.toContain('PRIVATE_PATH_MUST_NOT_LEAK');
+ const more=await app.inject({url:'/transport/v1/agent-sessions/'+sessionId+'/events?after_turn_ordinal=1&after_sequence=1',headers:headers()});expect(more.json().data.items).toHaveLength(1);expect(more.json().data.next).toBeNull();
+ expect((await app.inject({url:'/transport/v1/agent-sessions/'+sessionId+'/events',headers:{authorization:'Bearer '+otherToken}})).statusCode).toBe(404);
+ expect((await app.inject({url:'/transport/v1/agent-sessions/'+sessionId+'/events?limit=1000',headers:headers()})).statusCode).toBe(400);
  const file=Buffer.from('读取数据'),permit=await app.inject({method:'POST',url:`/v1/p07/tasks/${t.task_id}/upload-sessions`,headers:headers(),payload:{role:'SOURCE',name:'data.txt',bytes:file.length,mime:'text/plain',sha256:sha256(file)}});
  expect(permit.statusCode,permit.body).toBe(201);const grant=permit.json().data,boundary='p07-upload-boundary';
  const multipart=(extra:boolean)=>Buffer.concat([Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="data.txt"\r\nContent-Type: text/plain\r\n\r\n`),file,

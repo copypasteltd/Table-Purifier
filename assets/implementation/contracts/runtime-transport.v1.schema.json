@@ -1,0 +1,386 @@
+{
+  "protocol": "P07-IMPLEMENTATION-TRANSPORT-1",
+  "source": "src/shared/progress.ts + src/agent/observations.ts",
+  "scope": "JSON schema projects structural bounds; cross-field invariants remain enforced by the source Zod refinements.",
+  "routes": [
+    {
+      "method": "GET",
+      "path": "/transport/v1/agent-sessions/{session_id}/events",
+      "query": "ProgressQuery",
+      "response": "ProgressEnvelope",
+      "authorization": "CURRENT_OWNER_ACTIVE_ACCOUNT"
+    }
+  ],
+  "schemas": {
+    "ProgressQuery": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "after_turn_ordinal": {
+          "default": 0,
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "after_sequence": {
+          "default": -1,
+          "type": "integer",
+          "minimum": -1,
+          "maximum": 2047
+        },
+        "limit": {
+          "default": 40,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "additionalProperties": false
+    },
+    "ProgressEnvelope": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "data": {
+          "type": "object",
+          "properties": {
+            "protocol": {
+              "type": "string",
+              "const": "P07-SESSION-PROGRESS-1"
+            },
+            "session_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "status": {
+              "type": "string",
+              "enum": [
+                "INITIALIZING",
+                "READY_FOR_INPUT",
+                "INPUT_RECEIVED",
+                "ANALYZING",
+                "WAITING_CONFIRMATION",
+                "QUOTABLE",
+                "AWAITING_PAYMENT",
+                "BATCH_QUEUED",
+                "BATCH_RUNNING",
+                "PERSISTING_RESULTS",
+                "RELEASING_RUNTIME",
+                "CLOSED",
+                "INITIALIZATION_FAILED",
+                "FAILED",
+                "CANCELED"
+              ]
+            },
+            "items": {
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "turn_ordinal": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "sequence": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2047
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "TURN_STARTED",
+                      "READING",
+                      "PROCESSING",
+                      "TOOL_STARTED",
+                      "TOOL_SUCCEEDED",
+                      "TOOL_FAILED",
+                      "TURN_COMPLETED",
+                      "TURN_FAILED"
+                    ]
+                  },
+                  "public_summary_code": {
+                    "type": "string",
+                    "enum": [
+                      "TURN_STARTED",
+                      "READING",
+                      "PROCESSING",
+                      "TOOL_STARTED",
+                      "TOOL_SUCCEEDED",
+                      "TOOL_FAILED",
+                      "TURN_COMPLETED",
+                      "TURN_FAILED"
+                    ]
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                  }
+                },
+                "required": [
+                  "turn_ordinal",
+                  "sequence",
+                  "kind",
+                  "public_summary_code",
+                  "created_at"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "next": {
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "after_turn_ordinal": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "after_sequence": {
+                      "type": "integer",
+                      "minimum": -1,
+                      "maximum": 2047
+                    }
+                  },
+                  "required": [
+                    "after_turn_ordinal",
+                    "after_sequence"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "protocol",
+            "session_id",
+            "status",
+            "items",
+            "next"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "request_id",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "PublicErrorEnvelope": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "error": {
+          "type": "object",
+          "properties": {
+            "code": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "message": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4000
+            },
+            "retryable": {
+              "type": "boolean"
+            },
+            "operation_id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            },
+            "current_versions": {
+              "type": "object",
+              "properties": {
+                "version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "session_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "task_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "source_set_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "goal_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "proposal_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "plan_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "result_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "run_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                },
+                "template_version": {
+                  "type": "integer",
+                  "exclusiveMinimum": 0,
+                  "maximum": 9007199254740991
+                }
+              },
+              "additionalProperties": false
+            },
+            "details": {
+              "maxItems": 12,
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "code": {
+                    "type": "string",
+                    "const": "INVALID_VALUE"
+                  },
+                  "message": {
+                    "type": "string",
+                    "const": "该字段不符合当前请求合同。"
+                  }
+                },
+                "required": [
+                  "field",
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "code",
+            "message",
+            "retryable"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "request_id",
+        "error"
+      ],
+      "additionalProperties": false
+    },
+    "ToolObservation": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "P07-TOOL-OBSERVATION-1"
+        },
+        "call_key": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "tool_name": {
+          "type": "string",
+          "enum": [
+            "list_sources",
+            "read_source",
+            "ocr_source"
+          ]
+        },
+        "arguments_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "RUNNING",
+            "SUCCEEDED",
+            "FAILED"
+          ]
+        },
+        "result_sha256": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "argument_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16000
+        },
+        "result_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8000000
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 900000
+        }
+      },
+      "required": [
+        "protocol",
+        "call_key",
+        "tool_name",
+        "arguments_sha256",
+        "status",
+        "result_sha256",
+        "argument_bytes",
+        "result_bytes",
+        "elapsed_ms"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

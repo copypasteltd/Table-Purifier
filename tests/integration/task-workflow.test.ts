@@ -22,6 +22,8 @@ import ExcelJS from 'exceljs';
 import { ResultService } from '../../src/domain/result-service.js';
 import { PrivacyService } from '../../src/domain/privacy-service.js';
 import {executionFixture} from '../helpers/execution-fixture.js';
+import {observedTools} from '../../src/agent/observations.js';
+import {recordToolObservation} from '../../src/worker/observations.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>;let tasks:TaskService;let commerce:CommerceService;
 const contracts=new Contracts(),owner=newId(),root=join(PROJECT_ROOT,'runtime/tests','workflow-'+newId());
@@ -108,7 +110,11 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  // Explicit synthetic Agent output; this tests real validation, publication and whole-environment cleanup only.
  const evidenceId=newId(),recordId=newId();let stopped=0;
  const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',snapshot:async()=>execution,skill:{manifestHash:skillHash} as never,stop:async()=>{stopped++;},
-  run:async input=>{expect(input.executionSnapshot).toEqual(execution);expect(input.budgetMs).toBe(900000);return {threadId:newId(),units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
+  run:async input=>{expect(input.executionSnapshot).toEqual(execution);expect(input.budgetMs).toBe(900000);
+   await input.onProgress!('READING');
+   const recorder=observedTools({definitions:[],call:async()=>({units:[unit]})},input.onToolObservation!,'synthetic-turn-key');
+   await recorder.call('read_source',{source_id:unit.source_id});await recorder.settle();
+   return {threadId:newId(),units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
    usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},data:{
     protocol:'P07-CANDIDATE-1',schema_sha256:contentHash(schema),records:[{record_id:recordId,ordinal:0,disposition:'ACCEPTED',
      fields:[{field_id:'name',raw_text:'张三',typed_value:'张三',status:'EXTRACTED',evidence_ids:[evidenceId],unit:null,transform_chain:[]}],issue_ids:[],exclusion_reason:null}],
@@ -121,6 +127,16 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  const delivered=await tx(async t=>(await t.query('SELECT * FROM p07.result_versions WHERE run_id=$1',[run.run_id])).rows[0]);
  const jobState=(await db.admin.query('SELECT status,last_error_code FROM p07.jobs WHERE id=$1',[batch!.id])).rows[0];
  expect(jobState).toMatchObject({status:'DONE'});expect(delivered).toBeDefined();
+ const turn=(await db.admin.query('SELECT id FROM p07.agent_turns WHERE job_id=$1 ORDER BY ordinal DESC LIMIT 1',[batch!.id])).rows[0];
+ const progress=await tx(async t=>(await t.query('SELECT sequence,kind,private_event_ref FROM p07.agent_events WHERE turn_id=$1 ORDER BY sequence',[turn.id])).rows);
+ expect(progress.map(e=>e.sequence)).toEqual([0,1,2,3,4]);expect(progress.map(e=>e.kind)).toEqual(['TURN_STARTED','READING','TOOL_STARTED','TOOL_SUCCEEDED','TURN_COMPLETED']);
+ expect(progress.every(e=>e.private_event_ref===null)).toBe(true);
+ const invocation=await tx(async t=>(await t.query('SELECT status,arguments_sha256,result_sha256,usage,result_ref FROM p07.agent_tool_invocations WHERE turn_id=$1',[turn.id])).rows[0]);
+ expect(invocation.status).toBe('SUCCEEDED');expect(invocation.arguments_sha256).toMatch(/^[a-f0-9]{64}$/);expect(invocation.result_sha256).toMatch(/^[a-f0-9]{64}$/);expect(invocation.result_ref).toBeNull();
+ const audit=await tx(async t=>(await t.query('SELECT action,details FROM p07.audit_events WHERE resource_id=$1 ORDER BY created_at',[init.session_id])).rows);
+ expect(audit.map(e=>e.action)).toEqual(['AGENT_TURN_STARTED','AGENT_TURN_COMPLETED']);
+ expect(JSON.stringify({audit,invocation,progress})).not.toContain('张三');
+ await expect(db.worker.withOwner(owner,t=>recordToolObservation(t,owner,turn.id,{protocol:'P07-TOOL-OBSERVATION-1',call_key:newId(),tool_name:'read_source',arguments_sha256:'a'.repeat(64),status:'RUNNING',result_sha256:null,argument_bytes:2,result_bytes:0,elapsed_ms:0}))).rejects.toMatchObject({code:'AGENT_TURN_REVOKED'});
  const artifactSet=await tx(async t=>(await t.query('SELECT * FROM p07.artifact_sets WHERE result_id=$1',[delivered.id])).rows[0]);
  expect(artifactSet.status).toBe('READY');
  const files=await tx(async t=>(await t.query('SELECT * FROM p07.artifacts WHERE artifact_set_id=$1',[artifactSet.id])).rows);

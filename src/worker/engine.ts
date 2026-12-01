@@ -22,6 +22,7 @@ import { RuntimeCleaner } from './cleanup.js';
 import type { PaymentService } from '../platforms/payments.js';
 import { DeletionWorker } from './deletion.js';
 import {assertSameExecution,frozenComputeLimit,readExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
+import {appendProgress,recordToolObservation} from './observations.js';
 
 interface Context {session:SessionRow;task:TaskRow|null;sources:SourceRow[];set:SourceSetRow|null;run:RunRow|null;
  contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;control:Record<string,unknown>;computeMs?:number;
@@ -79,6 +80,14 @@ export class WorkerEngine {
         confirmed_plan:context.plan!.summary}:{}),};
       output=await this.runtime.run({sessionId,phase:job.kind as 'BOOTSTRAP'|'ANALYZE'|'ADJUST'|'BATCH',threadId:context.session.codex_thread_id,
        sources:context.sources,control,units:saved?.units??[],signal,budgetMs:context.computeMs,executionSnapshot:context.executionSnapshot,
+       onProgress:async code=>{await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
+        invariant(session.cleanup_status==='NOT_REQUESTED'&&!['CLOSED','CANCELED','FAILED','RELEASING_RUNTIME'].includes(session.status),'SESSION_REVOKED','会话授权已撤销。',409);
+        await appendProgress(tx,job.owner_id,context.turnId,code);
+       }));},
+       onToolObservation:async event=>{await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
+        invariant(session.cleanup_status==='NOT_REQUESTED'&&!['CLOSED','CANCELED','FAILED','RELEASING_RUNTIME'].includes(session.status),'SESSION_REVOKED','会话授权已撤销。',409);
+        await recordToolObservation(tx,job.owner_id,context.turnId,event);
+       }));},
        onThread:async threadId=>{await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
         invariant(!['CLOSED','CANCELED','RELEASING_RUNTIME'].includes(session.status),'SESSION_REVOKED','会话授权已撤销。',409);
         await tx.query('UPDATE p07.agent_sessions SET codex_thread_id=$2 WHERE id=$1',[sessionId,threadId]);}));}});
@@ -161,6 +170,7 @@ export class WorkerEngine {
     await insertRow(tx,'run_budget_events',{id:newId(),owner_id:job.owner_id,contract_id:budgetRoot,run_id:run.id,attempt_id:attemptId,
      event_key:'reserve:'+attemptId,kind:'RESERVE',compute_ms:session.status==='PERSISTING_RESULTS'?0:computeMs});
    }
+   await tx.query("UPDATE p07.agent_tool_invocations SET status='UNKNOWN' WHERE status='RUNNING' AND turn_id IN(SELECT id FROM p07.agent_turns WHERE session_id=$1 AND status IN('QUEUED','RUNNING'))",[session.id]);
    await tx.query("UPDATE p07.agent_turns SET status='INTERRUPTED',finished_at=now() WHERE session_id=$1 AND status IN('QUEUED','RUNNING')",[session.id]);
    const ordinal=(await one<{n:number}>(tx,'SELECT coalesce(max(ordinal),0)+1 n FROM p07.agent_turns WHERE session_id=$1',[session.id]))!.n;
    if(task)await this.commerce.tasks.processingConsent(tx);
@@ -180,6 +190,10 @@ export class WorkerEngine {
     revision_note:confirmedDecisions.length?'父结果是本次新提交资料；保留父记录的候选本地标识以匹配用户决定，Host 发布时重新编号。原件已清理，仅能分析本次实际输入。':null};
    await insertRow(tx,'agent_turns',{id:turnId,owner_id:job.owner_id,session_id:session.id,ordinal,job_id:job.id,attempt_id:attemptId,fence:job.fence,
     input_sha256:contentHash(control),status:'RUNNING',started_at:new Date()});
+   await appendProgress(tx,job.owner_id,turnId,'TURN_STARTED');
+   await insertRow(tx,'audit_events',{id:newId(),owner_id:job.owner_id,actor_kind:'WORKER',actor_ref:contentHash(job.lease_owner),
+    action:'AGENT_TURN_STARTED',resource_kind:'SESSION',resource_id:session.id,request_id:job.operation_id??job.id,
+    details:{turn_id:turnId,job_id:job.id,run_id:run?.id??null,phase:job.kind,fence:job.fence,runtime_sha256:contentHash(executionSnapshot)}});
    await tx.query('UPDATE p07.agent_sessions SET active_job_id=$2,last_turn_ordinal=$3 WHERE id=$1',[session.id,job.id,ordinal]);
    return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,control,computeMs,...(permit?{permit}:{})};
   }));
@@ -228,7 +242,14 @@ export class WorkerEngine {
  }
  private async finishTurn(job:Job,ctx:Context,elapsed:number,usage:unknown={},failed=false){await this.db.withOwner(job.owner_id,async tx=>{
   await assertFence(tx,job);
+  const turn=await one<{status:string}>(tx,'SELECT status FROM p07.agent_turns WHERE id=$1 FOR UPDATE',[ctx.turnId]);
+  if(turn?.status==='COMPLETED'||turn?.status==='FAILED')return;
+  await appendProgress(tx,job.owner_id,ctx.turnId,failed?'TURN_FAILED':'TURN_COMPLETED');
+  await tx.query("UPDATE p07.agent_tool_invocations SET status='UNKNOWN' WHERE turn_id=$1 AND status='RUNNING'",[ctx.turnId]);
   await tx.query('UPDATE p07.agent_turns SET status=$2,usage=$3,finished_at=now() WHERE id=$1',[ctx.turnId,failed?'FAILED':'COMPLETED',usage??{}]);
+  await insertRow(tx,'audit_events',{id:newId(),owner_id:job.owner_id,actor_kind:'WORKER',actor_ref:contentHash(job.lease_owner),
+   action:failed?'AGENT_TURN_FAILED':'AGENT_TURN_COMPLETED',resource_kind:'SESSION',resource_id:ctx.session.id,request_id:job.operation_id??job.id,
+   details:{turn_id:ctx.turnId,job_id:job.id,run_id:ctx.run?.id??null,phase:job.kind,fence:job.fence}});
   if(ctx.run){const budgetRoot=ctx.contract?.budget_contract_id??ctx.run.contract_id;
    const reserved=(await one<{compute_ms:number}>(tx,"SELECT compute_ms FROM p07.run_budget_events WHERE event_key=$1 AND contract_id=$2",['reserve:'+ctx.attemptId,budgetRoot]))!.compute_ms;
    await insertRow(tx,'run_budget_events',{id:newId(),owner_id:job.owner_id,contract_id:budgetRoot,run_id:ctx.run.id,attempt_id:ctx.attemptId,event_key:'release:'+ctx.attemptId,kind:'RELEASE',compute_ms:reserved});

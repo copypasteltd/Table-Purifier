@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R003",
+  "round": "R004",
   "full_goal_complete": false,
-  "code_baseline": "72bd12392a02dd31eb3d1b5eda81b3d82918840b",
+  "code_baseline": "4f048b0a51c0981a33e869a9ac49a44cac0d5c3e",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R003-verification.json",
+  "last_evidence": "R004-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -122,9 +122,11 @@
     {
       "id": "G14",
       "title": "脱敏工具事件、审计与进度投影不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "记录最小事件序号、版本、工具用量、访问主体与错误码，接进度/告警；正文留受控任务区并同步清理。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_BACKEND",
+      "evidence": [
+        "R004-verification.json"
+      ],
+      "remaining": "Tool metadata, bounded progress and minimal turn audits are implemented; full operator-access auditing, alerts, full model usage/failure evidence and UI/device integration remain open."
     },
     {
       "id": "G15",
@@ -185,9 +187,11 @@
     {
       "id": "G23",
       "title": "错误当前版本和恢复信息在传输层丢失",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "严格白名单返回current_versions/可展示details/操作引用，前端保留草稿并显式比较。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_BACKEND",
+      "evidence": [
+        "R004-verification.json"
+      ],
+      "remaining": "Backend safe partial-version/operation projection is implemented; frontend request journal, draft preservation and explicit conflict comparison remain G15/G16/G22."
     },
     {
       "id": "G24",

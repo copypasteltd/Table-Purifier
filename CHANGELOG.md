@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — R004脱敏元记录与安全错误投影 / Content-free execution observations
+
+- 受控工具先持久RUNNING再调用并记录终态，仅每turn私有HMAC摘要/大小/耗时；原job/fence与turn锁保护进度事件、最小开始/结束审计，元记录失败或调用/大小超限阻断最终交付。中断和清理保留UNKNOWN，不自动重放工具。
+  Persisted start/terminal tool metadata and bounded progress under original job/fence and turn locks. Per-turn keyed digests omit bodies and secrets. Persistence failure and budget violations prevent final delivery; interrupted tools remain UNKNOWN without automatic replay.
+- 新增同owner/活跃账号进度分页、固定代码白名单过滤；后端错误保留具体部分当前版本/UUID操作引用与固定字段提示，不透传正文/SQL/任意details。独立实现合同与生成器不修改冻结56接口。
+  Added owner-scoped progress pagination and fixed-code filtering; safe errors retain partial versions and UUID operation references without raw diagnostic/body leakage. Additive schemas do not rewrite the frozen 56-operation API.
+- 新增工具记录/错误合同专项及DB重放、终态、跨账号、事件上限反例；两次新增夹具错误（字段名及必填job/attempt/fence）修正并留档，不放宽业务断言/数据库约束。
+  Added tool/error cases and native-DB replay, terminal, owner-isolation and event-budget regressions. Two new-fixture errors were corrected and retained, without weakening assertions or database constraints.
+- 当前G14/G23仅后端子集，前端持久原意图、显式比较、完整客服访问审计/告警与真实模型/资金/设备验收仍OPEN；整体目标不标完成，不部署或启售。
+  G14/G23 cover backend subsets only. Persistent frontend intent recovery, explicit comparison, full operator audits/alerts and live model/payment/device acceptance remain open; the overall goal stays active without deployment or sales.
+
 ### 2026-12-01 — R003原运行版本与预算快照 / Original execution and budget snapshots
 
 - 前向0013增加不可变运行快照：会话初始化、确认合同、报价/新收银/生产与Worker分别核对SDK/CLI/隔离/Host/Skill、模型ID/网关及阶段上限；历史旧单不猜填版本，旧001—012不改字节。

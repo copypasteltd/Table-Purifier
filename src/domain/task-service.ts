@@ -41,7 +41,7 @@ export class TaskService {
   async closeSession(tx:Transaction,actor:Actor,id:string,body:Body<'56'>){
     const snapshot=await get<SessionRow>(tx,'agent_sessions',id);
     if(snapshot.task_id)await get<TaskRow>(tx,'tasks',snapshot.task_id,true);
-    const session=await get<SessionRow>(tx,'agent_sessions',id,true);assertVersion(session.version,body.expected_version);
+    const session=await get<SessionRow>(tx,'agent_sessions',id,true);assertVersion(session.version,body.expected_version,'session_version');
     if(session.status==='CLOSED'){const completed=await one<{operation_id:string}>(tx,'SELECT operation_id FROM p07.runtime_cleanup_jobs WHERE session_id=$1',[session.id]);return {operation_id:completed?.operation_id??session.operation_id,cleanup_status:session.cleanup_status,result_files_preserved:true as const};}
     if(session.status!=='RELEASING_RUNTIME'&&!['FAILED','INITIALIZATION_FAILED','CANCELED'].includes(session.status))
       await tx.query("UPDATE p07.agent_sessions SET status='CANCELED' WHERE id=$1",[id]);
@@ -83,7 +83,7 @@ export class TaskService {
     // Keep one lock order across input/confirm/run/close and worker mutations: task, then session.
     const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);
     assertReadyInput(session.status,session.preload_receipt,session.skill_manifest_sha256);
-    if(expected!==undefined)assertVersion(task.version,expected);
+    if(expected!==undefined)assertVersion(task.version,expected,'task_version');
     return {task,session};
   }
   async sources(tx:Transaction,taskId:string):Promise<SourceRow[]>{return (await tx.query<SourceRow>(`SELECT s.* FROM p07.task_source_links l
@@ -159,7 +159,7 @@ export class TaskService {
     await this.processingConsent(tx);
     invariant(['INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','当前不能重新分析资料。');
     const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);
-    assertVersion(set.version,body.source_set_version);assertVersion(task.goal_version,body.goal_version);
+    assertVersion(set.version,body.source_set_version,'source_set_version');assertVersion(task.goal_version,body.goal_version,'goal_version');
     const sources=await this.sources(tx,id);invariant(sources.some(s=>s.role==='SOURCE'),'SOURCE_REQUIRED','请先提交需要整理的资料。',400);
     invariant(task.mode!=='PROVIDED'||task.standard_definition||task.standard_reference,'STANDARD_REQUIRED','请提供规范表或改用推荐规范模式。',400);
     invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
@@ -180,7 +180,7 @@ export class TaskService {
     await this.processingConsent(tx);
     invariant(['WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','请先等待资料分析完成。');
     const current=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 ORDER BY version DESC LIMIT 1',[id]);
-    if(!current)notFound();assertVersion(current.version,body.expected_proposal_version);
+    if(!current)notFound();assertVersion(current.version,body.expected_proposal_version,'proposal_version');
     invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
     const op=await operation(tx,actor.owner,'ADJUST',id);
     const requested=body.patch?applySchemaPatch(current.content.schema,body.patch):null;
@@ -193,10 +193,10 @@ export class TaskService {
   }
   async adopt(tx:Transaction,actor:Actor,id:string,body:Body<'20'>){
     const {task,session}=await this.editable(tx,id);invariant(session.id===body.session_id&&session.status==='WAITING_CONFIRMATION','INVALID_SESSION_PHASE','请先完成本次资料分析。');
-    const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);assertVersion(set.version,body.expected_source_set_version);
-    assertVersion(task.goal_version,body.expected_goal_version);
+    const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);assertVersion(set.version,body.expected_source_set_version,'source_set_version');
+    assertVersion(task.goal_version,body.expected_goal_version,'goal_version');
     const proposal=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND plan_id=$2 ORDER BY version DESC LIMIT 1',[id,task.current_plan_id]);
-    if(!proposal)notFound();assertVersion(proposal.version,body.expected_proposal_version);
+    if(!proposal)notFound();assertVersion(proposal.version,body.expected_proposal_version,'proposal_version');
     const schema=proposal.content.schema,binding=newId(),hash=contentHash(schema);
     await insertRow(tx,'schema_bindings',{id:binding,owner_id:actor.owner,task_id:id,source_set_id:set.id,proposal_id:proposal.id,
       proposal_version:proposal.version,goal_version:task.goal_version,content:schema,content_sha256:hash,adopted_at:new Date()});
@@ -205,12 +205,12 @@ export class TaskService {
   }
   async confirm(tx:Transaction,actor:Actor,id:string,body:Body<'10'>){
     const {task,session}=await this.editable(tx,id);invariant(session.id===body.session_id&&session.status==='WAITING_CONFIRMATION','INVALID_SESSION_PHASE','请确认当前分析方案。');
-    assertVersion(task.version,body.expected_versions.task_version);assertVersion(task.goal_version,body.expected_versions.goal_version);
-    const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);assertVersion(set.version,body.expected_versions.source_set_version);
+    assertVersion(task.version,body.expected_versions.task_version,'task_version');assertVersion(task.goal_version,body.expected_versions.goal_version,'goal_version');
+    const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);assertVersion(set.version,body.expected_versions.source_set_version,'source_set_version');
     const plan=await get<PlanRow>(tx,'execution_plans',body.plan_id,true),binding=await get<BindingRow>(tx,'schema_bindings',body.binding_id);
     invariant(plan.id===task.current_plan_id&&plan.task_id===id&&plan.status==='DRAFT'&&plan.plan_sha256===body.plan_hash
       &&plan.source_set_id===set.id&&plan.binding_id===binding.id&&binding.source_set_id===set.id&&binding.goal_version===task.goal_version,
-    'PLAN_STALE','资料、规范或方案已经变化，请重新确认。');assertVersion(plan.version,body.plan_version);
+    'PLAN_STALE','资料、规范或方案已经变化，请重新确认。');assertVersion(plan.version,body.plan_version,'plan_version');
     const consent=await one(tx,`SELECT c.id FROM p07.consents c JOIN p07.privacy_policies p ON p.id=c.policy_id
       WHERE c.id=$1 AND c.action='GRANT' AND c.scope='PROCESS_DATA' AND p.policy_version=$2
       AND NOT EXISTS(SELECT 1 FROM p07.consents newer WHERE newer.owner_id=c.owner_id AND newer.scope=c.scope AND newer.effective_at>c.effective_at AND newer.action='WITHDRAW')`,

@@ -5,6 +5,8 @@ import { insertRow } from '../../src/db/database.js';
 import { migrate } from '../../src/db/migrate.js';
 import { join } from 'node:path';
 import { PROJECT_ROOT } from '../../src/shared/config.js';
+import {appendProgress,recordToolObservation} from '../../src/worker/observations.js';
+import type {ToolObservation} from '../../src/agent/observations.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>;
 const ownerA=newId();const ownerB=newId();
@@ -54,6 +56,28 @@ describe('real PostgreSQL schema and isolation',()=>{
     await db.app.withOwner(ownerA,tx=>insertRow(tx,'tasks',{id:newId(),owner_id:ownerA,mode:'DISCOVER',agent_session_id:session}));
     await expect(db.app.withOwner(ownerB,tx=>insertRow(tx,'tasks',{id:newId(),owner_id:ownerB,mode:'DISCOVER',agent_session_id:session})))
       .rejects.toMatchObject({message:'SESSION_NOT_READY'});
+  });
+  it('serializes progress, replays tool records once, rejects foreign owners and terminal rewrites',async()=>{
+    const session=(await db.admin.query('SELECT id FROM p07.agent_sessions WHERE owner_id=$1 LIMIT 1',[ownerA])).rows[0].id;
+    const job=newId(),turn=newId(),call=newId();
+    await db.admin.query("INSERT INTO p07.jobs(id,owner_id,kind,status,dedupe_key) VALUES($1,$2,'ANALYZE','DONE',$3)",[job,ownerA,job]);
+    await db.admin.query("INSERT INTO p07.agent_turns(id,owner_id,session_id,ordinal,job_id,attempt_id,fence,input_sha256,status) VALUES($1,$2,$3,1,$4,$5,1,$6,'RUNNING')",[turn,ownerA,session,job,newId(),'a'.repeat(64)]);
+    const start:ToolObservation={protocol:'P07-TOOL-OBSERVATION-1',call_key:call,tool_name:'read_source',arguments_sha256:'b'.repeat(64),status:'RUNNING',result_sha256:null,argument_bytes:2,result_bytes:0,elapsed_ms:0};
+    const record=(event:ToolObservation)=>db.worker.withOwner(ownerA,t=>recordToolObservation(t,ownerA,turn,event));
+    await record(start);await record(start);
+    const terminal:ToolObservation={...start,status:'SUCCEEDED',result_sha256:'c'.repeat(64),result_bytes:10,elapsed_ms:20};
+    await record(terminal);await record(terminal);
+    expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_tool_invocations WHERE turn_id=$1',[turn])).rows[0].n).toBe(1);
+    expect((await db.admin.query('SELECT sequence,kind FROM p07.agent_events WHERE turn_id=$1 ORDER BY sequence',[turn])).rows).toEqual([{sequence:0,kind:'TOOL_STARTED'},{sequence:1,kind:'TOOL_SUCCEEDED'}]);
+    await expect(record({...terminal,status:'FAILED',result_sha256:null,result_bytes:0})).rejects.toMatchObject({code:'TOOL_OBSERVATION_MISMATCH'});
+    await expect(record({...start,arguments_sha256:'d'.repeat(64)})).rejects.toMatchObject({code:'TOOL_OBSERVATION_MISMATCH'});
+    await expect(db.worker.withOwner(ownerB,t=>recordToolObservation(t,ownerB,turn,start))).rejects.toMatchObject({code:'AGENT_TURN_REVOKED'});
+    await Promise.all([db.worker.withOwner(ownerA,t=>appendProgress(t,ownerA,turn,'READING')),db.worker.withOwner(ownerA,t=>appendProgress(t,ownerA,turn,'PROCESSING'))]);
+    expect((await db.admin.query('SELECT sequence FROM p07.agent_events WHERE turn_id=$1 ORDER BY sequence',[turn])).rows.map(x=>x.sequence)).toEqual([0,1,2,3]);
+    await db.admin.query("INSERT INTO p07.agent_events(id,owner_id,turn_id,sequence,kind,public_summary_code) VALUES($1,$2,$3,2047,'READING','READING')",[newId(),ownerA,turn]);
+    await expect(db.worker.withOwner(ownerA,t=>appendProgress(t,ownerA,turn,'READING'))).rejects.toMatchObject({code:'AGENT_EVENT_BUDGET'});
+    await db.admin.query("UPDATE p07.agent_turns SET status='COMPLETED' WHERE id=$1",[turn]);
+    await expect(record(start)).rejects.toMatchObject({code:'AGENT_TURN_REVOKED'});
   });
   it('denies a consumer FREE grant even if a future service mistakenly tries to insert one',async()=>{
     await expect(db.app.withOwner(ownerA,tx=>insertRow(tx,'entitlement_grants',{id:newId(),owner_id:ownerA,

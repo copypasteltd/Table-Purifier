@@ -54,13 +54,13 @@ export class LibraryService {
   return {template_id:id,version:template.version,name:template.name,schema:v.content,sanitizer_version:v.sanitizer_version,updated_at:template.updated_at.toISOString()};
  }
  async update(tx:Transaction,actor:Actor,id:string,body:Body<'48'>):Promise<Schema['PrivateTemplate']>{
-  const t=await get<Template>(tx,'private_templates',id,true);if(t.deleted_at)notFound();assertVersion(t.version,body.expected_template_version);
+  const t=await get<Template>(tx,'private_templates',id,true);if(t.deleted_at)notFound();assertVersion(t.version,body.expected_template_version,'template_version');
   await this.consent(tx,body.policy_consent_id,'SAVE_PRIVATE_TEMPLATE');const schema=await this.pureSchema(tx,body.schema,body.name);
   const versionId=newId();await this.version(tx,actor,id,versionId,t.version+1,schema,body.policy_consent_id);
   await tx.query('UPDATE p07.private_templates SET name=$2,version=version+1,current_template_version_id=$3,updated_at=now() WHERE id=$1',[id,body.name,versionId]);return this.read(tx,id);
  }
  async remove(tx:Transaction,id:string,expected:number):Promise<Schema['Data49']>{
-  const t=await get<Template>(tx,'private_templates',id,true);assertVersion(t.version,expected);
+  const t=await get<Template>(tx,'private_templates',id,true);assertVersion(t.version,expected,'template_version');
   await tx.query('UPDATE p07.private_templates SET deleted_at=coalesce(deleted_at,now()),updated_at=now() WHERE id=$1',[id]);
   return {template_id:id,future_reuse_revoked:true,historical_bindings_retained:true};
  }
@@ -86,7 +86,7 @@ export class LibraryService {
  }
  async ticket(tx:Transaction,actor:Actor,body:Body<'52'>|Body<'31'>,orderId?:string):Promise<Schema['Ticket']>{
   if(orderId)await get(tx,'orders',orderId);
-  if(body.task_id){const task=await get<TaskRow>(tx,'tasks',body.task_id);if(task.deleted_at)notFound();if('expected_task_version' in body)assertVersion(task.version,body.expected_task_version!);
+  if(body.task_id){const task=await get<TaskRow>(tx,'tasks',body.task_id);if(task.deleted_at)notFound();if('expected_task_version' in body)assertVersion(task.version,body.expected_task_version!,'task_version');
    if(orderId)invariant(await one(tx,'SELECT o.id FROM p07.orders o JOIN p07.processing_contracts c ON c.id=o.contract_id WHERE o.id=$1 AND c.task_id=$2',[orderId,task.id]),'TICKET_SCOPE_MISMATCH','订单与任务不匹配。',403);}
   invariant(!body.content_access_opt_in||body.task_id,'TASK_REQUIRED','资料访问授权需要明确指定任务。',400);
   const id=newId(),key=`support/${actor.owner}/${id}.txt`;await this.store.write(key,Buffer.from(body.note));

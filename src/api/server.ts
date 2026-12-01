@@ -6,9 +6,10 @@ import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import { join } from 'node:path';
 import { migrationReadiness } from '../db/readiness.js';
+import {PROGRESS_CODES,progressDataSchema,progressQuerySchema} from '../shared/progress.js';
 import type { EvidenceRelease } from '../domain/release-evidence.js';
 import type { Body,Schema } from '../shared/contracts.js';
-import { AppError,invariant,safeErrorCode } from '../shared/errors.js';
+import { AppError,invariant,publicError,safeErrorCode } from '../shared/errors.js';
 import { constantTimeEqual,newId,sha256 } from '../shared/crypto.js';
 import { idempotent } from '../db/idempotency.js';
 import { one,type Transaction } from '../db/database.js';
@@ -34,8 +35,7 @@ export async function buildServer(a:Application){
   const bad=error instanceof z.ZodError||['FST_ERR_CTP_INVALID_JSON_BODY','FST_ERR_VALIDATION'].includes((error as {code?:string}).code??'');
   const e=error instanceof AppError?error:new AppError(bad?'INVALID_REQUEST':(error as {statusCode?:number}).statusCode===413?'LIMIT_EXCEEDED':'INTERNAL_ERROR',bad?400:(error as {statusCode?:number}).statusCode===413?413:500,bad?'提交内容无效。':'本次请求暂未完成，请稍后查询状态。',{},!bad);
   // Never serialize raw exceptions, SQL, request bodies, signed URLs or platform credentials.
-  reply.code(e.statusCode).send({request_id:req.id,error:{code:e.code,message:e.message,retryable:e.retryable,
-   ...(typeof e.details.operation_id==='string'?{operation_id:e.details.operation_id}:{})}});
+  reply.code(e.statusCode).send({request_id:req.id,error:publicError(e)});
  });
  app.setNotFoundHandler((req,reply)=>reply.code(404).send({request_id:req.id,error:{code:'RESOURCE_NOT_FOUND',message:'接口不存在。',retryable:false}}));
  app.get('/health/live',async()=>({status:'alive'}));
@@ -133,6 +133,23 @@ export async function buildServer(a:Application){
   const query=z.object({result_version:z.coerce.number().int().positive().max(Number.MAX_SAFE_INTEGER)}).strict().parse(req.query);
   return a.db.withOwner(actor.owner,async tx=>{const result=await a.results.result(tx,id,query.result_version),binding=await get<BindingRow>(tx,'schema_bindings',result.binding_id);
    return {request_id:req.id,data:{result_version:result.version,schema:a.contracts.validate('SchemaDefinition',binding.content,true)}};
+  });
+ });
+ // Additive read-only progress transport. Codes and timestamps only, never tool bodies.
+ app.get('/transport/v1/agent-sessions/:session_id/events',async req=>{
+  const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {session_id:string}).session_id);
+  const cursor=progressQuerySchema.parse(req.query);
+  return a.db.withOwner(actor.owner,async tx=>{
+   const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','账号当前不能访问处理记录。',403);
+   const session=await get<import('../domain/models.js').SessionRow>(tx,'agent_sessions',id);
+   if(session.task_id){const task=await get<TaskRow>(tx,'tasks',session.task_id);invariant(!task.deleted_at,'RESOURCE_NOT_FOUND','任务资料已删除。',404);}
+   const rows=(await tx.query<{turn_ordinal:number;sequence:number;kind:string;public_summary_code:string;created_at:Date}>(
+    'SELECT t.ordinal turn_ordinal,e.sequence,e.kind,e.public_summary_code,e.created_at FROM p07.agent_events e JOIN p07.agent_turns t ON t.id=e.turn_id AND t.owner_id=e.owner_id WHERE t.session_id=$1 AND (t.ordinal>$2 OR (t.ordinal=$2 AND e.sequence>$3)) AND e.kind=ANY($5::text[]) AND e.public_summary_code=e.kind ORDER BY t.ordinal,e.sequence LIMIT $4',
+    [id,cursor.after_turn_ordinal,cursor.after_sequence,cursor.limit+1,[...PROGRESS_CODES]])).rows;
+   const page=rows.slice(0,cursor.limit),last=page.at(-1);
+   return {request_id:req.id,data:progressDataSchema.parse({protocol:'P07-SESSION-PROGRESS-1',session_id:id,status:session.status,
+    items:page.map(e=>({...e,created_at:e.created_at.toISOString()})),
+    next:rows.length>cursor.limit&&last?{after_turn_ordinal:last.turn_ordinal,after_sequence:last.sequence}:null})};
   });
  });
  registerCorrectionRoutes(app,a,bearer);

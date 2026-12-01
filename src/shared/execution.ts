@@ -36,10 +36,10 @@ export function assertSameExecution(expected:unknown,actual:unknown):ExecutionSn
 // an incomplete built tree never silently reads a different source revision.
 export async function hostExecutionHash(root:string):Promise<string>{
  const extension=import.meta.url.endsWith('.ts')?'ts':'js',base=extension==='ts'?'src':'dist';
- const modules=['agent/runner','agent/broker','agent/isolation','agent/tools','agent/protocol','agent/skill',
+ const modules=['agent/runner','agent/broker','agent/isolation','agent/tools','agent/protocol','agent/skill','agent/observations','worker/observations',
   'worker/engine','worker/publication','worker/cleanup','domain/task-service','domain/commerce-service','domain/correction-service',
   'validation/result','validation/schema','validation/provenance','validation/normalization','validation/lineage','validation/package',
-  'validation/identities','validation/decisions','storage/artifacts','storage/local-store','shared/execution','shared/crypto'];
+  'validation/identities','validation/decisions','storage/artifacts','storage/local-store','shared/execution','shared/crypto','shared/progress','shared/errors'];
  const files=[...modules.map(m=>base+'/'+m+'.'+extension),'package-lock.json',
   'node_modules/@openai/codex-sdk/dist/index.js','node_modules/@openai/codex-sdk/package.json',
   'assets/development/v3.0.0/openapi.json','assets/implementation/contracts/artifact-manifest.v2.schema.json'];
