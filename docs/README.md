@@ -11,6 +11,7 @@
 | 需求和生命周期 / Requirements, lifecycle | [需求深化](需求深化/README.md)、[七步流程](需求深化/07-统一七步流程与Session生命周期.md) | v3.2 冻结 / Frozen |
 | 开发合同 / Development contracts | [开发入口](开发/README.md)、[合同资源](../assets/development/v3.0.0) | DEV3 冻结 / Frozen |
 | 实际实现 / Implementation | [技术说明](实施/源码技术说明.md)、[补充接口](实施/补充运输接口.md) | 当前源码 / Current source |
+| 未完成与代码缺口 / Open work and source gaps | [2026-12-01编号盘点](<实施/2026-12-01-缺口盘点/README.md>)、[42/66进度映射](<实施/2026-12-01-缺口盘点/progress.json>) | 静态核对＋5合成观察；未修复 / Static review + five synthetic observations; not fixed |
 | 原开发证据 / Source evidence | [验证交付](实施/验证与交付记录.md)、[进度证据](实施/源码开发进度与证据.md) | 有限范围 / Scoped checks |
 | 本轮仓库证据 / Handoff evidence | [仓库验证](repository-verification.md) | 源码、媒体、文档 / Source, media, docs |
 | 内网原生部署 / LAN deployment | [中文部署说明](deployment/README.md)、[English](deployment/README.en.md)、[核验](deployment/verification-2026-10-31.json) | 2026-10-31 授权 HTTP；真实模型与平台凭据待配 / Authorized HTTP; live credentials pending |

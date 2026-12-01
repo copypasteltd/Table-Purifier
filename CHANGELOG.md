@@ -46,6 +46,15 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — 未完成内容与代码缺口盘点 / Open-work inventory
+
+- 新增42项功能及66项原开发任务的独立现状映射，整理37项源码/合同缺口、15项真实接入/验收待办、责任岗位、完成条件和依赖顺序；保留冻结历史清单。
+  Added a dated mapping of all 42 functional requirements and 66 original tasks, with 37 source/contract gaps, 15 external/acceptance items, role owners, exit criteria and dependencies; frozen history is unchanged.
+- 以五个合成纯函数样例留存验证器边界观察，并提供只读重放脚本；没有业务修复、真实模型/支付、数据库/浏览器测试、部署或收费开关变更。
+  Retained five synthetic pure-function observations and a read-only replay script. No business fixes, live model/payment, database/browser test, deployment or charging-gate change is included.
+- 同步双语README与文档导航；报告明确历史89测试与240计划不能直接等价，不声称穷尽所有潜在缺陷或完成独立安全审查。
+  Updated bilingual READMEs and navigation, distinguishing 89 historical scoped tests from 240 planned cases without claiming exhaustive defect discovery or an independent security audit.
+
 - 按 B1.0.0 原稿修复共享前端：资料夹正文标题、独立文件/字段卡、真实表头、统一 19 图标、固定操作和图标导航；保留两端 18 页 / 32 组件。
   Aligned the shared frontend with B1.0.0: folder body titles, file/field cards, real table headers, 19 consistent icons, fixed actions and icon navigation; retained 18 pages / 32 components per provider.
 - 首页用途和模式跨页保留；同一问题刷新或查看来源返回后保留明确选择；字段表单按需展开保留草稿；结果和领取支持展开全部字段与九文件。

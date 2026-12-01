@@ -1,0 +1,53 @@
+{
+  "protocol": "P07-GAP-INVENTORY-VERIFICATION-1",
+  "date": "2026-12-01",
+  "business_source_baseline": "fa9940e294b947b2e1d6c092de7dc6e17c47e5d8",
+  "scope": "REPORT_STRUCTURE_DOCS_INTEGRITY_AND_SYNTHETIC_PURE_FUNCTIONS_ONLY",
+  "checks": [
+    {
+      "name": "report structure and local references",
+      "status": "PASS",
+      "requirements": 42,
+      "backlog_tasks": 66,
+      "code_gaps": 37,
+      "external_items": 15,
+      "links_checked": 94
+    },
+    {
+      "name": "five synthetic pure-function observations",
+      "status": "REPRODUCED_NOT_FIXED",
+      "count": 5,
+      "receipt": "probe-results.json"
+    },
+    {
+      "name": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1967,
+      "checks_failed": 0,
+      "links_checked": 311
+    },
+    {
+      "name": "python -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "checks_passed": 2381,
+      "checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "name": "git diff --check",
+      "status": "PASS"
+    }
+  ],
+  "not_executed": [
+    "full product tests",
+    "full current unit/database integration suite",
+    "live Codex/model calls",
+    "platform login/payment/refund",
+    "native-device acceptance",
+    "server connectivity/deployment",
+    "independent refutation/security audit"
+  ],
+  "business_source_changed": false,
+  "production_enabled": false,
+  "frozen_baselines_changed": false
+}

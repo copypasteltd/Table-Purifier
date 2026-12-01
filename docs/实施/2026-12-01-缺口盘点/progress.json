@@ -1,0 +1,1939 @@
+{
+  "protocol": "P07-PROGRESS-AUDIT-1",
+  "date": "2026-12-01",
+  "code_baseline": "fa9940e294b947b2e1d6c092de7dc6e17c47e5d8",
+  "requirements": [
+    {
+      "id": "P07-F01",
+      "title": "身份、先建会话与完整技能加载",
+      "priority": "P0",
+      "code_status": "有源码，真实接入待验",
+      "existing_scope": "会话/身份/完整技能装配与READY门禁",
+      "gap_ids": [
+        "G12",
+        "G14",
+        "G15",
+        "G16"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06",
+        "V07"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L8",
+      "acceptance_ids": [
+        "P07-AC01-01",
+        "P07-AC01-02",
+        "P07-AC01-03"
+      ]
+    },
+    {
+      "id": "P07-F02",
+      "title": "多种文本与文件输入",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "上传、完整读取、字节与格式限制",
+      "gap_ids": [
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L64",
+      "acceptance_ids": [
+        "P07-AC02-01",
+        "P07-AC02-02",
+        "P07-AC02-03"
+      ]
+    },
+    {
+      "id": "P07-F03",
+      "title": "规范表导入与角色区分",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "SOURCE/TEMPLATE区分、规范导入与私有规范",
+      "gap_ids": [
+        "G10",
+        "G19"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L121",
+      "acceptance_ids": [
+        "P07-AC03-01",
+        "P07-AC03-02",
+        "P07-AC03-03"
+      ]
+    },
+    {
+      "id": "P07-F04",
+      "title": "付费前Agent分析与方案预览",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "完整范围分析与最多5条小样门禁",
+      "gap_ids": [
+        "G09",
+        "G11"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L178",
+      "acceptance_ids": [
+        "P07-AC04-01",
+        "P07-AC04-02",
+        "P07-AC04-03"
+      ]
+    },
+    {
+      "id": "P07-F05",
+      "title": "按规范提取与来源证据",
+      "priority": "P0",
+      "code_status": "存在验收缺口",
+      "existing_scope": "来源摘录/字段关联及定位基本检查",
+      "gap_ids": [
+        "G01",
+        "G02",
+        "G08"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L230",
+      "acceptance_ids": [
+        "P07-AC05-01",
+        "P07-AC05-02",
+        "P07-AC05-03"
+      ]
+    },
+    {
+      "id": "P07-F06",
+      "title": "用户确认调整与执行方案冻结",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "采用/确认、hash与版本冻结",
+      "gap_ids": [
+        "G22",
+        "G37"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L279",
+      "acceptance_ids": [
+        "P07-AC06-01",
+        "P07-AC06-02",
+        "P07-AC06-03"
+      ]
+    },
+    {
+      "id": "P07-F07",
+      "title": "自动清理、分类与字段填充",
+      "priority": "P0",
+      "code_status": "存在验收缺口",
+      "existing_scope": "字段清理规范化、缺失状态",
+      "gap_ids": [
+        "G02",
+        "G04",
+        "G06"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L335",
+      "acceptance_ids": [
+        "P07-AC07-01",
+        "P07-AC07-02",
+        "P07-AC07-03"
+      ]
+    },
+    {
+      "id": "P07-F08",
+      "title": "标识与文本精度保护",
+      "priority": "P0",
+      "code_status": "有精度保护，语义待补",
+      "existing_scope": "TEXT标识、精确数值字符串与回读",
+      "gap_ids": [
+        "G02"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L389",
+      "acceptance_ids": [
+        "P07-AC08-01",
+        "P07-AC08-02",
+        "P07-AC08-03"
+      ]
+    },
+    {
+      "id": "P07-F09",
+      "title": "日期、相对时间与时区",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "DATE/DATETIME格式与明确时区校验",
+      "gap_ids": [
+        "G02",
+        "G06"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L443",
+      "acceptance_ids": [
+        "P07-AC09-01",
+        "P07-AC09-02",
+        "P07-AC09-03"
+      ]
+    },
+    {
+      "id": "P07-F10",
+      "title": "数值、币种、单位与粒度",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "Decimal/单位与比较规则",
+      "gap_ids": [
+        "G02",
+        "G06"
+      ],
+      "verification_ids": [
+        "V02",
+        "V15"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L497",
+      "acceptance_ids": [
+        "P07-AC10-01",
+        "P07-AC10-02",
+        "P07-AC10-03"
+      ]
+    },
+    {
+      "id": "P07-F11",
+      "title": "跨资料归并与拆分",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "Agent拆合方向、对象键重复检查",
+      "gap_ids": [
+        "G03",
+        "G08",
+        "G18"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L551",
+      "acceptance_ids": [
+        "P07-AC11-01",
+        "P07-AC11-02",
+        "P07-AC11-03"
+      ]
+    },
+    {
+      "id": "P07-F12",
+      "title": "来源覆盖与候选去向",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "READ/UNREADABLE范围与三去向计数",
+      "gap_ids": [
+        "G03",
+        "G08",
+        "G09"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L605",
+      "acceptance_ids": [
+        "P07-AC12-01",
+        "P07-AC12-02",
+        "P07-AC12-03"
+      ]
+    },
+    {
+      "id": "P07-F13",
+      "title": "字段来源、转换与决策审计",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "原值/规范值/字段证据与结果版本",
+      "gap_ids": [
+        "G01",
+        "G06",
+        "G08",
+        "G10",
+        "G13",
+        "G14"
+      ],
+      "verification_ids": [
+        "V02",
+        "V12"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L661",
+      "acceptance_ids": [
+        "P07-AC13-01",
+        "P07-AC13-02",
+        "P07-AC13-03"
+      ]
+    },
+    {
+      "id": "P07-F14",
+      "title": "固定结果包与安全导出",
+      "priority": "P0",
+      "code_status": "九文件已有，内容合同有分歧",
+      "existing_scope": "实际XLSX/CSV/JSON与hash回读",
+      "gap_ids": [
+        "G10"
+      ],
+      "verification_ids": [
+        "V02",
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L718",
+      "acceptance_ids": [
+        "P07-AC14-01",
+        "P07-AC14-02",
+        "P07-AC14-03"
+      ]
+    },
+    {
+      "id": "P07-F15",
+      "title": "确认方案后的预估计费与封顶",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "可信计量、原单位报价和金额封顶",
+      "gap_ids": [
+        "G13",
+        "G24",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V15"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L769",
+      "acceptance_ids": [
+        "P07-AC15-01",
+        "P07-AC15-02",
+        "P07-AC15-03"
+      ]
+    },
+    {
+      "id": "P07-F16",
+      "title": "实付确认后批量执行",
+      "priority": "P0",
+      "code_status": "门禁已有，真实资金未验",
+      "existing_scope": "原单实付、唯一Run与原路退款适配",
+      "gap_ids": [
+        "G24",
+        "G25",
+        "G26",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L824",
+      "acceptance_ids": [
+        "P07-AC16-01",
+        "P07-AC16-02",
+        "P07-AC16-03"
+      ]
+    },
+    {
+      "id": "P07-F17",
+      "title": "进行中会话恢复与终态隔离",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "thread/原任务恢复、fence和终态关闭",
+      "gap_ids": [
+        "G12",
+        "G13",
+        "G15",
+        "G16"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L882",
+      "acceptance_ids": [
+        "P07-AC17-01",
+        "P07-AC17-02",
+        "P07-AC17-03"
+      ]
+    },
+    {
+      "id": "P07-F18",
+      "title": "持久结果审阅与来源说明",
+      "priority": "P0",
+      "code_status": "有源码，端侧待验",
+      "existing_scope": "独立结果记录/问题/必要摘录读取",
+      "gap_ids": [
+        "G15",
+        "G16",
+        "G20"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L939",
+      "acceptance_ids": [
+        "P07-AC18-01",
+        "P07-AC18-02",
+        "P07-AC18-03"
+      ]
+    },
+    {
+      "id": "P07-F19",
+      "title": "取消、失败、来源不足与退款",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "取消、失败清理与退款预算",
+      "gap_ids": [
+        "G03",
+        "G11",
+        "G25",
+        "G27"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1000",
+      "acceptance_ids": [
+        "P07-AC19-01",
+        "P07-AC19-02",
+        "P07-AC19-03"
+      ]
+    },
+    {
+      "id": "P07-F20",
+      "title": "运行环境销毁与结果独立保留",
+      "priority": "P0",
+      "code_status": "基本链路已有，恢复/审计待补",
+      "existing_scope": "可靠发布后清理原件/正文，保留结果",
+      "gap_ids": [
+        "G14",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V03",
+        "V07",
+        "V10"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1061",
+      "acceptance_ids": [
+        "P07-AC20-01",
+        "P07-AC20-02",
+        "P07-AC20-03"
+      ]
+    },
+    {
+      "id": "P07-F21",
+      "title": "持续追加与多人协作",
+      "priority": "P1",
+      "code_status": "P1未实现",
+      "existing_scope": "关闭的进阶接缝",
+      "gap_ids": [
+        "G32"
+      ],
+      "verification_ids": [],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1126",
+      "acceptance_ids": [
+        "P07-AC21-01",
+        "P07-AC21-02",
+        "P07-AC21-03"
+      ]
+    },
+    {
+      "id": "P07-F22",
+      "title": "更多格式与复杂规范",
+      "priority": "P1",
+      "code_status": "P1未实现",
+      "existing_scope": "当前基础格式能力查询；无多媒体扩展",
+      "gap_ids": [
+        "G33"
+      ],
+      "verification_ids": [],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1164",
+      "acceptance_ids": [
+        "P07-AC22-01",
+        "P07-AC22-02",
+        "P07-AC22-03"
+      ]
+    },
+    {
+      "id": "P07-F23",
+      "title": "按规范执行验收",
+      "priority": "P0",
+      "code_status": "部分实现且有已复现边界差异",
+      "existing_scope": "类型/必填/枚举/受限AST/证据检查",
+      "gap_ids": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G09",
+        "G11",
+        "G21"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1202",
+      "acceptance_ids": [
+        "P07-AC23-01",
+        "P07-AC23-02",
+        "P07-AC23-03"
+      ]
+    },
+    {
+      "id": "P07-F24",
+      "title": "统一七步手机任务流程",
+      "priority": "P0",
+      "code_status": "七步骨架已有，恢复未收口",
+      "existing_scope": "双端页面按会话→确认→实付→结果组织",
+      "gap_ids": [
+        "G15",
+        "G16",
+        "G17"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1255",
+      "acceptance_ids": [
+        "P07-AC24-01",
+        "P07-AC24-02",
+        "P07-AC24-03"
+      ]
+    },
+    {
+      "id": "P07-F25",
+      "title": "分析与批量分离预算及完整范围",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "平台分析与付费批量分开、硬上限",
+      "gap_ids": [
+        "G12",
+        "G13"
+      ],
+      "verification_ids": [
+        "V01",
+        "V08",
+        "V15"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1315",
+      "acceptance_ids": [
+        "P07-AC25-01",
+        "P07-AC25-02",
+        "P07-AC25-03"
+      ]
+    },
+    {
+      "id": "P07-F26",
+      "title": "资料安全与指令权限",
+      "priority": "P0",
+      "code_status": "已有防护，真实组合待验",
+      "existing_scope": "原生隔离、恶意文件/宏/公式防护",
+      "gap_ids": [
+        "G14",
+        "G31"
+      ],
+      "verification_ids": [
+        "V03",
+        "V07",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1373",
+      "acceptance_ids": [
+        "P07-AC26-01",
+        "P07-AC26-02",
+        "P07-AC26-03"
+      ]
+    },
+    {
+      "id": "P07-F27",
+      "title": "缺项冲突与确认调整",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "新会话修订、原单纠错与用户明确决定",
+      "gap_ids": [
+        "G11",
+        "G21",
+        "G22"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1426",
+      "acceptance_ids": [
+        "P07-AC27-01",
+        "P07-AC27-02",
+        "P07-AC27-03"
+      ]
+    },
+    {
+      "id": "P07-F28",
+      "title": "连接器、SDK与Machine Pay开放API",
+      "priority": "P1",
+      "code_status": "P1未实现",
+      "existing_scope": "开发者开放API关闭",
+      "gap_ids": [
+        "G34"
+      ],
+      "verification_ids": [
+        "V13"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1484",
+      "acceptance_ids": [
+        "P07-AC28-01",
+        "P07-AC28-02",
+        "P07-AC28-03"
+      ]
+    },
+    {
+      "id": "P07-F29",
+      "title": "付费前无模板完整分析与规范推荐",
+      "priority": "P0",
+      "code_status": "骨架已有，质量未证",
+      "existing_scope": "无模板全范围规范发现、建议证据",
+      "gap_ids": [
+        "G09"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1522",
+      "acceptance_ids": [
+        "P07-AC29-01",
+        "P07-AC29-02",
+        "P07-AC29-03"
+      ]
+    },
+    {
+      "id": "P07-F30",
+      "title": "付费前预览调整与采用规范",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "采用与确认先于报价",
+      "gap_ids": [
+        "G22",
+        "G37"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1579",
+      "acceptance_ids": [
+        "P07-AC30-01",
+        "P07-AC30-02",
+        "P07-AC30-03"
+      ]
+    },
+    {
+      "id": "P07-F31",
+      "title": "推荐规范合理性与信息覆盖审查",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "建议计数/证据检查与未映射提示",
+      "gap_ids": [
+        "G09"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1642",
+      "acceptance_ids": [
+        "P07-AC31-01",
+        "P07-AC31-02",
+        "P07-AC31-03"
+      ]
+    },
+    {
+      "id": "P07-F32",
+      "title": "规范模板交付与复用",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "规范JSON/完整Excel协议反导入与另存",
+      "gap_ids": [
+        "G10",
+        "G30"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1696",
+      "acceptance_ids": [
+        "P07-AC32-01",
+        "P07-AC32-02",
+        "P07-AC32-03"
+      ]
+    },
+    {
+      "id": "P07-F33",
+      "title": "双小程序主载体与原生适配",
+      "priority": "P0",
+      "code_status": "双端源码已有，真机未验",
+      "existing_scope": "18页/32组件、宿主适配和B设计",
+      "gap_ids": [
+        "G19",
+        "G20"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11",
+        "V14"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1760",
+      "acceptance_ids": [
+        "P07-AC33-01",
+        "P07-AC33-02",
+        "P07-AC33-03"
+      ]
+    },
+    {
+      "id": "P07-F34",
+      "title": "手机资料与模板导入",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "主动文本、图片与受限办公文件入口",
+      "gap_ids": [
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1813",
+      "acceptance_ids": [
+        "P07-AC34-01",
+        "P07-AC34-02",
+        "P07-AC34-03"
+      ]
+    },
+    {
+      "id": "P07-F35",
+      "title": "手机推荐规范与字段编辑",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "字段卡、规则/字段表单与自然语言修改",
+      "gap_ids": [
+        "G05",
+        "G07",
+        "G22"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1870",
+      "acceptance_ids": [
+        "P07-AC35-01",
+        "P07-AC35-02",
+        "P07-AC35-03"
+      ]
+    },
+    {
+      "id": "P07-F36",
+      "title": "移动记录与问题审核",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "分页记录卡、问题列表与单字段决定",
+      "gap_ids": [
+        "G20",
+        "G21"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1930",
+      "acceptance_ids": [
+        "P07-AC36-01",
+        "P07-AC36-02",
+        "P07-AC36-03"
+      ]
+    },
+    {
+      "id": "P07-F37",
+      "title": "生命周期恢复与环境销毁后访问",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "资源ID恢复、后台停止轮询、关闭后读结果",
+      "gap_ids": [
+        "G12",
+        "G15",
+        "G16",
+        "G28"
+      ],
+      "verification_ids": [
+        "V06",
+        "V09"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L1993",
+      "acceptance_ids": [
+        "P07-AC37-01",
+        "P07-AC37-02",
+        "P07-AC37-03"
+      ]
+    },
+    {
+      "id": "P07-F38",
+      "title": "独立结果领取与实际导出",
+      "priority": "P0",
+      "code_status": "独立结果已有，真实导出待验",
+      "existing_scope": "五分钟签链、下载hash、打开/用户确认分开",
+      "gap_ids": [
+        "G19",
+        "G26"
+      ],
+      "verification_ids": [
+        "V06",
+        "V14"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L2053",
+      "acceptance_ids": [
+        "P07-AC38-01",
+        "P07-AC38-02",
+        "P07-AC38-03"
+      ]
+    },
+    {
+      "id": "P07-F39",
+      "title": "我的私有规范",
+      "priority": "P0",
+      "code_status": "部分实现",
+      "existing_scope": "私有规范当前版CRUD、新增版本与去事实",
+      "gap_ids": [
+        "G28",
+        "G30"
+      ],
+      "verification_ids": [
+        "V12"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L2106",
+      "acceptance_ids": [
+        "P07-AC39-01",
+        "P07-AC39-02",
+        "P07-AC39-03"
+      ]
+    },
+    {
+      "id": "P07-F40",
+      "title": "平台身份、绑定与权益边界",
+      "priority": "P0",
+      "code_status": "独立身份已有；绑定未实现",
+      "existing_scope": "provider/app身份隔离与原渠道权益",
+      "gap_ids": [
+        "G16",
+        "G36"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L2173",
+      "acceptance_ids": [
+        "P07-AC40-01",
+        "P07-AC40-02",
+        "P07-AC40-03"
+      ]
+    },
+    {
+      "id": "P07-F41",
+      "title": "平台能力开关与发布审查",
+      "priority": "P0",
+      "code_status": "门禁已有，运营/证据链未齐",
+      "existing_scope": "按环境/SKU/构建的能力证据校验",
+      "gap_ids": [
+        "G14",
+        "G24",
+        "G25",
+        "G26",
+        "G27"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V06",
+        "V13",
+        "V14"
+      ],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L2234",
+      "acceptance_ids": [
+        "P07-AC41-01",
+        "P07-AC41-02",
+        "P07-AC41-03"
+      ]
+    },
+    {
+      "id": "P07-F42",
+      "title": "Web进阶工作台",
+      "priority": "P1",
+      "code_status": "P1未实现",
+      "existing_scope": "业务Web关闭；文档预览非产品",
+      "gap_ids": [
+        "G35"
+      ],
+      "verification_ids": [],
+      "full_acceptance": "NOT_CLOSED",
+      "source_ref": "assets/requirements/requirements.v3.2.json#L2292",
+      "acceptance_ids": [
+        "P07-AC42-01",
+        "P07-AC42-02",
+        "P07-AC42-03"
+      ]
+    }
+  ],
+  "backlog": [
+    {
+      "id": "DEV-F01",
+      "title": "身份、先建会话与完整技能加载",
+      "current_status": "有源码，真实接入待验",
+      "gap_ids": [
+        "G12",
+        "G14",
+        "G15",
+        "G16"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06",
+        "V07"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F02",
+      "title": "多种文本与文件输入",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F03",
+      "title": "规范表导入与角色区分",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G10",
+        "G19"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F04",
+      "title": "付费前Agent分析与方案预览",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G09",
+        "G11"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F05",
+      "title": "按规范提取与来源证据",
+      "current_status": "存在验收缺口",
+      "gap_ids": [
+        "G01",
+        "G02",
+        "G08"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F06",
+      "title": "用户确认调整与执行方案冻结",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G22",
+        "G37"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F07",
+      "title": "自动清理、分类与字段填充",
+      "current_status": "存在验收缺口",
+      "gap_ids": [
+        "G02",
+        "G04",
+        "G06"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F08",
+      "title": "标识与文本精度保护",
+      "current_status": "有精度保护，语义待补",
+      "gap_ids": [
+        "G02"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F09",
+      "title": "日期、相对时间与时区",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G02",
+        "G06"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F10",
+      "title": "数值、币种、单位与粒度",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G02",
+        "G06"
+      ],
+      "verification_ids": [
+        "V02",
+        "V15"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F11",
+      "title": "跨资料归并与拆分",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G03",
+        "G08",
+        "G18"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F12",
+      "title": "来源覆盖与候选去向",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G03",
+        "G08",
+        "G09"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F13",
+      "title": "字段来源、转换与决策审计",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G01",
+        "G06",
+        "G08",
+        "G10",
+        "G13",
+        "G14"
+      ],
+      "verification_ids": [
+        "V02",
+        "V12"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F14",
+      "title": "固定结果包与安全导出",
+      "current_status": "九文件已有，内容合同有分歧",
+      "gap_ids": [
+        "G10"
+      ],
+      "verification_ids": [
+        "V02",
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F15",
+      "title": "确认方案后的预估计费与封顶",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G13",
+        "G24",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V15"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F16",
+      "title": "实付确认后批量执行",
+      "current_status": "门禁已有，真实资金未验",
+      "gap_ids": [
+        "G24",
+        "G25",
+        "G26",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F17",
+      "title": "进行中会话恢复与终态隔离",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G12",
+        "G13",
+        "G15",
+        "G16"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F18",
+      "title": "持久结果审阅与来源说明",
+      "current_status": "有源码，端侧待验",
+      "gap_ids": [
+        "G15",
+        "G16",
+        "G20"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F19",
+      "title": "取消、失败、来源不足与退款",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G03",
+        "G11",
+        "G25",
+        "G27"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F20",
+      "title": "运行环境销毁与结果独立保留",
+      "current_status": "基本链路已有，恢复/审计待补",
+      "gap_ids": [
+        "G14",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V03",
+        "V07",
+        "V10"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F21",
+      "title": "持续追加与多人协作",
+      "current_status": "P1未实现",
+      "gap_ids": [
+        "G32"
+      ],
+      "verification_ids": [],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F22",
+      "title": "更多格式与复杂规范",
+      "current_status": "P1未实现",
+      "gap_ids": [
+        "G33"
+      ],
+      "verification_ids": [],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F23",
+      "title": "按规范执行验收",
+      "current_status": "部分实现且有已复现边界差异",
+      "gap_ids": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G06",
+        "G07",
+        "G09",
+        "G11",
+        "G21"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F24",
+      "title": "统一七步手机任务流程",
+      "current_status": "七步骨架已有，恢复未收口",
+      "gap_ids": [
+        "G15",
+        "G16",
+        "G17"
+      ],
+      "verification_ids": [
+        "V01",
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F25",
+      "title": "分析与批量分离预算及完整范围",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G12",
+        "G13"
+      ],
+      "verification_ids": [
+        "V01",
+        "V08",
+        "V15"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F26",
+      "title": "资料安全与指令权限",
+      "current_status": "已有防护，真实组合待验",
+      "gap_ids": [
+        "G14",
+        "G31"
+      ],
+      "verification_ids": [
+        "V03",
+        "V07",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F27",
+      "title": "缺项冲突与确认调整",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G11",
+        "G21",
+        "G22"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F28",
+      "title": "连接器、SDK与Machine Pay开放API",
+      "current_status": "P1未实现",
+      "gap_ids": [
+        "G34"
+      ],
+      "verification_ids": [
+        "V13"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F29",
+      "title": "付费前无模板完整分析与规范推荐",
+      "current_status": "骨架已有，质量未证",
+      "gap_ids": [
+        "G09"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F30",
+      "title": "付费前预览调整与采用规范",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G22",
+        "G37"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F31",
+      "title": "推荐规范合理性与信息覆盖审查",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G09"
+      ],
+      "verification_ids": [
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F32",
+      "title": "规范模板交付与复用",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G10",
+        "G30"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F33",
+      "title": "双小程序主载体与原生适配",
+      "current_status": "双端源码已有，真机未验",
+      "gap_ids": [
+        "G19",
+        "G20"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11",
+        "V14"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F34",
+      "title": "手机资料与模板导入",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G17",
+        "G18",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F35",
+      "title": "手机推荐规范与字段编辑",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G05",
+        "G07",
+        "G22"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F36",
+      "title": "移动记录与问题审核",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G20",
+        "G21"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F37",
+      "title": "生命周期恢复与环境销毁后访问",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G12",
+        "G15",
+        "G16",
+        "G28"
+      ],
+      "verification_ids": [
+        "V06",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F38",
+      "title": "独立结果领取与实际导出",
+      "current_status": "独立结果已有，真实导出待验",
+      "gap_ids": [
+        "G19",
+        "G26"
+      ],
+      "verification_ids": [
+        "V06",
+        "V14"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F39",
+      "title": "我的私有规范",
+      "current_status": "部分实现",
+      "gap_ids": [
+        "G28",
+        "G30"
+      ],
+      "verification_ids": [
+        "V12"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F40",
+      "title": "平台身份、绑定与权益边界",
+      "current_status": "独立身份已有；绑定未实现",
+      "gap_ids": [
+        "G16",
+        "G36"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F41",
+      "title": "平台能力开关与发布审查",
+      "current_status": "门禁已有，运营/证据链未齐",
+      "gap_ids": [
+        "G14",
+        "G24",
+        "G25",
+        "G26",
+        "G27"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V06",
+        "V13",
+        "V14"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-F42",
+      "title": "Web进阶工作台",
+      "current_status": "P1未实现",
+      "gap_ids": [
+        "G35"
+      ],
+      "verification_ids": [],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X01",
+      "title": "原生环境与平台/供应商可行性",
+      "current_status": "部分源码/基础部署；外部准入未齐",
+      "gap_ids": [
+        "G19",
+        "G24"
+      ],
+      "verification_ids": [
+        "V01",
+        "V03",
+        "V04",
+        "V05",
+        "V06",
+        "V07",
+        "V12",
+        "V14"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X02",
+      "title": "数据库迁移/角色/隔离",
+      "current_status": "迁移/角色/RLS已有历史真DB证据",
+      "gap_ids": [
+        "G31"
+      ],
+      "verification_ids": [
+        "V09",
+        "V10"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X03",
+      "title": "队列/fence/outbox与预算恢复",
+      "current_status": "队列/fence/outbox已有；检查点不足",
+      "gap_ids": [
+        "G11",
+        "G12",
+        "G13"
+      ],
+      "verification_ids": [
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X04",
+      "title": "受限解析与恶意文件防护",
+      "current_status": "原生工具/恶意文件防护已有",
+      "gap_ids": [
+        "G17",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06",
+        "V07",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X05",
+      "title": "B32组件与18页双端实现",
+      "current_status": "双端页面和B组件已有，真机未验",
+      "gap_ids": [
+        "G20",
+        "G21",
+        "G22"
+      ],
+      "verification_ids": [
+        "V06",
+        "V11"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X06",
+      "title": "未知写动作和四环境文件恢复",
+      "current_status": "原资源恢复部分；原写意图未持久",
+      "gap_ids": [
+        "G15",
+        "G16",
+        "G17",
+        "G19"
+      ],
+      "verification_ids": [
+        "V06",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X07",
+      "title": "删除/日志脱敏/客服限时授权",
+      "current_status": "主动删除/授权已有；审计/恢复未齐",
+      "gap_ids": [
+        "G14",
+        "G27",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V03",
+        "V10",
+        "V12"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X08",
+      "title": "原渠道资金事实与补偿",
+      "current_status": "支付退款适配已有；日对账未齐",
+      "gap_ids": [
+        "G24",
+        "G25",
+        "G26",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X09",
+      "title": "30组质量集与126AC/24异常回归",
+      "current_status": "本地样例有；完整黄金集未准备",
+      "gap_ids": [
+        "G31"
+      ],
+      "verification_ids": [
+        "V02",
+        "V08",
+        "V09",
+        "V11"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-X10",
+      "title": "Windows原生发布/监控/备份恢复",
+      "current_status": "目标已更新Ubuntu，HTTP部署有记录",
+      "gap_ids": [
+        "G14",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V08",
+        "V10",
+        "V14"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-SDK",
+      "title": "官方SDK/CLI精确版本、权限/认证/事件/中止适配试验",
+      "current_status": "SDK已锁/封装；真实业务未验",
+      "gap_ids": [
+        "G12",
+        "G13"
+      ],
+      "verification_ids": [
+        "V01",
+        "V07"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-WORKSPACE",
+      "title": "原生工作区与跨任务读写隔离、受控工具环境",
+      "current_status": "Linux受限环境/合成探针已有",
+      "gap_ids": [
+        "G29"
+      ],
+      "verification_ids": [
+        "V07"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-SESSION",
+      "title": "会话/turn/工作区/Run映射、检查点、租约与恢复",
+      "current_status": "映射/租约已有；完整检查点未齐",
+      "gap_ids": [
+        "G12",
+        "G13",
+        "G14"
+      ],
+      "verification_ids": [
+        "V01",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-TOOLKIT",
+      "title": "Agent可自主调用的格式读取/计量/OCR/脚本/验收工具",
+      "current_status": "读取/OCR/计量工具已有；验收反馈工具未齐",
+      "gap_ids": [
+        "G07",
+        "G11",
+        "G19"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02",
+        "V07"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-INSTRUCTIONS",
+      "title": "双模式业务Agent指令与规范采用继续机制",
+      "current_status": "两模式/阶段指令已有；质量未验",
+      "gap_ids": [
+        "G09",
+        "G22"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-TRANSFORM",
+      "title": "Agent编写执行清洗代码、来源账本与候选九文件",
+      "current_status": "候选协议/Host九文件已有，账本不足",
+      "gap_ids": [
+        "G02",
+        "G06",
+        "G08",
+        "G10"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-REVIEW",
+      "title": "独立验收反馈修复、人工决定子Run与原子发布",
+      "current_status": "独立验证与人工子Run已有；自动反馈未齐",
+      "gap_ids": [
+        "G01",
+        "G02",
+        "G03",
+        "G04",
+        "G05",
+        "G11",
+        "G21"
+      ],
+      "verification_ids": [
+        "V02",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-AGENT-EVAL",
+      "title": "真实Codex双模式标准集、注入/中断/删除/费用证据",
+      "current_status": "真实组合评测未完成",
+      "gap_ids": [
+        "G31"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02",
+        "V07",
+        "V09",
+        "V15"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-BOOTSTRAP",
+      "title": "会话先建与完整Skill上下文预载证明",
+      "current_status": "完整装配门禁/模型代理已有",
+      "gap_ids": [
+        "G14"
+      ],
+      "verification_ids": [
+        "V01",
+        "V07"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-ANALYSIS",
+      "title": "付费前全范围分析与确认循环",
+      "current_status": "完整范围/确认循环已有，差异待补",
+      "gap_ids": [
+        "G09",
+        "G22"
+      ],
+      "verification_ids": [
+        "V01",
+        "V02"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-QUOTE",
+      "title": "确认方案/hash/可信预估与旧报价失效",
+      "current_status": "确认hash/估费已有，原单过期待补",
+      "gap_ids": [
+        "G13",
+        "G24",
+        "G37"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V15"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-PAYGATE",
+      "title": "原实付确认后唯一批量意图",
+      "current_status": "实付唯一生产门禁已有",
+      "gap_ids": [
+        "G24",
+        "G25",
+        "G26"
+      ],
+      "verification_ids": [
+        "V04",
+        "V05",
+        "V09"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-PERSIST",
+      "title": "九文件独立保存与发布清理事务",
+      "current_status": "九文件发布/清理事务已有",
+      "gap_ids": [
+        "G10",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V09",
+        "V10"
+      ],
+      "work_status": "OPEN"
+    },
+    {
+      "id": "DEV-FLOW-DESTROY",
+      "title": "整个任务环境销毁与结果存续",
+      "current_status": "正常清理/结果保留已有，备份防复活不足",
+      "gap_ids": [
+        "G14",
+        "G28",
+        "G29"
+      ],
+      "verification_ids": [
+        "V03",
+        "V07",
+        "V10"
+      ],
+      "work_status": "OPEN"
+    }
+  ],
+  "counts": {
+    "functional_requirements": 42,
+    "p0_requirements": 38,
+    "p1_requirements": 4,
+    "original_backlog": 66,
+    "code_gap_items": 37,
+    "external_or_acceptance_items": 15,
+    "pure_function_probes": 5
+  },
+  "status_policy": "Full acceptance NOT_CLOSED does not mean no code exists. Frozen NOT_STARTED/NOT_RUN entries are not rewritten; this independent assessment maps current source and scoped evidence."
+}
