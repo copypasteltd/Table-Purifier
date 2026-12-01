@@ -5,7 +5,7 @@ import { notFound } from '../shared/errors.js';
 
 export interface Actor {owner:string;identity:string;provider:Schema['Provider'];appAlias:string;loginSessionId?:string;}
 export interface SessionRow {id:string;owner_id:string;task_id:string|null;run_id:string|null;operation_id:string;workspace_id:string;
-  status:SessionStatus;version:number;skill_manifest_sha256:string;preload_receipt:PreloadReceipt|null;cleanup_status:CleanupStatus;
+  status:SessionStatus;version:number;versions:Record<string,unknown>;skill_manifest_sha256:string;preload_receipt:PreloadReceipt|null;cleanup_status:CleanupStatus;
   result_id:string|null;idle_expires_at:Date|null;adjustment_rounds:number;codex_thread_id:string|null;active_job_id:string|null;process_id:number|null;}
 export interface TaskRow {id:string;owner_id:string;mode:Schema['Mode'];goal:string|null;goal_version:number;version:number;epoch:number;
   current_source_set_id:string|null;current_run_id:string|null;current_result_id:string|null;current_plan_id:string|null;agent_session_id:string;
@@ -24,7 +24,7 @@ export interface ProposalRow {id:string;task_id:string;source_set_id:string;goal
 export interface BindingRow {id:string;task_id:string;source_set_id:string;proposal_id:string|null;proposal_version:number|null;goal_version:number;
   content:Schema['SchemaDefinition'];content_sha256:string;}
 export interface ContractRow {id:string;task_id:string;version:number;source_set_id:string;goal_version:number;mode:Schema['Mode'];
-  schema_binding_id:string;contract_sha256:string;policy_snapshot:Schema['PolicySnapshot'];budget_snapshot:Schema['Budget'];confirmed_plan_id:string;budget_contract_id?:string|null;}
+  schema_binding_id:string;contract_sha256:string;policy_snapshot:Schema['PolicySnapshot'];budget_snapshot:Schema['Budget'];runtime_snapshot?:unknown;confirmed_plan_id:string;budget_contract_id?:string|null;}
 export interface QuoteRow {id:string;contract_id:string;provider:Schema['Provider'];app_alias:string;os:string;sku_id:string;amount_minor:number;
   amount_unit:string;expires_at:Date;capability_version:string;policy_snapshot:Schema['PolicySnapshot'];quote_sha256:string;}
 export interface OrderRow {id:string;owner_id:string;contract_id:string;quote_id:string;provider:Schema['Provider'];app_alias:string;sku_id:string;

@@ -21,17 +21,18 @@ import { sha256 } from '../../src/shared/crypto.js';
 import ExcelJS from 'exceljs';
 import { ResultService } from '../../src/domain/result-service.js';
 import { PrivacyService } from '../../src/domain/privacy-service.js';
+import {executionFixture} from '../helpers/execution-fixture.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>;let tasks:TaskService;let commerce:CommerceService;
 const contracts=new Contracts(),owner=newId(),root=join(PROJECT_ROOT,'runtime/tests','workflow-'+newId());
 const actor:Actor={owner,identity:newId(),provider:'ALIPAY',appAlias:'synthetic-test'};
-const skillHash='a'.repeat(64);
+const skillHash='a'.repeat(64),execution=executionFixture();
 const schema:Schema['SchemaDefinition']={schema_id:newId(),version:1,origin:'DISCOVERED',purpose:'名称表',row_kind:'一人一行',fields:[{
  field_id:'name',label:'姓名',order:0,type:'TEXT',required:true,nullable:false,unit:null,description:''}],identity_keys:[],rules:[],
  locale:'zh-CN',timezone:'Asia/Shanghai',rounding:'NONE',export_policy:{version:'1',formula_protection:true,csv_encoding:'UTF-8-BOM',csv_separator:','}};
 beforeAll(async()=>{db=await nativePostgres();await contracts.initialize();const store=new LocalStore(root,PROJECT_ROOT);await store.initialize();
  const config=loadConfig({P07_ENV:'test',P07_TOKEN_SECRET:'test-only-secret-32-characters-long',P07_COMMERCE_ENABLED:'true',P07_ALIPAY_ENABLED:'true'},false);
- tasks=new TaskService(config,store,{enabled:true,skillReleaseId:'synthetic-test-only',skillHash,profileId:'synthetic-test-only'});
+ tasks=new TaskService(config,store,{enabled:true,skillReleaseId:'synthetic-test-only',skillHash,profileId:'synthetic-test-only',snapshot:async()=>execution});
  // Explicit synthetic verifier tests business gates, and is never installed by the application composition root.
  commerce=new CommerceService(config,tasks,new Map([['ALIPAY',{configured:true} as never]]),async()=>true);
  await db.admin.query("INSERT INTO p07.accounts(id,status) VALUES($1,'ACTIVE')",[owner]);
@@ -81,6 +82,12 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  const confirmed=await tx(t=>tasks.confirm(t,actor,task.task_id,{session_id:init.session_id,plan_id:planId,plan_version:1,plan_hash:plan.plan_sha256,
   binding_id:adopted.binding_id,policy_consent_id:consent,expected_versions:{task_version:current.version,source_set_version:current.source_set_version,goal_version:1}}));
  contracts.validate('Data10',confirmed);
+ const frozenContract=(await db.admin.query('SELECT runtime_snapshot,budget_snapshot FROM p07.processing_contracts WHERE id=$1',[confirmed.contract_id])).rows[0];
+ expect(frozenContract.runtime_snapshot).toEqual(execution);expect(frozenContract.budget_snapshot.compute_seconds_max).toBe(900);
+ await expect(tx(t=>t.query("UPDATE p07.processing_contracts SET runtime_snapshot='{}' WHERE id=$1",[confirmed.contract_id]))).rejects.toMatchObject({message:'CONTRACT_IMMUTABLE'});
+ await expect(tx(t=>t.query("UPDATE p07.agent_sessions SET versions='{}' WHERE id=$1",[init.session_id]))).rejects.toMatchObject({message:'SESSION_RUNTIME_IMMUTABLE'});
+ // Live config is deliberately changed after confirmation. Original snapshot is authoritative.
+ tasks.config.P07_AGENT_BATCH_MS=1000;
  const environment:Schema['Environment']={provider:'ALIPAY',app_alias:actor.appAlias,os:'ANDROID',host_version:'test',base_sdk:'test',build_id:'test-only'};
  const quoteBody={session_id:init.session_id,contract_id:confirmed.contract_id,confirmed_plan_id:planId,plan_hash:plan.plan_sha256,origin_environment:environment};
  const unavailable=await tx(t=>commerce.quote(t,actor,task.task_id,quoteBody));expect(unavailable.access_mode).toBe('UNAVAILABLE');contracts.validate('Data11',unavailable);
@@ -95,18 +102,18 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  await tx(async t=>{const row=(await t.query('SELECT * FROM p07.orders WHERE id=$1',[order.order_id])).rows[0];
   await commerce.applyPayment(t,actor,row,{provider:'ALIPAY',appAlias:actor.appAlias,merchantReference:merchantReference(order.order_id),providerReference:'fixture-payment',
    status:'CONFIRMED',amountMinor:order.amount.amount_minor,amountUnit:order.amount.amount_unit,factKey:'fixture-payment',paidAt:new Date().toISOString()});});
- const run=await tx(t=>commerce.createRun(t,actor,task.task_id,runBody));contracts.validate('Data16',run);expect(run.execution_status).toBe('QUEUED');
+ const run=await tx(t=>commerce.createRun(t,actor,task.task_id,runBody));contracts.validate('Data16',run);expect(run.execution_status).toBe('QUEUED');expect(run.compute_limit_ms).toBe(900000);
  expect((await tx(t=>commerce.createRun(t,actor,task.task_id,runBody))).run_id).toBe(run.run_id);
  const status=(await db.admin.query<SessionRow>('SELECT * FROM p07.agent_sessions WHERE id=$1',[init.session_id])).rows[0]!;expect(status.status).toBe('BATCH_QUEUED');
  // Explicit synthetic Agent output; this tests real validation, publication and whole-environment cleanup only.
  const evidenceId=newId(),recordId=newId();let stopped=0;
- const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',skill:{manifestHash:skillHash} as never,stop:async()=>{stopped++;},
-  run:async()=>({threadId:newId(),units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
+ const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',snapshot:async()=>execution,skill:{manifestHash:skillHash} as never,stop:async()=>{stopped++;},
+  run:async input=>{expect(input.executionSnapshot).toEqual(execution);expect(input.budgetMs).toBe(900000);return {threadId:newId(),units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
    usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},data:{
     protocol:'P07-CANDIDATE-1',schema_sha256:contentHash(schema),records:[{record_id:recordId,ordinal:0,disposition:'ACCEPTED',
      fields:[{field_id:'name',raw_text:'张三',typed_value:'张三',status:'EXTRACTED',evidence_ids:[evidenceId],unit:null,transform_chain:[]}],issue_ids:[],exclusion_reason:null}],
     issues:[],evidence:[{evidence_id:evidenceId,unit_id:unit.unit_id,excerpt:'张三',locator:unit.locator}],
-    coverage:[{unit_id:unit.unit_id,disposition:'READ',reason:null}],limitations:[]}})};
+    coverage:[{unit_id:unit.unit_id,disposition:'READ',reason:null}],limitations:[]}};}};
  const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,error=>{throw error;});
  await db.admin.query("UPDATE p07.jobs SET status='DONE' WHERE kind IN('BOOTSTRAP','ANALYZE') AND owner_id=$1",[owner]);
  const batch=await engine.claim('synthetic-worker');expect(batch?.kind).toBe('BATCH');

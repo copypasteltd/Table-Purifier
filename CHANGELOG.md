@@ -46,6 +46,15 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — R003原运行版本与预算快照 / Original execution and budget snapshots
+
+- 前向0013增加不可变运行快照：会话初始化、确认合同、报价/新收银/生产与Worker分别核对SDK/CLI/隔离/Host/Skill、模型ID/网关及阶段上限；历史旧单不猜填版本，旧001—012不改字节。
+  Forward migration 0013 binds immutable session/contract runtime identities and phase limits across confirmation, trade and execution. Historical versions are not guessed; migrations 001–012 remain unchanged.
+- 原实付纠错、累计预算预留/消费和展示按原预算根合同取值，不读取当前配置替代旧单；新增安装字节、变更拒绝、敏感字段拒绝、缺历史快照及预算性质回归。
+  Paid corrections, reservations, consumption and displayed limits use the original budget root rather than current configuration. Added identity, metadata, missing-history and bounded-budget regressions.
+- 类型、17文件/120测试、后端与双小程序源码构建退出0；模型/支付仍为显式合成夹具，未部署或启售。远端同名模型/完整工具依赖、检查点和故障恢复继续待验，整体目标进行中。
+  Types, 120 cases across 17 files, server and both native-source builds exit successfully. Models/payment remain explicit fixtures; no deployment or sales activation. Remote behavior, full environment, checkpoint and recovery acceptance remain open.
+
 ### 2026-12-01 — R002来源账本与交付v2 / Field lineage and artifacts v2
 
 - 新增实现清单v2，冻结v1保留；九文件名称、旧三份数据页及规范JSON协议不改，补空白主表、稳定记录/行/字段状态映射及来源/问题/排除审计附表。独立回读拒绝附表、字段来源、分数坐标与六维报告篡改及新版降级；旧版仅显式兼容读取。

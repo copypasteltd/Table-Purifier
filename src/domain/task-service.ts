@@ -9,10 +9,11 @@ import { contentHash,hmac,newId,opaquePayload,sha256 } from '../shared/crypto.js
 import { assertVersion,invariant,notFound } from '../shared/errors.js';
 import { assertReadyInput } from '../shared/lifecycle.js';
 import { LocalStore } from '../storage/local-store.js';
+import {assertSameExecution,frozenComputeLimit,readExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 import { action,BUDGET,EMPTY_COVERAGE,get,iso,operationView,planView,sessionView,sourceView,
  type Actor,type BindingRow,type ContractRow,type OperationRow,type PlanRow,type ProposalRow,type SessionRow,type SourceRow,type SourceSetRow,type TaskRow } from './models.js';
 
-export interface RuntimeRelease {enabled:boolean;skillReleaseId:string;skillHash:string;profileId:string;}
+export interface RuntimeRelease {enabled:boolean;skillReleaseId:string;skillHash:string;profileId:string;snapshot():Promise<ExecutionSnapshot>;}
 export class TaskService {
   constructor(readonly config:Config,readonly store:LocalStore,readonly runtime:RuntimeRelease){}
   async session(tx:Transaction,actor:Actor,body:Body<'54'>){
@@ -24,13 +25,15 @@ export class TaskService {
       return {session_id:same.id,status:'INITIALIZING' as const,operation_id:same.operation_id};}
     const active=await one<{n:number}>(tx,"SELECT count(*)::integer n FROM p07.agent_sessions WHERE status NOT IN ('CLOSED','FAILED','CANCELED','INITIALIZATION_FAILED')");
     invariant(active!.n<2,'ACTIVE_SESSION_LIMIT','请先完成或关闭已有整理会话。',429);
+    const runtime=readExecutionSnapshot(await this.runtime.snapshot());
+    invariant(runtime.skill_manifest_sha256===this.runtime.skillHash&&runtime.profile_id===this.runtime.profileId,'RUNTIME_SNAPSHOT_INVALID','运行快照与当前技能和隔离版本不符。',503);
     const session=newId(),workspace=newId(),op=await operation(tx,actor.owner,'BOOTSTRAP');
     await insertRow(tx,'agent_workspaces',{id:workspace,owner_id:actor.owner,operation_id:op,workspace_ref:'sessions/'+session,
       permission_profile_ref:this.runtime.profileId,status:'PREPARING'});
     await insertRow(tx,'agent_sessions',{id:session,owner_id:actor.owner,operation_id:op,workspace_id:workspace,
-      runtime_profile_id:this.runtime.profileId,versions:{business:'3.2',development:'3.0.0'},status:'INITIALIZING',
+      runtime_profile_id:this.runtime.profileId,versions:{business:'3.2',development:'3.0.0',runtime},status:'INITIALIZING',
       skill_manifest_sha256:this.runtime.skillHash,client_request_id:body.client_request_id,
-      idle_expires_at:new Date(Date.now()+this.config.P07_AGENT_IDLE_SECONDS*1000)});
+      idle_expires_at:new Date(Date.now()+runtime.idle_seconds*1000)});
     await enqueue(tx,actor.owner,'BOOTSTRAP','bootstrap:'+session,{session_id:session},op);
     return {session_id:session,status:'INITIALIZING' as const,operation_id:op};
   }
@@ -159,7 +162,7 @@ export class TaskService {
     assertVersion(set.version,body.source_set_version);assertVersion(task.goal_version,body.goal_version);
     const sources=await this.sources(tx,id);invariant(sources.some(s=>s.role==='SOURCE'),'SOURCE_REQUIRED','请先提交需要整理的资料。',400);
     invariant(task.mode!=='PROVIDED'||task.standard_definition||task.standard_reference,'STANDARD_REQUIRED','请提供规范表或改用推荐规范模式。',400);
-    invariant(session.adjustment_rounds<this.config.P07_AGENT_ADJUSTMENT_ROUNDS,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
+    invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
     const op=await operation(tx,actor.owner,'ANALYZE',id);
     await tx.query("UPDATE p07.execution_plans SET status='SUPERSEDED' WHERE task_id=$1 AND status<>'SUPERSEDED'",[id]);
     await tx.query('UPDATE p07.tasks SET current_plan_id=NULL WHERE id=$1',[id]);
@@ -178,7 +181,7 @@ export class TaskService {
     invariant(['WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','请先等待资料分析完成。');
     const current=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 ORDER BY version DESC LIMIT 1',[id]);
     if(!current)notFound();assertVersion(current.version,body.expected_proposal_version);
-    invariant(session.adjustment_rounds<this.config.P07_AGENT_ADJUSTMENT_ROUNDS,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
+    invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
     const op=await operation(tx,actor.owner,'ADJUST',id);
     const requested=body.patch?applySchemaPatch(current.content.schema,body.patch):null;
     await this.store.write(`sessions/${session.id}/control/adjust-${op}.json`,Buffer.from(JSON.stringify({...body,...(requested?{requested_schema:requested}:{})})));
@@ -217,11 +220,16 @@ export class TaskService {
     const correctionBudget=await one<{budget_contract_id:string}>(tx,`SELECT o.contract_id budget_contract_id FROM p07.revision_intents ri
       JOIN p07.runs r ON r.id=ri.parent_run_id JOIN p07.entitlement_grants g ON g.id=r.grant_id JOIN p07.orders o ON o.id=g.order_id
       WHERE ri.task_id=$1 AND ri.billing_class='PLATFORM_CORRECTION' AND g.kind='PAID'`,[id]);
+    const runtime=assertSameExecution(session.versions.runtime,await this.runtime.snapshot());
+    let budget:Schema['Budget']={...BUDGET,compute_seconds_max:Math.ceil(runtime.batch_ms/1000)};
+    if(correctionBudget){const original=await get<ContractRow>(tx,'processing_contracts',correctionBudget.budget_contract_id);
+      assertSameExecution(original.runtime_snapshot,runtime);frozenComputeLimit(original);budget=original.budget_snapshot;
+    }
     const contractHash=contentHash({task_id:id,source_set_sha256:set.content_sha256,goal_version:task.goal_version,binding_sha256:binding.content_sha256,
-      plan_sha256:plan.plan_sha256,skill_sha256:session.skill_manifest_sha256,policy,budget:BUDGET,budget_contract_id:correctionBudget?.budget_contract_id??null});
+      plan_sha256:plan.plan_sha256,skill_sha256:session.skill_manifest_sha256,policy,budget,runtime,budget_contract_id:correctionBudget?.budget_contract_id??null});
     const version=(await one<{n:number}>(tx,'SELECT coalesce(max(version),0)+1 n FROM p07.processing_contracts WHERE task_id=$1',[id]))!.n;
     await insertRow(tx,'processing_contracts',{id:contractId,owner_id:actor.owner,task_id:id,version,source_set_id:set.id,goal_version:task.goal_version,
-      mode:task.mode,schema_binding_id:binding.id,contract_sha256:contractHash,policy_snapshot:policy,budget_snapshot:BUDGET,
+      mode:task.mode,schema_binding_id:binding.id,contract_sha256:contractHash,policy_snapshot:policy,budget_snapshot:budget,runtime_snapshot:runtime,
       confirmed_at:new Date(),confirmed_plan_id:plan.id,budget_contract_id:correctionBudget?.budget_contract_id??null});
     await tx.query("UPDATE p07.agent_sessions SET status='QUOTABLE',contract_sha256=$2,binding_sha256=$3 WHERE id=$1",[session.id,contractHash,binding.content_sha256]);
     const confirmed=planView({...plan,status:'CONFIRMED'},binding.content_sha256);

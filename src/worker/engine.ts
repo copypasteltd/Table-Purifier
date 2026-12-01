@@ -21,9 +21,10 @@ import { Publisher } from './publication.js';
 import { RuntimeCleaner } from './cleanup.js';
 import type { PaymentService } from '../platforms/payments.js';
 import { DeletionWorker } from './deletion.js';
+import {assertSameExecution,frozenComputeLimit,readExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 
 interface Context {session:SessionRow;task:TaskRow|null;sources:SourceRow[];set:SourceSetRow|null;run:RunRow|null;
- contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;attemptId:string;turnId:string;control:Record<string,unknown>;computeMs?:number;
+ contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;control:Record<string,unknown>;computeMs?:number;
  permit?:{kind:'PAID';payment_status:'CONFIRMED';order_id:string;contract_id:string;plan_sha256:string;amount_minor:number;amount_unit:string;revoked:boolean};}
 interface SavedPlan {protocol:'P07-SAVED-PLAN-1';analysis:unknown;units:SourceUnit[];}
 
@@ -77,7 +78,7 @@ export class WorkerEngine {
        ...(context.permit?{paid_permit:context.permit,schema:context.binding!.content,schema_sha256:context.binding!.content_sha256,
         confirmed_plan:context.plan!.summary}:{}),};
       output=await this.runtime.run({sessionId,phase:job.kind as 'BOOTSTRAP'|'ANALYZE'|'ADJUST'|'BATCH',threadId:context.session.codex_thread_id,
-       sources:context.sources,control,units:saved?.units??[],signal,budgetMs:context.computeMs,
+       sources:context.sources,control,units:saved?.units??[],signal,budgetMs:context.computeMs,executionSnapshot:context.executionSnapshot,
        onThread:async threadId=>{await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
         invariant(!['CLOSED','CANCELED','RELEASING_RUNTIME'].includes(session.status),'SESSION_REVOKED','会话授权已撤销。',409);
         await tx.query('UPDATE p07.agent_sessions SET codex_thread_id=$2 WHERE id=$1',[sessionId,threadId]);}));}});
@@ -93,7 +94,7 @@ export class WorkerEngine {
        const approved=new Map<string,Scalar>(decisions.filter(d=>d.action==='USER_VALUE').map(d=>[d.record_id+':'+d.field_id,d.user_value!]));
        const remapped=freshCandidate(this.contracts,output.data,approved);
        const validated=validateResult(this.contracts,context.binding!.content,units,remapped.candidate,remapped.userValues,context.plan!.estimated_records);
-       const receipt=await this.publisher.prepare(job,context.session,context.run!,context.contract!,context.plan!,context.binding!,validated,context.attemptId,this.config.P07_CODEX_MODEL||null);
+       const receipt=await this.publisher.prepare(job,context.session,context.run!,context.contract!,context.plan!,context.binding!,validated,context.attemptId,context.executionSnapshot.model);
        await this.publisher.publish(job,context.session,context.run!,context.contract!,context.binding!,context.sources,receipt);
       }else invariant(false,'JOB_KIND_UNSUPPORTED','处理任务类型不受支持。',503);
       await this.finishTurn(job,context,Date.now()-started,output.usage);
@@ -118,9 +119,11 @@ export class WorkerEngine {
  private async begin(job:Job):Promise<Context|null>{
   // Stop stale descendants before a new fenced turn, including recovery after a crashed worker.
   await this.runtime.stop(job.payload.session_id!);
+  const actualRuntime=await this.runtime.snapshot();
   return this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async(session,task)=>{
    if(['CLOSED','RELEASING_RUNTIME','CANCELED','FAILED','INITIALIZATION_FAILED'].includes(session.status))return null;
    invariant(session.skill_manifest_sha256===this.runtime.skill.manifestHash,'SKILL_RELEASE_CHANGED','会话绑定的完整技能版本当前不可用。',503);
+   const executionSnapshot=assertSameExecution(session.versions.runtime,actualRuntime);
    const batch=job.kind==='BATCH';
    invariant(job.kind==='BOOTSTRAP'?session.status==='INITIALIZING':batch?['BATCH_QUEUED','BATCH_RUNNING','PERSISTING_RESULTS'].includes(session.status):session.status==='ANALYZING',
     'JOB_PHASE_INVALID','任务阶段已改变。',409);
@@ -135,7 +138,10 @@ export class WorkerEngine {
    const attemptId=newId(),turnId=newId();let permit:Context['permit'],computeMs:number|undefined;
    if(run&&contract&&plan){
     const budgetRoot=contract.budget_contract_id??contract.id;
-    await tx.query('SELECT id FROM p07.processing_contracts WHERE id=$1 FOR UPDATE',[budgetRoot]);
+    const rootContract=await get<ContractRow>(tx,'processing_contracts',budgetRoot,true);
+    assertSameExecution(contract.runtime_snapshot,executionSnapshot);
+    assertSameExecution(rootContract.runtime_snapshot,executionSnapshot);
+    const computeLimit=Math.min(frozenComputeLimit(rootContract),frozenComputeLimit(contract));
     const paid=await one<{order_id:string;payment_status:'CONFIRMED';amount_minor:number;amount_unit:string;kind:'PAID';revoked_at:Date|null}>(tx,
      `SELECT o.id order_id,o.payment_status,o.amount_minor,o.amount_unit,g.kind,g.revoked_at FROM p07.entitlement_grants g
       JOIN p07.orders o ON o.id=g.order_id AND o.owner_id=g.owner_id WHERE g.id=$1 AND NOT o.reconciliation_required AND o.refunded_minor+o.refund_reserved_minor=0
@@ -146,12 +152,12 @@ export class WorkerEngine {
     invariant(!run.cancel_requested_at&&['QUEUED','RUNNING'].includes(run.execution_status)&&task?.epoch===run.epoch,'RUN_REVOKED','本次生产已停止。',409);
     const budget=await one<{spent:number}>(tx,`SELECT coalesce(sum(CASE WHEN kind IN('RESERVE','CONSUME') THEN compute_ms ELSE -compute_ms END),0)::bigint spent
      FROM p07.run_budget_events WHERE contract_id=$1`,[budgetRoot]);
-    computeMs=Math.max(0,this.config.P07_AGENT_BATCH_MS-(budget?.spent??0));
-    invariant(session.status==='PERSISTING_RESULTS'||(budget?.spent??0)<this.config.P07_AGENT_BATCH_MS,'COMPUTE_BUDGET_EXCEEDED','本合同的处理预算已耗尽。',429);
+    computeMs=Math.max(0,computeLimit-(budget?.spent??0));
+    invariant(session.status==='PERSISTING_RESULTS'||(budget?.spent??0)<computeLimit,'COMPUTE_BUDGET_EXCEEDED','本合同的处理预算已耗尽。',429);
     if(session.status==='BATCH_QUEUED')await tx.query("UPDATE p07.agent_sessions SET status='BATCH_RUNNING' WHERE id=$1",[session.id]);
     await tx.query("UPDATE p07.runs SET execution_status='RUNNING',current_stage='AGENT_BATCH',version=version+1 WHERE id=$1",[run.id]);
     await insertRow(tx,'stage_attempts',{id:attemptId,owner_id:job.owner_id,run_id:run.id,job_id:job.id,stage:'AGENT_BATCH',attempt_no:job.attempts,fence:job.fence,
-     input_sha256:contentHash({contract:contract.contract_sha256,plan:plan.plan_sha256}),status:'RUNNING',versions:{skill:session.skill_manifest_sha256},started_at:new Date()});
+     input_sha256:contentHash({contract:contract.contract_sha256,plan:plan.plan_sha256}),status:'RUNNING',versions:{runtime:executionSnapshot,skill:session.skill_manifest_sha256},started_at:new Date()});
     await insertRow(tx,'run_budget_events',{id:newId(),owner_id:job.owner_id,contract_id:budgetRoot,run_id:run.id,attempt_id:attemptId,
      event_key:'reserve:'+attemptId,kind:'RESERVE',compute_ms:session.status==='PERSISTING_RESULTS'?0:computeMs});
    }
@@ -170,18 +176,18 @@ export class WorkerEngine {
     invariant(selected&&contentHash(selected.excerpt)===evidence.excerpt_sha256,'PARENT_EVIDENCE_UNAVAILABLE','来源摘录完整性校验失败。',503);decision.selected_excerpt=selected.excerpt;
    }
    const control={analysis_scope:'FULL_SUBMITTED_SCOPE',mode:task?.mode??null,goal:task?.goal??null,
-    schema:task?.standard_definition??null,source_set_sha256:set?.content_sha256??null,limits:BUDGET,confirmed_decisions:confirmedDecisions,
+    schema:task?.standard_definition??null,source_set_sha256:set?.content_sha256??null,limits:contract?.budget_snapshot??BUDGET,runtime_snapshot:executionSnapshot,confirmed_decisions:confirmedDecisions,
     revision_note:confirmedDecisions.length?'父结果是本次新提交资料；保留父记录的候选本地标识以匹配用户决定，Host 发布时重新编号。原件已清理，仅能分析本次实际输入。':null};
    await insertRow(tx,'agent_turns',{id:turnId,owner_id:job.owner_id,session_id:session.id,ordinal,job_id:job.id,attempt_id:attemptId,fence:job.fence,
     input_sha256:contentHash(control),status:'RUNNING',started_at:new Date()});
    await tx.query('UPDATE p07.agent_sessions SET active_job_id=$2,last_turn_ordinal=$3 WHERE id=$1',[session.id,job.id,ordinal]);
-   return {session,task,sources,set,run,contract,plan,binding,attemptId,turnId,control,computeMs,...(permit?{permit}:{})};
+   return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,control,computeMs,...(permit?{permit}:{})};
   }));
  }
  private async bootstrap(job:Job,ctx:Context,out:AgentOutput){await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
   invariant(session.status==='INITIALIZING'&&out.receipt.skill_manifest_sha256===session.skill_manifest_sha256,'BOOTSTRAP_INVALID','会话初始化回执不符。',503);
   await tx.query("UPDATE p07.agent_workspaces SET status='READY',isolation_receipt=$2 WHERE id=$1",[session.workspace_id,out.isolationReceipt]);
-  await tx.query("UPDATE p07.agent_sessions SET status='READY_FOR_INPUT',preload_receipt=$2,idle_expires_at=now()+make_interval(secs=>$3) WHERE id=$1",[session.id,out.receipt,this.config.P07_AGENT_IDLE_SECONDS]);
+  await tx.query("UPDATE p07.agent_sessions SET status='READY_FOR_INPUT',preload_receipt=$2,idle_expires_at=now()+make_interval(secs=>$3) WHERE id=$1",[session.id,out.receipt,readExecutionSnapshot(session.versions.runtime).idle_seconds]);
   await tx.query("UPDATE p07.operations SET status='SUCCEEDED',resource_ref=$2,finished_at=now() WHERE id=$1",[job.operation_id,{id:session.id,kind:'SESSION'}]);
  }));}
  private async analysis(job:Job,ctx:Context,out:AgentOutput){
@@ -216,7 +222,7 @@ export class WorkerEngine {
    else await insertRow(tx,'preflights',{id:report.preflight_id,owner_id:job.owner_id,task_id:task.id,source_set_id:ctx.set!.id,goal_version:task.goal_version,
     status:'SUCCEEDED',semantic_units_used:units.length,report,operation_id:job.operation_id,agent_session_id:session.id});
    await tx.query('UPDATE p07.tasks SET current_plan_id=$2,version=version+1,updated_at=now() WHERE id=$1',[task.id,planId]);
-   await tx.query("UPDATE p07.agent_sessions SET status='WAITING_CONFIRMATION',idle_expires_at=now()+make_interval(secs=>$2) WHERE id=$1",[session.id,this.config.P07_AGENT_IDLE_SECONDS]);
+   await tx.query("UPDATE p07.agent_sessions SET status='WAITING_CONFIRMATION',idle_expires_at=now()+make_interval(secs=>$2) WHERE id=$1",[session.id,readExecutionSnapshot(session.versions.runtime).idle_seconds]);
    await tx.query("UPDATE p07.operations SET status='SUCCEEDED',resource_ref=$2,finished_at=now() WHERE id=$1",[job.operation_id,{id:proposalId,kind:'PROPOSAL'}]);
   }));
  }

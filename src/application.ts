@@ -32,6 +32,7 @@ export async function createApplication(config:Config,db:Database,options:{runti
   else{const skill=await loadFullSkill(join(config.projectRoot,'agent'),config.P07_AGENT_CONTEXT_TOKENS);
    const isolation=config.P07_ISOLATION_PROFILE?await NativeIsolation.load(config,store):null;
    runtime={enabled:false,skill,profileId:isolation?.profile.id??'DISABLED',
+     snapshot:async()=>{throw new Error('Disabled Agent has no execution snapshot.');},
     run:async()=>{throw new Error('Agent is disabled.');},stop:async(id,remove)=>{
      invariant(isolation,'NATIVE_CLEANUP_UNAVAILABLE','真实任务环境清理器尚未配置。',503);await isolation.stop(id,remove);}};
   }
@@ -48,7 +49,7 @@ export async function createApplication(config:Config,db:Database,options:{runti
    'PROCESSOR_POLICY_MISMATCH','实际数据处理方与当前告知版本不一致。',503);
  }
  const platforms=options.platforms??await createPlatforms(config);
- const tasks=new TaskService(config,store,{enabled:runtime.enabled,skillReleaseId:runtime.skill.releaseId,skillHash:runtime.skill.manifestHash,profileId:runtime.profileId});
+ const tasks=new TaskService(config,store,{enabled:runtime.enabled,skillReleaseId:runtime.skill.releaseId,skillHash:runtime.skill.manifestHash,profileId:runtime.profileId,snapshot:()=>runtime!.snapshot()});
  const commerce=new CommerceService(config,tasks,platforms),results=new ResultService(config,store);
  const auth=new AuthService(config,db,platforms),payments=new PaymentService(config,db,commerce,platforms);
  const library=new LibraryService(contracts,store,tasks,commerce,results),privacy=new PrivacyService(config);

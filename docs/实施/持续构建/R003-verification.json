@@ -1,0 +1,172 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R003",
+  "date": "2026-12-01",
+  "baseline": "72bd12392a02dd31eb3d1b5eda81b3d82918840b",
+  "phase": "IN_PROGRESS",
+  "scope": "ORIGINAL_RUNTIME_AND_COMPUTE_SNAPSHOT_LOCAL_ONLY",
+  "checks": [
+    {
+      "command": "npm run typecheck during interface wiring",
+      "status": "FAILED_MISSING_TEST_SNAPSHOT_METHOD",
+      "corrected": true
+    },
+    {
+      "command": "npm run typecheck && targeted execution-snapshot tests",
+      "status": "PASS",
+      "tests": 5,
+      "exit_code": 0
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 17,
+      "tests_passed": 120,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32
+    },
+    {
+      "check": "native PostgreSQL original contract runtime and budget",
+      "status": "PASS_EXPLICIT_MODEL_PAYMENT_FIXTURES",
+      "facts": [
+        "session runtime and confirmed contract are equal",
+        "session and contract updates rejected",
+        "live configured batch budget changed to 1000ms after confirmation",
+        "original run executes and displays 900000ms cap",
+        "paid correction shares original root budget and snapshot"
+      ]
+    },
+    {
+      "command": "node runtime/build-progress/R003/compiled-smoke.mjs",
+      "status": "PASS",
+      "scope": "READ_ONLY_COMPILED_MODULE_NO_MODEL_DB",
+      "host_sha256": "59296b46720f3f371eed6c89fa441e1641f969ff1706eb86b8f574261bdacc51",
+      "project_root_matches": true
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "command": "python -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "checks_passed": 2382,
+      "checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "check": "project-owned initdb/postgres/vitest processes after final tests",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "command": "npm run typecheck && targeted native task-workflow test after whitespace-only migration normalization",
+      "status": "PASS_FINAL_MIGRATION_BYTES",
+      "exit_code": 0,
+      "tests": 1
+    }
+  ],
+  "migration": {
+    "new": "0013_immutable_runtime_snapshot.sql",
+    "applied_only_to": "OWNED_NATIVE_TEST_DATABASES",
+    "old_001_through_012_changed": false,
+    "production_applied": false,
+    "historical_snapshot_backfill": false
+  },
+  "gaps": {
+    "G13": "LOCAL_VERIFIED_ORIGINAL_RUNTIME_AND_BUDGET_SUBSET"
+  },
+  "remaining": [
+    "Remote provider may change behavior under the same model ID; actual pinned-model contract required.",
+    "Complete installed Python packages, OCR data, native CLI side resources and OS environment need separate real admission.",
+    "Operational retention/rollback of prior verified runtime needs actual release process.",
+    "Full checkpoints, repair and original-request recovery remain G11/G12/G15."
+  ],
+  "not_run": [
+    "live Codex/model execution",
+    "actual platform identity/payment/refund",
+    "native devices",
+    "production deployment",
+    "complete product acceptance"
+  ],
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5692,
+      "sha256": "26f8ccd82748536d35d580ca5a404199391872cbfed2ebdbe2ce8fcc4ed092e7"
+    },
+    {
+      "path": "src/agent/runner.ts",
+      "bytes": 9891,
+      "sha256": "32689b85bc49e2d6fa9c198ec726ab2bb92f414f6c77143f1e8407483a0d7aee"
+    },
+    {
+      "path": "src/application.ts",
+      "bytes": 4642,
+      "sha256": "ea73b7f82097ff9ba5c4f1fa6eadde6a6db8db905a332481b2ccd66a4bf4b4b4"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 27428,
+      "sha256": "dd10d62a32b0a1add5ccd0a405b5bb350af3ce5286091bd469c37c798a69332d"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 7406,
+      "sha256": "ebd56a42c099055a2b32f27bdafcf7c6d9cfb8d223660269f6fc37db47283abc"
+    },
+    {
+      "path": "src/domain/commerce-service.ts",
+      "bytes": 19996,
+      "sha256": "07db4ef473346b35ff4c46388f0c761a166c2b3503e9af83d0fa2374ba1e8e45"
+    },
+    {
+      "path": "src/domain/correction-service.ts",
+      "bytes": 11919,
+      "sha256": "ef4c4551c47146cca675a2d3a9da5df1aff931765471a3077164fc03a61bde2f"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 13558,
+      "sha256": "d798886036953200214971c17eeb91bd98a0871400ea6092985b7b58ad2714f5"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 32215,
+      "sha256": "cdea17adbd075993ae9a5100e135e55051a94e46bf8accb6358a93f1d9f5074d"
+    },
+    {
+      "path": "migrations/0013_immutable_runtime_snapshot.sql",
+      "bytes": 2758,
+      "sha256": "203df5099e3f6bdc37f0d82d6594ea4af64bf65c91598e554fb3db1a10f08e00"
+    },
+    {
+      "path": "tests/helpers/execution-fixture.ts",
+      "bytes": 833,
+      "sha256": "1ce73516dd1f05d3ab2b7c8e20e1befa29a71a279068214ee0c617742aec4cfd"
+    },
+    {
+      "path": "tests/unit/execution-snapshot.test.ts",
+      "bytes": 4401,
+      "sha256": "8d0756d15dcf875b295c42f2c9b7243430550b86c87d3e6c760b6afce44166ba"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 26707,
+      "sha256": "13dfa24bfdea89ed91ffafb58c586ecdf7731d37c53aa714be0e719b372eddc1"
+    },
+    {
+      "path": "tests/integration/api.test.ts",
+      "bytes": 11945,
+      "sha256": "754ab0b1f46fcca99fa45a68bb132f977df2f67973ab575fa9054c9012507d31"
+    }
+  ]
+}

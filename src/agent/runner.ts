@@ -15,46 +15,55 @@ import { loadFullSkill,type FullSkill } from './skill.js';
 import { DocumentTools } from './tools.js';
 import { parseAgentJson } from './protocol.js';
 import { NORMALIZATION_RULES,NORMALIZATION_VERSION } from '../validation/normalization.js';
+import {assertSameExecution,createExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 
 export interface AgentInput {sessionId:string;phase:AgentPhase;threadId:string|null;sources:SourceRow[];control:Record<string,unknown>;
- units?:SourceUnit[];budgetMs?:number;signal:AbortSignal;onThread?:(id:string)=>Promise<void>;onProgress?:(kind:'READING'|'PROCESSING')=>Promise<void>;}
+ units?:SourceUnit[];budgetMs?:number;executionSnapshot?:ExecutionSnapshot;signal:AbortSignal;onThread?:(id:string)=>Promise<void>;onProgress?:(kind:'READING'|'PROCESSING')=>Promise<void>;}
 export interface AgentOutput {threadId:string;data:unknown;units:SourceUnit[];usage:Usage;receipt:PreloadReceipt;isolationReceipt:object;}
 export interface AgentRuntime {readonly enabled:boolean;readonly skill:FullSkill;readonly profileId:string;
- run(input:AgentInput):Promise<AgentOutput>;stop(sessionId:string,remove?:boolean):Promise<void>;}
+ snapshot():Promise<ExecutionSnapshot>;run(input:AgentInput):Promise<AgentOutput>;stop(sessionId:string,remove?:boolean):Promise<void>;}
 
 /** The only production implementation. No desktop login, synthetic client or direct chat-completions fallback. */
 export class CodexAgentRuntime implements AgentRuntime {
  readonly enabled=true;readonly profileId:string;
  private constructor(private readonly config:Config,private readonly store:LocalStore,readonly skill:FullSkill,
-  private readonly isolation:NativeIsolation){this.profileId=isolation.profile.id;}
+  private readonly isolation:NativeIsolation,private readonly installedSnapshot:ExecutionSnapshot){this.profileId=isolation.profile.id;}
  static async create(config:Config,store:LocalStore):Promise<CodexAgentRuntime>{
   invariant(config.P07_AGENT_ENABLED&&!!config.P07_CODEX_API_KEY,'AGENT_NOT_CONFIGURED','专用 Codex Agent 尚未配置。',503);
   const skill=await loadFullSkill(join(config.projectRoot,'agent'),config.P07_AGENT_CONTEXT_TOKENS);
-  const isolation=await NativeIsolation.load(config,store);return new CodexAgentRuntime(config,store,skill,isolation);
+  const isolation=await NativeIsolation.load(config,store),snapshot=await createExecutionSnapshot(config,skill,isolation.profile);
+  return new CodexAgentRuntime(config,store,skill,isolation,snapshot);
+ }
+ async snapshot(){
+  const current=await loadFullSkill(join(this.config.projectRoot,'agent'),this.config.P07_AGENT_CONTEXT_TOKENS);
+  invariant(current.manifestHash===this.skill.manifestHash&&current.contextHash===this.skill.contextHash,'SKILL_RELEASE_CHANGED','运行中的完整技能资源已变化，禁止沿用旧会话。',503);
+  return assertSameExecution(this.installedSnapshot,await createExecutionSnapshot(this.config,current,this.isolation.profile));
  }
  stop(id:string,remove=false){return this.isolation.stop(id,remove);}
  async run(input:AgentInput):Promise<AgentOutput>{
+  const frozen=assertSameExecution(input.executionSnapshot,await this.snapshot());
+  invariant(frozen.model,'MODEL_NOT_CONFIGURED','原运行快照没有已登记模型。',503);
   const root=await this.store.prepareSession(input.sessionId);
   await this.isolation.stop(input.sessionId);await this.isolation.prepare(input.sessionId);
   let physical:object={};let broker:SessionBroker|undefined;
-  const phaseLimit=input.phase==='BOOTSTRAP'?this.config.P07_AGENT_BOOTSTRAP_MS:
-   input.phase==='BATCH'||input.phase==='REPAIR'?this.config.P07_AGENT_BATCH_MS:this.config.P07_AGENT_ANALYSIS_MS;
+  const phaseLimit=input.phase==='BOOTSTRAP'?frozen.bootstrap_ms:
+   input.phase==='BATCH'||input.phase==='REPAIR'?frozen.batch_ms:frozen.analysis_ms;
   const limit=Math.min(phaseLimit,input.budgetMs??phaseLimit);invariant(Number.isSafeInteger(limit)&&limit>0,'COMPUTE_BUDGET_EXCEEDED','本次处理没有可用的累计预算。',429);
   const signal=AbortSignal.any([input.signal,AbortSignal.timeout(limit)]);
   try{
    if(input.phase==='BOOTSTRAP')physical=await this.isolation.probe(input.sessionId,signal);
    const tools=new DocumentTools(this.config,this.store,this.isolation,input.sessionId,input.sources,signal,input.units??[],
     this.config.P07_TESSERACT_PATH||null);
-   broker=await SessionBroker.open({skill:this.skill,model:this.config.P07_CODEX_MODEL,apiKey:this.config.P07_CODEX_API_KEY,
-    baseUrl:this.config.P07_CODEX_BASE_URL||'https://api.openai.com/v1',contextTokens:this.config.P07_AGENT_CONTEXT_TOKENS,signal,tools});
+   broker=await SessionBroker.open({skill:this.skill,model:frozen.model,apiKey:this.config.P07_CODEX_API_KEY,
+    baseUrl:frozen.model_gateway,contextTokens:frozen.context_tokens,maxRequests:frozen.model_requests_max,signal,tools});
    const scope=await this.isolation.scope(input.sessionId,this.isolation.profile.codex,['BATCH','REPAIR'].includes(input.phase));
    await mkdir(join(root,'session/codex'),{recursive:true,mode:0o700});
    const shellEnv={PATH:'/usr/local/bin:/usr/bin:/bin',HOME:join(root,'session'),TMPDIR:join(root,'tmp'),LANG:'C.UTF-8',
     PYTHONNOUSERSITE:'1',PYTHONDONTWRITEBYTECODE:'1'};
    const codex=new Codex({codexPathOverride:this.isolation.profile.launcher,
     env:{...scope.env,P07_SCOPE_TOKEN:broker.token},config:{
-     developer_instructions:this.skill.context,model_provider:'p07_broker',model_context_window:this.config.P07_AGENT_CONTEXT_TOKENS,
-     model_auto_compact_token_limit:this.config.P07_AGENT_CONTEXT_TOKENS-4096,disable_response_storage:true,
+     developer_instructions:this.skill.context,model_provider:'p07_broker',model_context_window:frozen.context_tokens,
+     model_auto_compact_token_limit:frozen.context_tokens-4096,disable_response_storage:true,
      model_providers:{p07_broker:{name:'P07 scoped model broker',base_url:broker.url+'/v1',env_key:'P07_SCOPE_TOKEN',
       wire_api:'responses',requires_openai_auth:false,supports_websockets:false,request_max_retries:0,stream_max_retries:0}},
      mcp_servers:{p07:{url:broker.url+'/mcp',bearer_token_env_var:'P07_SCOPE_TOKEN',required:true,
@@ -64,7 +73,7 @@ export class CodexAgentRuntime implements AgentRuntime {
      shell_environment_policy:{inherit:'none',set:shellEnv},history:{persistence:'none'},project_doc_max_bytes:0,
      sandbox_workspace_write:{exclude_slash_tmp:true,exclude_tmpdir_env_var:true,writable_roots:[join(root,'work'),join(root,'proposal'),join(root,'tmp')]},
     }});
-   const options={model:this.config.P07_CODEX_MODEL,workingDirectory:join(root,'work'),skipGitRepoCheck:true,
+   const options={model:frozen.model,workingDirectory:join(root,'work'),skipGitRepoCheck:true,
     sandboxMode:'workspace-write' as const,networkAccessEnabled:false,webSearchMode:'disabled' as const,approvalPolicy:'never' as const};
    const thread=input.threadId?codex.resumeThread(input.threadId,options):codex.startThread(options);
    const control={...input.control,protocol:'P07-HOST-CONTROL-1',phase:input.phase,session_id:input.sessionId,
@@ -82,7 +91,7 @@ export class CodexAgentRuntime implements AgentRuntime {
     else if(event.type==='item.completed'){
      if(event.item.type==='agent_message')final=event.item.text;
      else if(event.item.type==='web_search')invariant(false,'AGENT_TOOL_FORBIDDEN','本次处理不允许网页搜索。',422);
-     else if(event.item.type==='command_execution'){invariant(++commands<=100,'AGENT_COMMAND_BUDGET','超过本次处理命令预算。',422);await input.onProgress?.('PROCESSING');}
+     else if(event.item.type==='command_execution'){invariant(++commands<=frozen.commands_max,'AGENT_COMMAND_BUDGET','超过本次处理命令预算。',422);await input.onProgress?.('PROCESSING');}
      else if(event.item.type==='mcp_tool_call')await input.onProgress?.('READING');
     }
    }

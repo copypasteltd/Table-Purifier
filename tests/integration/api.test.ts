@@ -9,6 +9,7 @@ import { loadConfig,PROJECT_ROOT } from '../../src/shared/config.js';
 import { newId,sha256 } from '../../src/shared/crypto.js';
 import { loadFullSkill } from '../../src/agent/skill.js';
 import type { AgentRuntime } from '../../src/agent/runner.js';
+import {executionFixture} from '../helpers/execution-fixture.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>,app:Awaited<ReturnType<typeof buildServer>>;
 const owner=newId(),identity=newId(),other=newId(),token='a'.repeat(64),otherToken='b'.repeat(64),root=join(PROJECT_ROOT,'runtime/tests/api-'+newId());
@@ -17,7 +18,7 @@ let services:Application;
 beforeAll(async()=>{
  db=await nativePostgres();skill=await loadFullSkill(join(PROJECT_ROOT,'agent'),64000);
  const config=loadConfig({P07_ENV:'test',P07_TOKEN_SECRET:'api-test-only-secret-longer-than-32',P07_STORAGE_ROOT:root},false);
- const fixture:AgentRuntime={enabled:true,profileId:'SYNTHETIC_NOT_NATIVE',skill,run:async()=>{throw new Error('No model invoked by API contract tests');},stop:async()=>{}};
+ const fixture:AgentRuntime={enabled:true,profileId:'SYNTHETIC_NOT_NATIVE',skill,snapshot:async()=>executionFixture({profile_id:'SYNTHETIC_NOT_NATIVE',skill_manifest_sha256:skill.manifestHash,skill_context_sha256:skill.contextHash}),run:async()=>{throw new Error('No model invoked by API contract tests');},stop:async()=>{}};
  services=await createApplication(config,db.app,{runtime:fixture,platforms:new Map()});app=await buildServer(services);
  for(const[o,i,t]of [[owner,identity,token],[other,newId(),otherToken]]){
   await db.admin.query("INSERT INTO p07.accounts(id,status) VALUES($1,'ACTIVE')",[o]);

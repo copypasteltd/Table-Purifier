@@ -22,11 +22,12 @@ export class PaymentService {
   const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);const order=await get<OrderRow>(tx,'orders',id,true);return {order,session,task,contract};}
  async checkout(actor:Actor,id:string,body:Body<'13'>):Promise<Schema['Data13']>{
   const prepared=await this.db.withOwner(actor.owner,async tx=>{
-   const {order,session}=await this.lockOrder(tx,id);
+   const {order,session,contract}=await this.lockOrder(tx,id);
    invariant(body.expected_channel===actor.provider&&order.provider===actor.provider&&order.app_alias===actor.appAlias,'ORIGIN_MISMATCH','请在原平台打开收银。',403);
    this.adapter(order);invariant(this.config.P07_COMMERCE_ENABLED&&session.status==='AWAITING_PAYMENT','CHECKOUT_UNAVAILABLE','本次会话当前不能支付。',409);
    invariant(!['CONFIRMED','CLOSED','FAILED'].includes(order.payment_status)&&order.refunded_minor+order.refund_reserved_minor===0,'CHECKOUT_UNAVAILABLE','请先查询原订单状态。',409);
    const old=await one<Attempt>(tx,'SELECT * FROM p07.payment_attempts WHERE order_id=$1 ORDER BY created_at DESC LIMIT 1',[id]);
+   if(old?.checkout_payload||!old)await this.commerce.assertRuntime(session,contract);
    if(old?.checkout_payload)return {order,attempt:old,buyer:null};
    if(old)return {order,attempt:old,buyer:null};
    const quote=await one<{expires_at:Date}>(tx,'SELECT expires_at FROM p07.quotes WHERE id=$1',[order.quote_id]);

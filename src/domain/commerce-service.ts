@@ -1,6 +1,7 @@
 import { insertRow,one,type Transaction } from '../db/database.js';
 import { enqueue,operation } from '../db/queue.js';
 import type { Config } from '../shared/config.js';
+import {assertSameExecution,frozenComputeLimit} from '../shared/execution.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,newId } from '../shared/crypto.js';
 import { invariant,notFound } from '../shared/errors.js';
@@ -39,7 +40,8 @@ export class CommerceService {
     const contract=await get<ContractRow>(tx,'processing_contracts',body.contract_id),plan=await get<PlanRow>(tx,'execution_plans',body.confirmed_plan_id);
     invariant(contract.task_id===id&&contract.confirmed_plan_id===plan.id&&plan.id===task.current_plan_id&&plan.status==='CONFIRMED'
       &&plan.plan_sha256===body.plan_hash&&contract.source_set_id===task.current_source_set_id,'PLAN_STALE','当前方案已变化，请重新分析确认。');
-    const cap=await this.capability(tx,actor,body.origin_environment),policy=this.tasks.policy();
+    await this.assertRuntime(session,contract);
+    const cap=await this.capability(tx,actor,body.origin_environment),policy=contract.policy_snapshot;
     if(!cap.commercial_enabled)return {access_mode:'UNAVAILABLE' as const,quote_id:null,plan_hash:plan.plan_sha256,amount:null,expires_at:null,
       policy,commercial_enabled:false,reason_codes:cap.reasons.map(r=>r.code)};
     const release=await one<ReleaseRow>(tx,'SELECT * FROM p07.capability_releases WHERE capability_version=$1 AND provider=$2 AND app_alias=$3 AND os=$4 AND build_id=$5',
@@ -67,6 +69,7 @@ export class CommerceService {
     const existing=await one<OrderRow>(tx,'SELECT * FROM p07.orders WHERE contract_id=$1',[contract.id]);if(existing)return this.orderView(existing);
     invariant(quote.expires_at.getTime()>Date.now()&&session.status==='QUOTABLE'&&task.current_plan_id===contract.confirmed_plan_id
       &&contract.contract_sha256===body.contract_hash,'QUOTE_STALE','报价已失效，请重新确认费用。');
+    await this.assertRuntime(session,contract);
     const plan=await get<PlanRow>(tx,'execution_plans',contract.confirmed_plan_id);invariant(plan.status==='CONFIRMED','PLAN_STALE','执行方案已经变化。');
     const id=newId();await insertRow(tx,'orders',{id,owner_id:actor.owner,contract_id:contract.id,quote_id:quote.id,provider:actor.provider,
       app_alias:actor.appAlias,sku_id:quote.sku_id,amount_minor:quote.amount_minor,amount_unit:quote.amount_unit,
@@ -135,6 +138,7 @@ export class CommerceService {
       'PAYMENT_REQUIRED','只有原平台服务端确认实付后才可批量产出。',403);
     const grant=await one<{id:string}>(tx,"SELECT id FROM p07.entitlement_grants WHERE contract_id=$1 AND order_id=$2 AND kind='PAID' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())",[contract.id,order.id]);
     invariant(grant,'PAYMENT_REQUIRED','实付生产权益尚未确认。',403);
+    await this.assertRuntime(session,contract);
     const run=newId(),op=await operation(tx,actor.owner,'BATCH',id);
     const parent=await one<{parent_run_id:string;parent_result_id:string}>(tx,'SELECT parent_run_id,parent_result_id FROM p07.revision_intents WHERE task_id=$1',[id]);
     await insertRow(tx,'runs',{id:run,owner_id:actor.owner,task_id:id,contract_id:contract.id,grant_id:grant.id,parent_run_id:parent?.parent_run_id??null,parent_result_id:parent?.parent_result_id??null,execution_status:'QUEUED',
@@ -144,19 +148,26 @@ export class CommerceService {
     await tx.query("UPDATE p07.orders SET fulfillment_status='IN_PROGRESS',version=version+1,updated_at=now() WHERE id=$1",[order.id]);
     await enqueue(tx,actor.owner,'BATCH','batch:'+run,{session_id:session.id},op,run);return this.runView(tx,run);
   }
+  async assertRuntime(session:SessionRow,contract:ContractRow){
+    const frozen=assertSameExecution(session.versions.runtime,await this.tasks.runtime.snapshot());
+    assertSameExecution(contract.runtime_snapshot,frozen);return frozen;
+  }
   async runView(tx:Transaction,id:string):Promise<Schema['Run']>{
     const run=await get<RunRow>(tx,'runs',id),task=await get<TaskRow>(tx,'tasks',run.task_id);if(task.deleted_at)notFound();
     const result=await one<{version:number}>(tx,'SELECT version FROM p07.result_versions WHERE run_id=$1 ORDER BY version DESC LIMIT 1',[id]);
+    const contract=await get<ContractRow>(tx,'processing_contracts',run.contract_id);
+    const budgetRoot=contract.budget_contract_id??contract.id;
+    const original=budgetRoot===contract.id?contract:await get<ContractRow>(tx,'processing_contracts',budgetRoot);
     const summary=await one<{result_summary:{coverage?:Schema['Coverage']}|null}>(tx,'SELECT result_summary FROM p07.runs WHERE id=$1',[id]);
     const artifact=await one<{status:Schema['ArtifactStatus']}>(tx,'SELECT status FROM p07.artifact_sets WHERE run_id=$1 AND revoked_at IS NULL',[id]);
     const parent=run.parent_result_id?await one<{version:number}>(tx,'SELECT version FROM p07.result_versions WHERE id=$1',[run.parent_result_id]):null;
     const grant=await one<{remaining:number}>(tx,'SELECT revision_limit-revision_consumed-revision_reserved remaining FROM p07.entitlement_grants WHERE id=$1',[run.grant_id]);
-    const used=await one<{ms:number}>(tx,"SELECT coalesce(sum(compute_ms),0)::bigint ms FROM p07.run_budget_events WHERE run_id=$1 AND kind='CONSUME'",[id]);
+    const used=await one<{ms:number}>(tx,"SELECT coalesce(sum(compute_ms),0)::bigint ms FROM p07.run_budget_events WHERE contract_id=$1 AND kind='CONSUME'",[budgetRoot]);
     return {run_id:id,task_id:run.task_id,parent_run_id:run.parent_run_id,parent_result_version:parent?.version??null,version:run.version,
       execution_status:run.execution_status,schema_status:run.schema_status,quality_status:run.quality_status,artifact_status:artifact?.status??'NOT_READY',
       stage:run.current_stage,binding_id:run.schema_binding_id,result_version:result?.version??null,
       coverage:summary?.result_summary?.coverage??{confirmed_units:0,read_units:0,unreadable_units:0,excluded_units:0,scope_sha256:'0'.repeat(64),limitations:[]},compute_used_ms:used?.ms??0,
-      compute_limit_ms:this.config.P07_AGENT_BATCH_MS,revision_rounds_remaining:Math.max(grant?.remaining??0,0),review_expires_at:null,
+      compute_limit_ms:frozenComputeLimit(original),revision_rounds_remaining:Math.max(grant?.remaining??0,0),review_expires_at:null,
       allowed_actions:[action('CANCEL','停止整理',['QUEUED','RUNNING'].includes(run.execution_status)),action('VIEW_RESULT','查看结果',!!result),
         action('DOWNLOAD','领取文件',artifact?.status==='READY','ARTIFACT_NOT_READY'),action('REVISE','调整结果',!!result,'RESULT_NOT_READY')]};
   }

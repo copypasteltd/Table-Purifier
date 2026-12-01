@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R002",
+  "round": "R003",
   "full_goal_complete": false,
-  "code_baseline": "3aa2f2a69718e47375bc8a7ce17adc3d3dbebf9f",
+  "code_baseline": "72bd12392a02dd31eb3d1b5eda81b3d82918840b",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R002-verification.json",
+  "last_evidence": "R003-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -113,9 +113,11 @@
     {
       "id": "G13",
       "title": "模型版本及执行预算没有完整按已售快照读取",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "冻结SDK/CLI/model/toolkit/validator及各预算；执行/恢复只读原合同，改配置不放大或缩小旧单额度。"
+      "status": "LOCAL_VERIFIED_SUBSET",
+      "evidence": [
+        "R003-verification.json"
+      ],
+      "remaining": "Original session/contract budget and runtime identities are persisted and enforced; real model version guarantees, complete Python/CLI resource environment and operational version retention acceptance remain open. G11/G12 recovery is separate."
     },
     {
       "id": "G14",

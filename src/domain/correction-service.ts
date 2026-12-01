@@ -3,6 +3,7 @@ import { insertRow,one } from '../db/database.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { newId } from '../shared/crypto.js';
 import { invariant } from '../shared/errors.js';
+import {assertSameExecution,frozenComputeLimit} from '../shared/execution.js';
 import { get,type Actor,type ContractRow,type OrderRow,type PlanRow,type QuoteRow,type RunRow,type SessionRow,type TaskRow } from './models.js';
 import type { TaskService } from './task-service.js';
 import type { ResultService } from './result-service.js';
@@ -53,7 +54,7 @@ export class CorrectionService {
   invariant(newSources.every(s=>hashes.has(s.content_sha256))&&newSources.some(s=>originals.some(o=>o.content_sha256===s.content_sha256)),
    'CORRECTION_REQUIRES_ORIGINALS','请重传实际需要纠错的原始资料；新增事实应另行确认费用。',409);
   const quote=await one<QuoteRow>(tx,'SELECT * FROM p07.quotes WHERE contract_id=$1 AND expires_at>now() ORDER BY created_at DESC LIMIT 1',[contract.id]);invariant(quote,'QUOTE_REQUIRED','请先查看当前方案的估费。',409);
-  const consumed=await this.spent(tx,budget);invariant(consumed<this.tasks.config.P07_AGENT_BATCH_MS,'COMPUTE_BUDGET_EXCEEDED','原订单累计处理预算已耗尽，请走售后退款核对。',409);
+  const consumed=await this.spent(tx,budget);assertSameExecution(original.runtime_snapshot,contract.runtime_snapshot);invariant(consumed<frozenComputeLimit(original),'COMPUTE_BUDGET_EXCEEDED','原订单累计处理预算已耗尽，请走售后退款核对。',409);
   const old=await one<Authorization>(tx,'SELECT * FROM p07.correction_authorizations WHERE contract_id=$1',[contract.id]);if(old)return this.view(old);
   const id=newId();await insertRow(tx,'correction_authorizations',{id,owner_id:approval.owner_id,ticket_id:approval.ticket_id,parent_run_id:parent.id,parent_result_id:intent.parent_result_id,
    contract_id:contract.id,original_order_id:order.id,budget_contract_id:budget,estimated_quote_id:quote.id,plan_sha256:plan.plan_sha256,source_scope_sha256:plan.source_set_sha256,
@@ -78,7 +79,9 @@ export class CorrectionService {
   invariant(authorization.status==='APPROVED'&&authorization.expires_at.getTime()>Date.now()&&session.status==='QUOTABLE','CORRECTION_AUTHORIZATION_EXPIRED','纠错授权已失效，请重新核对。',409);
   const quote=await get<QuoteRow>(tx,'quotes',body.quote_id);invariant(quote.contract_id===contract.id&&quote.expires_at.getTime()>Date.now(),'QUOTE_STALE','请先重新查看本次估费。',409);
   const plan=await get<PlanRow>(tx,'execution_plans',contract.confirmed_plan_id);invariant(plan.source_set_sha256===authorization.source_scope_sha256,'PLAN_STALE','纠错资料范围已改变。',409);
-  invariant(await this.spent(tx,authorization.budget_contract_id)<this.tasks.config.P07_AGENT_BATCH_MS,'COMPUTE_BUDGET_EXCEEDED','原订单累计处理预算已耗尽。',409);
+  const original=await get<ContractRow>(tx,'processing_contracts',authorization.budget_contract_id);
+  assertSameExecution(original.runtime_snapshot,contract.runtime_snapshot);
+  invariant(await this.spent(tx,authorization.budget_contract_id)<frozenComputeLimit(original),'COMPUTE_BUDGET_EXCEEDED','原订单累计处理预算已耗尽。',409);
   if(!await one(tx,'SELECT id FROM p07.entitlement_grants WHERE contract_id=$1',[contract.id]))await insertRow(tx,'entitlement_grants',{id:newId(),owner_id:actor.owner,contract_id:contract.id,order_id:order.id,kind:'PAID',policy_snapshot:contract.policy_snapshot,revision_limit:0});
   await tx.query("UPDATE p07.agent_sessions SET status='AWAITING_PAYMENT' WHERE id=$1",[session.id]);
   const run=await this.commerce.createRun(tx,actor,task.id,{session_id:session.id,contract_id:contract.id,order_id:order.id,confirmed_plan_hash:body.plan_hash});
