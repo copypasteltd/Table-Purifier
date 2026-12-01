@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-01 — R005双检查点与原预算恢复 / Dual checkpoints and original-budget recovery
+
+- 已完成turn封存线程文件、工作区/代码/原候选、原件及输入/运行版本；受检文件有数量、深度和字节预算，拒绝链接/特殊文件/硬链接和篡改。先同步文件、再以原job/fence登记DB；正常续作前核原线程/文件，同作业恢复只复用原结果，不重调模型或重复模型结算。
+  Seal completed turns with exact thread/workspace/source inventories and original scope/runtime identities. Bounded scans reject links, unsupported files and tampering. Durable files precede fenced DB registration; normal continuation verifies the original thread/files, while same-job recovery reuses the original result without another model call or duplicate model settlement.
+- Host封存、独立验收、恢复和发布单独计入原累计预算；原子转移预留、发布事务内核预算/结算，失联旧Host阶段仅更高fence接管后保守wall上界估算并标LOST/estimated，额度不重置。完整检查点后的明确临时错误最多自动恢复一次，诊断回调异常不阻断失败落库/清理。
+  Host sealing, validation, recovery and publication consume the original cumulative budget. Reservations transfer atomically and settlement gates publication; fenced abandoned stages use conservative estimated wall-time bounds, never a reset. One automatic retry is allowed only after a committed complete checkpoint; diagnostic callbacks cannot suppress durable failure handling.
+- 10项文件专项与原生DB覆盖发布前中断接管、同一模型turn、正常初始化/分析/调整、缺检查点拒绝、预算耗尽/幂等/失联结算和清理；早期源码类型/测试SQL夹具失败保留，不放宽约束。
+  File-boundary cases and native-DB regressions cover pre-publication interruption, one model turn, normal bootstrap/analysis/adjustment, missing-checkpoint refusal, budget exhaustion/idempotency/lost-stage settlement and cleanup. Early type/SQL-fixture failures remain recorded without weaker constraints.
+- G12仍为已完成turn恢复的本地验证子集；G11修复循环、真实Codex线程布局/Linux cgroup/fsync/硬停止及完整故障验收未关闭。前端未改，未部署、启售或调用真实模型/资金。
+  G12 remains a locally verified completed-turn subset. G11 repair, live Codex layout, Linux cgroup/fsync/hard-stop and full fault acceptance remain open. No frontend change, deployment, sales activation, live model or real funds.
+
 ### 2026-12-01 — R004脱敏元记录与安全错误投影 / Content-free execution observations
 
 - 受控工具先持久RUNNING再调用并记录终态，仅每turn私有HMAC摘要/大小/耗时；原job/fence与turn锁保护进度事件、最小开始/结束审计，元记录失败或调用/大小超限阻断最终交付。中断和清理保留UNKNOWN，不自动重放工具。

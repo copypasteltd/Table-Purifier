@@ -16,6 +16,7 @@ import type { Actor,PlanRow,SessionRow } from '../../src/domain/models.js';
 import { merchantReference } from '../../src/platforms/http.js';
 import { WorkerEngine } from '../../src/worker/engine.js';
 import type { AgentRuntime } from '../../src/agent/runner.js';
+import {reserveHostBudget,settleHostBudget,settleLostHostBudgets} from '../../src/worker/host-budget.js';
 import type { SourceUnit } from '../../src/validation/result.js';
 import { sha256 } from '../../src/shared/crypto.js';
 import ExcelJS from 'exceljs';
@@ -24,6 +25,7 @@ import { PrivacyService } from '../../src/domain/privacy-service.js';
 import {executionFixture} from '../helpers/execution-fixture.js';
 import {observedTools} from '../../src/agent/observations.js';
 import {recordToolObservation} from '../../src/worker/observations.js';
+import {AppError} from '../../src/shared/errors.js';
 
 let db:Awaited<ReturnType<typeof nativePostgres>>;let tasks:TaskService;let commerce:CommerceService;
 const contracts=new Contracts(),owner=newId(),root=join(PROJECT_ROOT,'runtime/tests','workflow-'+newId());
@@ -47,7 +49,7 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  await expect(tx(t=>tasks.create(t,actor,{mode:'DISCOVER',client_request_id:newId(),agent_session_id:init.session_id})))
   .rejects.toMatchObject({code:'SESSION_NOT_READY'});
  await db.admin.query("UPDATE p07.agent_sessions SET status='READY_FOR_INPUT',preload_receipt=$2 WHERE id=$1",[init.session_id,
-  {bootstrap_completed:true,host_composition_verified:true,loaded_file_count:9,skill_manifest_sha256:skillHash,context_sha256:'b'.repeat(64)}]);
+  {bootstrap_completed:true,host_composition_verified:true,loaded_file_count:9,skill_manifest_sha256:skillHash,context_sha256:execution.skill_context_sha256}]);
  await tasks.store.prepareSession(init.session_id);
  const task=await tx(t=>tasks.create(t,actor,{mode:'DISCOVER',client_request_id:newId(),agent_session_id:init.session_id,optional_goal:'整理姓名'}));contracts.validate('Data03',task);
  const source=await tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',text:'张三\n李四',expected_task_version:task.version}));contracts.validate('Data06',source);
@@ -108,22 +110,43 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  expect((await tx(t=>commerce.createRun(t,actor,task.task_id,runBody))).run_id).toBe(run.run_id);
  const status=(await db.admin.query<SessionRow>('SELECT * FROM p07.agent_sessions WHERE id=$1',[init.session_id])).rows[0]!;expect(status.status).toBe('BATCH_QUEUED');
  // Explicit synthetic Agent output; this tests real validation, publication and whole-environment cleanup only.
- const evidenceId=newId(),recordId=newId();let stopped=0;
+ const evidenceId=newId(),recordId=newId(),originalThread=newId();let stopped=0,modelCalls=0;
  const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',snapshot:async()=>execution,skill:{manifestHash:skillHash} as never,stop:async()=>{stopped++;},
-  run:async input=>{expect(input.executionSnapshot).toEqual(execution);expect(input.budgetMs).toBe(900000);
+  run:async input=>{modelCalls++;expect(input.executionSnapshot).toEqual(execution);expect(input.budgetMs).toBe(900000);
    await input.onProgress!('READING');
    const recorder=observedTools({definitions:[],call:async()=>({units:[unit]})},input.onToolObservation!,'synthetic-turn-key');
    await recorder.call('read_source',{source_id:unit.source_id});await recorder.settle();
-   return {threadId:newId(),units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
+   await tasks.store.write('sessions/'+input.sessionId+'/session/codex/sessions/2026/12/01/rollout-'+originalThread+'.jsonl',Buffer.from(JSON.stringify({type:'session_meta',payload:{id:originalThread}})+'\n'));
+   await tasks.store.write('sessions/'+input.sessionId+'/work/clean.py',Buffer.from('print("synthetic")'));
+   return {threadId:originalThread,units:[unit],receipt:status.preload_receipt!,isolationReceipt:{synthetic:true},
    usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},data:{
     protocol:'P07-CANDIDATE-1',schema_sha256:contentHash(schema),records:[{record_id:recordId,ordinal:0,disposition:'ACCEPTED',
      fields:[{field_id:'name',raw_text:'张三',typed_value:'张三',status:'EXTRACTED',evidence_ids:[evidenceId],unit:null,transform_chain:[]}],issue_ids:[],exclusion_reason:null}],
     issues:[],evidence:[{evidence_id:evidenceId,unit_id:unit.unit_id,excerpt:'张三',locator:unit.locator}],
     coverage:[{unit_id:unit.unit_id,disposition:'READ',reason:null}],limitations:[]}};}};
- const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,error=>{throw error;});
+ const errors:unknown[]=[];
+ const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,error=>{errors.push(error);});
+ const prepare=engine.publisher.prepare.bind(engine.publisher);let injected=false;
+ engine.publisher.prepare=async(...args)=>{if(!injected){injected=true;throw new AppError('SYNTHETIC_IO_INTERRUPTION',503,'Synthetic controlled interruption after checkpoint.',{},true);}return prepare(...args);};
  await db.admin.query("UPDATE p07.jobs SET status='DONE' WHERE kind IN('BOOTSTRAP','ANALYZE') AND owner_id=$1",[owner]);
  const batch=await engine.claim('synthetic-worker');expect(batch?.kind).toBe('BATCH');
  await engine.process(batch!,new AbortController().signal);
+ expect(modelCalls).toBe(1);expect(errors).toHaveLength(1);expect(errors[0]).toMatchObject({code:'SYNTHETIC_IO_INTERRUPTION'});
+ expect((await db.admin.query('SELECT status FROM p07.jobs WHERE id=$1',[batch!.id])).rows[0].status).toBe('READY');
+ const beforeRecovery=(await db.admin.query("SELECT e.kind,e.compute_ms FROM p07.run_budget_events e JOIN p07.stage_attempts a ON a.id=e.attempt_id WHERE e.run_id=$1 AND a.stage='AGENT_BATCH' ORDER BY e.kind",[run.run_id])).rows;
+ expect(beforeRecovery.map(e=>e.kind)).toEqual(['CONSUME','RELEASE','RESERVE']);
+ expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(1);
+ await db.admin.query('UPDATE p07.jobs SET available_at=now() WHERE id=$1',[batch!.id]);
+ const recoveredEngine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,error=>{errors.push(error);});
+ const recoveredJob=await recoveredEngine.claim('synthetic-recovery-worker');expect(recoveredJob!.id).toBe(batch!.id);expect(recoveredJob!.fence).toBeGreaterThan(batch!.fence);
+ await recoveredEngine.process(recoveredJob!,new AbortController().signal);
+ expect(errors).toHaveLength(1);expect(modelCalls).toBe(1);
+ expect((await db.admin.query("SELECT e.kind,e.compute_ms FROM p07.run_budget_events e JOIN p07.stage_attempts a ON a.id=e.attempt_id WHERE e.run_id=$1 AND a.stage='AGENT_BATCH' ORDER BY e.kind",[run.run_id])).rows).toEqual(beforeRecovery);
+ expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_turns WHERE job_id=$1',[batch!.id])).rows[0].n).toBe(1);
+ const hostStages=(await db.admin.query("SELECT a.attempt_no,a.status,count(e.id)::integer events FROM p07.stage_attempts a JOIN p07.run_budget_events e ON e.attempt_id=a.id WHERE a.run_id=$1 AND a.stage='HOST_FINALIZE' GROUP BY a.id ORDER BY a.attempt_no",[run.run_id])).rows;
+ expect(hostStages).toEqual([{attempt_no:1,status:'FAILED',events:3},{attempt_no:2,status:'SUCCEEDED',events:3}]);
+ const consumed=(await db.admin.query("SELECT coalesce(sum(CASE WHEN kind IN('RESERVE','CONSUME') THEN compute_ms ELSE -compute_ms END),0)::bigint n FROM p07.run_budget_events WHERE run_id=$1",[run.run_id])).rows[0].n;
+ expect(consumed).toBeGreaterThan(0);expect(consumed).toBeLessThanOrEqual(900000);
  const delivered=await tx(async t=>(await t.query('SELECT * FROM p07.result_versions WHERE run_id=$1',[run.run_id])).rows[0]);
  const jobState=(await db.admin.query('SELECT status,last_error_code FROM p07.jobs WHERE id=$1',[batch!.id])).rows[0];
  expect(jobState).toMatchObject({status:'DONE'});expect(delivered).toBeDefined();
@@ -152,6 +175,7 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
   expect(scopeUse.details).toMatchObject({protocol:'P07-COVERAGE-USAGE-1',usage:'USED',semantic_completeness:'NOT_CERTIFIED',record_ids:[publishedRow]});
  const cleanup=await engine.claim('synthetic-worker');expect(cleanup?.kind).toBe('CLEANUP');
  await engine.process(cleanup!,new AbortController().signal);
+ expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(0);
  const closed=await tx(t=>tasks.readSession(t,init.session_id));expect(closed).toMatchObject({status:'CLOSED',cleanup_status:'SUCCEEDED',result_files_preserved:true});
  await expect(tasks.store.read(planRef)).rejects.toThrow();
  expect(stopped).toBeGreaterThan(0);
@@ -225,4 +249,77 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
   expect((await tx(async t=>(await t.query('SELECT count(*)::integer n FROM p07.record_lineage')).rows[0])).n).toBe(0);
   const purgedCoverage=await tx(async t=>(await t.query('SELECT reason,details FROM p07.coverage_entries WHERE run_id=$1',[run.run_id])).rows[0]);
   expect(purgedCoverage).toEqual({reason:null,details:{}});
+});
+
+it('verifies completed bootstrap/analysis/adjustment checkpoints before resuming the exact original thread',async()=>{
+ const init=await tx(t=>tasks.session(t,actor,{client_request_id:newId(),skill_release_id:'synthetic-test-only'}));
+ const thread=newId(),calls:string[]=[],errors:unknown[]=[];let sourceUnit:SourceUnit|undefined;
+ const receipt={bootstrap_completed:true as const,host_composition_verified:true as const,loaded_file_count:9,skill_manifest_sha256:skillHash,context_sha256:execution.skill_context_sha256};
+ const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',skill:{manifestHash:skillHash} as never,snapshot:async()=>execution,stop:async()=>{},run:async input=>{
+  expect(input.threadId).toBe(calls.length?thread:null);if(input.threadId)await expect(input.onThread!(newId())).rejects.toMatchObject({code:'CHECKPOINT_THREAD_MISMATCH'});calls.push(input.phase);
+  await tasks.store.prepareSession(input.sessionId);await input.onThread!(thread);
+  await tasks.store.write('sessions/'+input.sessionId+'/session/codex/sessions/2026/12/01/rollout-'+thread+'.jsonl',Buffer.from(JSON.stringify({type:'session_meta',payload:{id:thread}})+'\n'));
+  await tasks.store.write('sessions/'+input.sessionId+'/work/step-'+calls.length+'.txt',Buffer.from(input.phase));
+  if(input.phase!=='BOOTSTRAP'&&!sourceUnit){const source=input.sources.find(s=>s.role==='SOURCE')!;sourceUnit={unit_id:newId(),source_id:source.id,ordinal:0,kind:'TEXT_SPAN',text:'合成姓名',sha256:sha256('合成姓名'),readability:'READABLE',confidence:null,limitations:[],locator:{version:'P07-LOCATOR-1',kind:'TEXT_SPAN',page_or_ordinal:0,span:[0,4],bbox:null,path:null}};}
+  return {threadId:thread,units:sourceUnit?[sourceUnit]:[],receipt,isolationReceipt:{synthetic:true},usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},
+   data:input.phase==='BOOTSTRAP'?{protocol:'P07-BOOTSTRAP-1',ready:true}:{protocol:'P07-ANALYSIS-1',schema,suggestions:[],preview_records:[],evidence:[],unmapped_important:[],strategy_summary:'Explicit synthetic full-scope analysis.',estimated_records:1,limitations:[],coverage:[{unit_id:sourceUnit!.unit_id,disposition:'READ',reason:null}]}};
+ }};
+ const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,e=>{errors.push(e);});
+ const bootstrap=await engine.claim('checkpoint-bootstrap');expect(bootstrap?.kind).toBe('BOOTSTRAP');await engine.process(bootstrap!,new AbortController().signal);expect(errors).toEqual([]);
+ expect((await tx(t=>tasks.readSession(t,init.session_id))).status).toBe('READY_FOR_INPUT');
+ const task=await tx(t=>tasks.create(t,actor,{mode:'DISCOVER',agent_session_id:init.session_id,client_request_id:newId()}));
+ await tx(t=>insertRow(t,'consents',{id:newId(),owner_id:owner,policy_id:'bfe873aa-192a-43f6-8c64-673d04372700',scope:'PROCESS_DATA',action:'GRANT',effective_at:new Date()}));
+ const source=await tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',text:'合成姓名',expected_task_version:task.version}));
+ await tx(t=>tasks.analyze(t,actor,task.task_id,{agent_session_id:init.session_id,source_set_version:source.source_set_version,goal_version:task.goal_version}));
+ const analyze=await engine.claim('checkpoint-analysis');expect(analyze?.kind).toBe('ANALYZE');await engine.process(analyze!,new AbortController().signal);expect(errors).toEqual([]);
+ const proposal=await tx(t=>tasks.proposal(t,task.task_id));
+ await tx(t=>tasks.revise(t,actor,task.task_id,{expected_proposal_version:proposal.version,instruction:'保留字段，复核全部资料。'}));
+ const adjust=await engine.claim('checkpoint-adjust');expect(adjust?.kind).toBe('ADJUST');await engine.process(adjust!,new AbortController().signal);expect(errors).toEqual([]);
+ expect(calls).toEqual(['BOOTSTRAP','ANALYZE','ADJUST']);
+ expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(3);
+ const session=await tx(t=>tasks.readSession(t,init.session_id));await tx(t=>tasks.closeSession(t,actor,init.session_id,{expected_version:session.version,reason:'Synthetic checkpoint lifecycle cleanup'}));
+ const cleanup=await engine.claim('checkpoint-cleanup');expect(cleanup?.kind).toBe('CLEANUP');await engine.process(cleanup!,new AbortController().signal);
+ expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(0);
+});
+
+it('blocks incomplete-thread replay even if diagnostic reporting throws, then reliably cleans that session',async()=>{
+ const init=await tx(t=>tasks.session(t,actor,{client_request_id:newId(),skill_release_id:'synthetic-test-only'}));
+ await tasks.store.prepareSession(init.session_id);const thread=newId();let calls=0,reports=0;
+ await db.admin.query('UPDATE p07.agent_sessions SET codex_thread_id=$2 WHERE id=$1',[init.session_id,thread]);
+ const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',skill:{manifestHash:skillHash} as never,snapshot:async()=>execution,stop:async()=>{},run:async()=>{calls++;throw new Error('must not execute');}};
+ const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,()=>{reports++;throw new Error('synthetic logger unavailable');});
+ const job=await engine.claim('checkpoint-missing');expect(job?.kind).toBe('BOOTSTRAP');await engine.process(job!,new AbortController().signal);
+ expect(calls).toBe(0);expect(reports).toBe(1);
+ expect((await db.admin.query('SELECT status,last_error_code FROM p07.jobs WHERE id=$1',[job!.id])).rows[0]).toEqual({status:'DEAD',last_error_code:'CHECKPOINT_UNAVAILABLE'});
+ const cleanup=await engine.claim('checkpoint-missing-cleanup');expect(cleanup?.kind).toBe('CLEANUP');await engine.process(cleanup!,new AbortController().signal);
+ expect((await tx(t=>tasks.readSession(t,init.session_id))).status).toBe('CLOSED');
+});
+
+it('keeps Host recovery budget idempotent, rejects exhaustion and conservatively settles a fenced lost stage',async()=>{
+ const run=(await db.admin.query('SELECT id,contract_id FROM p07.runs WHERE owner_id=$1 AND parent_run_id IS NULL LIMIT 1',[owner])).rows[0];
+ const id=newId(),lease='synthetic-host-budget',job={id,owner_id:owner,run_id:run.id,operation_id:null,kind:'BATCH',payload:{},fence:1,lease_owner:lease,attempts:11};
+ await db.admin.query("INSERT INTO p07.jobs(id,owner_id,run_id,kind,status,dedupe_key,fence,lease_owner,lease_until,attempts) VALUES($1,$2,$3,'BATCH','LEASED',$5,1,$4,now()+interval '60 seconds',11)",[id,owner,run.id,lease,'synthetic-budget:'+id]);
+ const rollback=new Error('SYNTHETIC_ROLLBACK');
+ await expect(db.worker.withOwner(owner,async t=>{
+  const budget=await reserveHostBudget(t,job,run.contract_id,run.id,performance.now()-900001);
+  await expect(settleHostBudget(t,job,budget,true)).rejects.toMatchObject({code:'COMPUTE_BUDGET_EXCEEDED'});
+  await settleHostBudget(t,job,budget,false);await settleHostBudget(t,job,budget,false);
+  const rows=(await t.query('SELECT kind,compute_ms FROM p07.run_budget_events WHERE attempt_id=$1 ORDER BY kind',[budget.id])).rows;
+  expect(rows).toEqual([{kind:'CONSUME',compute_ms:budget.limit},{kind:'RELEASE',compute_ms:budget.limit},{kind:'RESERVE',compute_ms:budget.limit}]);throw rollback;
+ })).rejects.toBe(rollback);
+ await expect(db.worker.withOwner(owner,async t=>{
+  const budget=await reserveHostBudget(t,job,run.contract_id,run.id,performance.now()-10);
+  await t.query('UPDATE p07.jobs SET fence=2 WHERE id=$1',[id]);const next={...job,fence:2};
+  await settleLostHostBudgets(t,next,budget.contract,run.id);await settleLostHostBudgets(t,next,budget.contract,run.id);
+  const stage=(await t.query('SELECT status FROM p07.stage_attempts WHERE id=$1',[budget.id])).rows[0];expect(stage.status).toBe('LOST');
+  const events=(await t.query('SELECT kind,compute_ms,estimated FROM p07.run_budget_events WHERE attempt_id=$1 ORDER BY kind',[budget.id])).rows;
+  expect(events).toHaveLength(3);expect(events[0]).toMatchObject({kind:'CONSUME',estimated:true});expect(events[0]!.compute_ms).toBeGreaterThanOrEqual(0);expect(events[0]!.compute_ms).toBeLessThanOrEqual(budget.limit);throw rollback;
+ })).rejects.toBe(rollback);
+ await expect(db.worker.withOwner(owner,async t=>{
+  const budget=await reserveHostBudget(t,job,run.contract_id,run.id,performance.now());
+  await expect(reserveHostBudget(t,{...job,attempts:12},run.contract_id,run.id,performance.now())).rejects.toMatchObject({code:'COMPUTE_BUDGET_EXCEEDED'});
+  await expect(reserveHostBudget(t,{...job,run_id:newId()},run.contract_id,run.id,performance.now())).rejects.toMatchObject({code:'CHECKPOINT_BUDGET_MISMATCH'});
+  await expect(settleLostHostBudgets(t,job,budget.contract,run.id)).rejects.toMatchObject({code:'CHECKPOINT_BUDGET_MISMATCH'});throw rollback;
+ })).rejects.toBe(rollback);
+ await db.admin.query("UPDATE p07.jobs SET status='DONE',lease_owner=NULL,lease_until=NULL WHERE id=$1",[id]);
 });

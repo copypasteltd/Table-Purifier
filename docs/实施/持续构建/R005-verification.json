@@ -1,0 +1,207 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R005",
+  "date": "2026-12-01",
+  "baseline": "7235a267c388dd2c815ad6f10645e413bb5651f6",
+  "phase": "IN_PROGRESS",
+  "scope": "COMPLETED_TURN_DUAL_CHECKPOINT_AND_ORIGINAL_BUDGET_RECOVERY_SUBSET",
+  "checks": [
+    {
+      "check": "early incomplete Worker integration type check",
+      "status": "FAILED_IMPLEMENTATION_IN_PROGRESS",
+      "reason": "checkpointScope/saveCheckpoint methods missing until implemented; an erroneous uncommitted tail edit was restored against HEAD before tests and full diff review. No baseline methods removed or constraints relaxed."
+    },
+    {
+      "check": "checkpoint file boundary unit suite",
+      "status": "PASS_EARLIER_SOURCE",
+      "cases": 10
+    },
+    {
+      "check": "completed-turn pre-publication interruption recovery",
+      "status": "PASS_EXPLICIT_RUNTIME_FIXTURE",
+      "tests": 11,
+      "facts": [
+        "one model call and one original turn despite new worker/fence",
+        "original model reservation/settlement reused",
+        "nine files published and runtime checkpoints purged"
+      ]
+    },
+    {
+      "check": "Host cost review",
+      "status": "CORRECTED_BEFORE_FINAL",
+      "reason": "Added separate HOST_FINALIZE reservations, atomic handoff, independent recovery cost, publication-transaction settlement and conservative estimated lost-stage settlement rather than treating Host recovery as free compute."
+    },
+    {
+      "check": "Host budget targeted test first attempt",
+      "status": "FAILED_NEW_TEST_SYNTAX",
+      "exit_code": 2,
+      "reason": "New SQL string quoting corrected; no test assertions, schema or timeouts weakened."
+    },
+    {
+      "check": "full test suite earlier source",
+      "status": "FAILED_NEW_FIXTURE_PARAMETER_TYPES",
+      "exit_code": 1,
+      "test_files_passed": 18,
+      "test_files_failed": 1,
+      "tests_passed": 144,
+      "tests_failed": 1,
+      "reason": "Synthetic job INSERT reused UUID parameter as text dedupe_key. Separate text parameter fixes fixture; no DB constraints changed."
+    },
+    {
+      "check": "targeted fixture cast attempt",
+      "status": "FAILED_NEW_FIXTURE_PARAMETER_TYPES",
+      "exit_code": 1,
+      "tests_passed": 13,
+      "tests_failed": 1,
+      "reason": "Casting shared parameter still caused inconsistent UUID/text deduction; replaced with independent text parameter."
+    },
+    {
+      "check": "checkpoint and native-workflow final targeted recovery cases",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 14,
+      "test_files": 2
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_BEFORE_FINAL_THREAD_GUARD",
+      "exit_code": 0,
+      "test_files": 19,
+      "tests_passed": 145,
+      "tests_failed": 0,
+      "tests_skipped": 0
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE_WITH_THREAD_REBIND_GUARD",
+      "exit_code": 0,
+      "test_files": 19,
+      "tests_passed": 145,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "checkpoint_unit_cases": 10,
+      "workflow_integration_cases": 4,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 904644,
+      "douyin_bytes": 910918
+    },
+    {
+      "check": "compiled module execution digest",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DB",
+      "host_sha256": "275b4c3ba4e6319f3e3550fab83c231c9404d32608b9e134fefa6af9986558fc",
+      "project_root_matches": true
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "check": "numbered inventory coverage",
+      "status": "PASS_COUNTS_AND_UNIQUE_IDS_ONLY",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66
+    },
+    {
+      "check": "owned test initdb/postgres/vitest processes after final build",
+      "status": "NONE_REMAINING"
+    }
+  ],
+  "bounds": {
+    "inventory_roots": [
+      "work",
+      "proposal",
+      "session"
+    ],
+    "files_and_directories": 4000,
+    "max_file_bytes": 50000000,
+    "total_bytes": 200000000,
+    "max_depth": 18,
+    "manifest_bytes": 2000000,
+    "thread_index_files": 20,
+    "automatic_completed_turn_recovery_retries": 1
+  },
+  "remaining": [
+    "live CLI 0.164.0 thread file layout and resumability",
+    "Linux cgroup and fsync/power-loss durability",
+    "mid-model interruption recovery and query-before-replay for unknown external effects",
+    "Host compute hard-stop/performance acceptance",
+    "orphan checkpoint reconciliation/GC",
+    "G11 bounded repair loop"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform payment/refund",
+    "native mini-program devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "migrations_changed": false,
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5811,
+      "sha256": "84bc59714f3eb9d1dda0baa1bfae89d90eda9042fe57b780643a923779ca1656"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 46307,
+      "sha256": "a678cc6af6c1d3d28f648976b6628a388ee0eb0fedff55b9fc25eacb7b33280c"
+    },
+    {
+      "path": "src/worker/publication.ts",
+      "bytes": 13032,
+      "sha256": "70fae77a8d780153fe03c34c8569c52fca3ac937c5ae73943bfc21069064a6f1"
+    },
+    {
+      "path": "src/worker/checkpoints.ts",
+      "bytes": 11747,
+      "sha256": "09dc295518bb422cc112db44c3be5c852289edaccdf7dacf92ba528b3ada12f4"
+    },
+    {
+      "path": "src/worker/host-budget.ts",
+      "bytes": 6551,
+      "sha256": "9819d7ea61543a5c11d50f4f0c211e9e7103bcc6a26cda8131294df27dc914f8"
+    },
+    {
+      "path": "tests/unit/checkpoints.test.ts",
+      "bytes": 7276,
+      "sha256": "6020f12b8dcab8b650875781efc54bc1dc08e6626f23ff9c9d0b0bb341301a63"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 41037,
+      "sha256": "6ab115116bd0a8b94773e36885bc772c31776cb2c9e4c2613e96af12ade35844"
+    }
+  ],
+  "runtime_facts": [
+    "pre-publication fault recovers under higher fence with a single model call and original turn",
+    "original model RESERVE/RELEASE/CONSUME unchanged across recovery",
+    "Host finalize stages separately consume original remaining budget and settle in publication transaction",
+    "bootstrap/analysis/adjustment verify previous thread/files and reject SDK callback rebinding",
+    "missing checkpoint forbids model replay, even when diagnostic callback throws",
+    "budget exhaustion, idempotent settlement and conservative fenced LOST-stage cases pass",
+    "normal cleanup removes checkpoints and runtime but retains nine independent files"
+  ]
+}

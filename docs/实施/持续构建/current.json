@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R004",
+  "round": "R005",
   "full_goal_complete": false,
-  "code_baseline": "4f048b0a51c0981a33e869a9ac49a44cac0d5c3e",
+  "code_baseline": "7235a267c388dd2c815ad6f10645e413bb5651f6",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R004-verification.json",
+  "last_evidence": "R005-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -106,16 +106,19 @@
     {
       "id": "G12",
       "title": "完整检查点写入和崩溃恢复未实现",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "持久thread+文件双检查点与输入版本，接管校验原fence/预算/文件；丢失/损坏不盲重跑。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_COMPLETED_TURN_SUBSET",
+      "evidence": [
+        "R005-verification.json"
+      ],
+      "remaining": "Completed-turn thread/file/source/scope/runtime checkpoints and original-job result reuse implemented; live CLI thread layout, Linux durability/cgroup/hard-stop, mid-model interruption recovery and orphan reconciliation remain open."
     },
     {
       "id": "G13",
       "title": "模型版本及执行预算没有完整按已售快照读取",
       "status": "LOCAL_VERIFIED_SUBSET",
       "evidence": [
-        "R003-verification.json"
+        "R003-verification.json",
+        "R005-verification.json"
       ],
       "remaining": "Original session/contract budget and runtime identities are persisted and enforced; real model version guarantees, complete Python/CLI resource environment and operational version retention acceptance remain open. G11/G12 recovery is separate."
     },
@@ -247,9 +250,10 @@
       "title": "验收映射、质量/故障/性能自动化未齐备",
       "status": "IN_PROGRESS",
       "evidence": [
-        "R002-verification.json"
+        "R002-verification.json",
+        "R005-verification.json"
       ],
-      "remaining": "115 local cases and native-source builds pass; 240-case mapping, real model/device/finance and performance/fault evidence remain open."
+      "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
     {
       "id": "G32",

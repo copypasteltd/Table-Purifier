@@ -74,7 +74,7 @@ export class Publisher {
   if(!content)return null;const publication=JSON.parse(content.toString('utf8')) as Publication;
   invariant(publication.protocol==='P07-PUBLICATION-1','PUBLICATION_RESUME_MISMATCH','结果恢复凭据无效。',503);return publication;
  }
- async publish(job:Job,session:SessionRow,run:RunRow,contract:ContractRow,binding:BindingRow,sources:SourceRow[],publication:Publication):Promise<void>{
+ async publish(job:Job,session:SessionRow,run:RunRow,contract:ContractRow,binding:BindingRow,sources:SourceRow[],publication:Publication,beforeCommit?:(tx:Transaction)=>Promise<void>):Promise<void>{
   const {reservation:r,validated:v,expected}=publication;
   const stored=await this.store.persistResults(session.id,job.owner_id,r.resultId,expected);
   await this.db.withOwner(job.owner_id,async tx=>{
@@ -115,6 +115,7 @@ export class Publisher {
    await insertRow(tx,'artifact_sets',{id:r.artifactSetId,owner_id:job.owner_id,run_id:run.id,result_id:r.resultId,status:'READY',manifest_sha256:manifest.sha256});
    await insertMany(tx,'artifacts',stored.map(s=>{const name=s.key.split('/').at(-1)! as ResultFileName;return {id:newId(),owner_id:job.owner_id,
     artifact_set_id:r.artifactSetId,name,object_key:s.key,sha256:s.sha256,byte_count:s.bytes,media_type:MEDIA[name]};}));
+   await beforeCommit?.(tx);
    await tx.query("UPDATE p07.runs SET execution_status='SUCCEEDED',quality_status=$2,current_stage='COMPLETE',finished_at=now(),version=version+1,result_summary=$3 WHERE id=$1",
     [run.id,v.quality,{counts:v.counts,coverage:v.coverage}]);
    await tx.query('UPDATE p07.tasks SET current_result_id=$2,version=version+1,updated_at=now() WHERE id=$1',[task.id,r.resultId]);
