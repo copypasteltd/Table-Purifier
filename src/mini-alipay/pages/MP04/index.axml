@@ -6,7 +6,8 @@
 <b-confirmation a:if="{{!quote&&!order}}" title="先核对方案，再查看费用" text="确认后仍需核对报价并在原平台付款。"><button class="button primary" data-action="confirm-plan" onTap="onAction" disabled="{{loading||!bindingId}}">确认方案并预估费用</button></b-confirmation>
 <button a:if="{{quote&&!order}}" class="button" data-action="confirm-plan" onTap="onAction" disabled="{{loading}}">重新预估当前方案费用</button>
 <b-capability a:if="{{quote&&quote.access_mode!=='PAID'&&!correction.is_correction}}" title="当前环境尚未开放收银" text="资料不会自动进入批量产出，可返回继续调整方案。"/>
-<button a:if="{{quote.access_mode==='PAID'&&!correction.is_correction&&(!order||order.payment_status!=='CONFIRMED')}}" class="button primary" data-action="checkout" onTap="onAction" disabled="{{loading}}">按所示原单位金额去付款</button>
+<button a:if="{{canCheckout&&!correction.is_correction&&(!order||order.payment_status!=='CONFIRMED')}}" class="button primary" data-action="checkout" onTap="onAction" disabled="{{loading}}">按所示原单位金额去付款</button>
+<b-capability a:if="{{tradeUnavailable&&!correction.is_correction}}" title="当前原环境不能继续收银" text="新交易准入已变化。请重新核对原方案与费用；已有原单仍可查询，不会改用其他平台付款。"/>
 <b-confirmation a:if="{{correction.is_correction}}" title="原订单纠错" text="本次仍展示整理估费。经售后核实后由原实付权益覆盖，无需再次付款。"><view>审核状态：{{correction.authorization.status==='APPROVED'?'已批准原单纠错':correction.authorization.status==='USED'?'已进入生产':'待售后核对'}}</view><button class="button" data-action="go-MP18" onTap="onAction">提交说明与限时资料授权</button><button a:if="{{correction.authorization.status==='APPROVED'}}" class="button primary" data-action="start-correction" onTap="onAction" disabled="{{loading||!quote.quote_id}}">核验原实付权益并开始纠错</button></b-confirmation>
 <button a:if="{{order}}" class="button" data-action="view-order" data-id="{{order.order_id}}" onTap="onAction">查询原订单与付款状态</button>
 <button a:if="{{order.payment_status==='CONFIRMED'}}" class="button primary" data-action="start-run" onTap="onAction" disabled="{{loading}}">付款已核实，开始批量整理</button>

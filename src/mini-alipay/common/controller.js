@@ -1050,6 +1050,10 @@ var brand = {
 // miniapp/src/controller.js
 var STATUS = { INITIALIZING: "\u6B63\u5728\u51C6\u5907\u6574\u7406\u4F1A\u8BDD", READY_FOR_INPUT: "\u4F1A\u8BDD\u5DF2\u5C31\u7EEA\uFF0C\u53EF\u4EE5\u63D0\u4EA4\u8D44\u6599", INPUT_RECEIVED: "\u8D44\u6599\u5DF2\u63A5\u6536\uFF0C\u7B49\u5F85\u5206\u6790", ANALYZING: "\u6B63\u5728\u7406\u89E3\u5168\u90E8\u5DF2\u63D0\u4EA4\u8D44\u6599", WAITING_CONFIRMATION: "\u89C4\u8303\u8349\u6848\u5DF2\u51C6\u5907\u597D\uFF0C\u8BF7\u786E\u8BA4", QUOTABLE: "\u65B9\u6848\u5DF2\u786E\u8BA4\uFF0C\u53EF\u4EE5\u9884\u4F30\u8D39\u7528", AWAITING_PAYMENT: "\u7B49\u5F85\u539F\u5E73\u53F0\u786E\u8BA4\u4ED8\u6B3E", BATCH_QUEUED: "\u5DF2\u6838\u5B9E\u4ED8\u6B3E\uFF0C\u7B49\u5F85\u6574\u7406", BATCH_RUNNING: "\u6B63\u5728\u6279\u91CF\u6574\u7406", PERSISTING_RESULTS: "\u6B63\u5728\u4FDD\u5B58\u5E76\u6838\u9A8C\u7ED3\u679C", RELEASING_RUNTIME: "\u7ED3\u679C\u4E0E\u4EFB\u52A1\u73AF\u5883\u5206\u522B\u5904\u7406\uFF0C\u6B63\u5728\u6E05\u7406\u73AF\u5883", CLOSED: "\u4EFB\u52A1\u73AF\u5883\u5DF2\u6E05\u7406\uFF0C\u7ED3\u679C\u7EE7\u7EED\u4FDD\u7559", FAILED: "\u6574\u7406\u672A\u5B8C\u6210\uFF0C\u8BF7\u67E5\u770B\u8BA2\u5355\u4E0E\u552E\u540E", CANCELED: "\u6574\u7406\u5DF2\u505C\u6B62", INITIALIZATION_FAILED: "\u4F1A\u8BDD\u51C6\u5907\u5931\u8D25\uFF0C\u8BF7\u91CD\u8BD5" };
 var labels = { CONFIRMED: "\u670D\u52A1\u7AEF\u5DF2\u6838\u5B9E\u4ED8\u6B3E", PENDING: "\u7B49\u5F85\u4ED8\u6B3E\u786E\u8BA4", UNKNOWN: "\u72B6\u6001\u5F85\u6838\u5BF9", NOT_CREATED: "\u5C1A\u672A\u53D1\u8D77\u652F\u4ED8", DELIVERABLE: "\u7ED3\u679C\u53EF\u9886\u53D6", DELIVERED: "\u5DF2\u786E\u8BA4\u53D6\u7528", NONE: "\u65E0\u9000\u6B3E\u7533\u8BF7", SUCCEEDED: "\u5DF2\u5B8C\u6210", PROCESSING: "\u5904\u7406\u4E2D", REQUESTED: "\u5DF2\u7533\u8BF7", PARTIAL: "\u90E8\u5206\u9000\u6B3E", FULL: "\u5168\u989D\u9000\u6B3E", NOT_STARTED: "\u5C1A\u672A\u751F\u4EA7", IN_PROGRESS: "\u6B63\u5728\u5C65\u7EA6" };
+var checkoutEnabled = (order) => {
+  var _a3;
+  return ((_a3 = order == null ? void 0 : order.allowed_actions) == null ? void 0 : _a3.some((a) => a.action === "CHECKOUT" && a.enabled === true)) === true;
+};
 var writable = () => state.session && ["READY_FOR_INPUT", "INPUT_RECEIVED", "WAITING_CONFIRMATION", "QUOTABLE"].includes(state.session.status);
 function values(record, schema) {
   return record.fields.map((f) => {
@@ -1073,6 +1077,8 @@ function createPage(page) {
       authRequired: false,
       recovery: null,
       conflictVersions: "",
+      canCheckout: false,
+      tradeUnavailable: false,
       phase: "",
       ready: false,
       mode: "DISCOVER",
@@ -1240,7 +1246,7 @@ function createPage(page) {
       return refreshTask();
     },
     async refresh() {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z;
       await authenticate();
       if (this.scopeOwner && this.scopeOwner !== state.accountId) {
         this.route = {};
@@ -1291,7 +1297,7 @@ function createPage(page) {
       if (state.task && ["MP01", "MP02", "MP03"].includes(page)) this.setData({ uploadItems: await refreshUploads() });
       if (state.correction && !state.task) this.setData({ mode: "PROVIDED", notice: "\u8FD9\u662F\u539F\u5355\u7EA0\u9519\u7684\u65B0\u4F1A\u8BDD\u3002\u8BF7\u91CD\u4F20\u9700\u8981\u6838\u5BF9\u7684\u539F\u59CB\u8D44\u6599\uFF0C\u5206\u6790\u786E\u8BA4\u540E\u518D\u63D0\u4EA4\u9650\u65F6\u552E\u540E\u5BA1\u6838\uFF1B\u5BA1\u6838\u901A\u8FC7\u524D\u4E0D\u6536\u53D6\u7B2C\u4E8C\u6B21\u8D39\u7528\u3002" });
       const env = environment();
-      if (!state.capability) state.capability = await api("/capabilities?" + Object.entries(env).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), "GET", null, null, true);
+      if (!state.capability || ["MP04", "MP16"].includes(page)) state.capability = await api("/capabilities?" + Object.entries(env).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), "GET", null, null, true);
       const sources = ((_e = (_d = state.task) == null ? void 0 : _d.sources) != null ? _e : []).map(sourceView), homeSources = sources.filter((s) => s.role !== "TEMPLATE");
       this.setData({
         session: state.session,
@@ -1326,10 +1332,10 @@ function createPage(page) {
         state.correction = correction.is_correction;
         this.setData({ correction });
         if (p.contract_id) state.confirmation = { contract_id: p.contract_id, contract_hash: p.contract_hash, confirmed_plan: p.plan };
-        if (p.order_id) state.order = await api("/orders/" + p.order_id);
-        this.setData({ quote: state.quote, order: state.order });
+        if (p.order_id || ((_p = state.order) == null ? void 0 : _p.order_id)) state.order = await api("/orders/" + ((_q = p.order_id) != null ? _q : state.order.order_id));
+        this.setData({ quote: state.quote, order: state.order, canCheckout: state.order ? checkoutEnabled(state.order) : ((_r = state.capability) == null ? void 0 : _r.commercial_enabled) === true && ((_s = state.quote) == null ? void 0 : _s.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_t = state.quote) == null ? void 0 : _t.access_mode) === "PAID" && ((_u = state.capability) == null ? void 0 : _u.commercial_enabled) !== true });
       }
-      if (((_p = state.task) == null ? void 0 : _p.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
+      if (((_v = state.task) == null ? void 0 : _v.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
       if (state.run && ["MP05", "MP08", "MP09", "MP10", "MP12"].includes(page)) {
         state.run = await api("/runs/" + state.run.run_id);
         this.setData({ run: state.run, stageLabel: state.run.stage === "AGENT_BATCH" ? "\u6574\u7406\u4E0E\u6821\u9A8C" : state.run.execution_status === "SUCCEEDED" ? "\u7ED3\u679C\u5DF2\u4FDD\u5B58" : "\u7B49\u5F85\u5904\u7406" });
@@ -1393,16 +1399,16 @@ function createPage(page) {
       }
       if (page === "MP16" && state.order) {
         state.order = await api("/orders/" + state.order.order_id);
-        this.setData({ order: state.order, paymentLabel: labels[state.order.payment_status], refundLabel: labels[state.order.refund_status], fulfillmentLabel: labels[state.order.fulfillment_status] });
+        this.setData({ order: state.order, canCheckout: checkoutEnabled(state.order), tradeUnavailable: ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order), paymentLabel: labels[state.order.payment_status], refundLabel: labels[state.order.refund_status], fulfillmentLabel: labels[state.order.fulfillment_status] });
       }
       if (page === "MP17") {
         this.setData({ policy: await api("/privacy/policies?environment=" + env.provider + "_" + env.os, "GET", null, null, true) });
-        const deletionId = (_r = (_q = this.data.deletion) == null ? void 0 : _q.deletion_request_id) != null ? _r : deletionReference();
+        const deletionId = (_x = (_w = this.data.deletion) == null ? void 0 : _w.deletion_request_id) != null ? _x : deletionReference();
         if (deletionId) this.setData({ deletion: await api("/data-deletion-requests/" + deletionId) });
       }
       if (page === "MP18" && state.correction) this.setData({ category: "\u5E73\u53F0\u7EA0\u9519", notice: "\u8BF7\u8BF4\u660E\u539F\u8D44\u6599\u4E2D\u7684\u9057\u6F0F\u6216\u9519\u8BEF\uFF0C\u5E76\u9009\u62E9\u662F\u5426\u6388\u6743\u552E\u540E\u9650\u65F6\u6838\u5BF9\u5F53\u524D\u4EFB\u52A1\u3002\u5BA1\u6838\u53EA\u8986\u76D6\u5DF2\u786E\u8BA4\u7684\u539F\u8D44\u6599\u7EA0\u9519\u8303\u56F4\u3002" });
       remember();
-      if (this.visible && (((_s = state.session) == null ? void 0 : _s.status) === "INITIALIZING" || page === "MP10" && ((_t = state.reworkSession) == null ? void 0 : _t.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
+      if (this.visible && (((_y = state.session) == null ? void 0 : _y.status) === "INITIALIZING" || page === "MP10" && ((_z = state.reworkSession) == null ? void 0 : _z.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
         clearTimeout(this.poller);
         this.poller = setTimeout(() => {
           if (this.visible) this.perform(() => this.refresh());
@@ -1745,6 +1751,9 @@ function createPage(page) {
           state.order = await this.write("order", "/orders", { quote_id: state.quote.quote_id, contract_hash: state.confirmation.contract_hash });
           remember();
         }
+        state.order = await api("/orders/" + state.order.order_id);
+        remember();
+        if (!checkoutEnabled(state.order)) throw new Error("\u5F53\u524D\u539F\u8BA2\u5355\u4E0D\u80FD\u7EE7\u7EED\u6536\u94F6\uFF0C\u8BF7\u67E5\u8BE2\u539F\u5355\u6216\u8054\u7CFB\u552E\u540E\uFF1B\u4E0D\u4F1A\u6539\u7528\u5176\u4ED6\u5E73\u53F0\u4ED8\u6B3E\u3002");
         const checkout = await this.write("checkout", "/orders/" + state.order.order_id + "/checkout", { expected_channel: provider });
         try {
           await pay(checkout.provider_checkout_payload);

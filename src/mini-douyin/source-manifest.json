@@ -226,8 +226,8 @@
     },
     {
       "path": "miniapp/src/controller.js",
-      "bytes": 44086,
-      "sha256": "04ee1fa6556ec0bb1e0d11429885acba3017b112f8e0f44c9765295f0a2d6f0d"
+      "bytes": 45029,
+      "sha256": "3efc6c977a1eab011609a5d4b8e026dcf68a566bf58e1c0c9250deee482ed2f4"
     },
     {
       "path": "miniapp/src/journal.js",
@@ -261,8 +261,8 @@
     },
     {
       "path": "miniapp/src/pages/MP04.xml",
-      "bytes": 3307,
-      "sha256": "cb03c957db50f72f7200b5816ef504cd440261b877cb986b4b296a92a2f0c4ed"
+      "bytes": 3536,
+      "sha256": "4e560e6b68f72aa8a8df71a232256b52d3969010f417cf2918aa232f8e2242d9"
     },
     {
       "path": "miniapp/src/pages/MP05.xml",
@@ -321,8 +321,8 @@
     },
     {
       "path": "miniapp/src/pages/MP16.xml",
-      "bytes": 1601,
-      "sha256": "69f6f04704210c1c0838d7ef5678db3dc1519b81e9286dd3f578802fd45dcfd3"
+      "bytes": 1751,
+      "sha256": "cf04aa493b0956c2a85b40295a5ac9dfb60286b01a240ab9928270a017f325a7"
     },
     {
       "path": "miniapp/src/pages/MP17.xml",
@@ -1123,8 +1123,8 @@
     },
     {
       "path": "pages/MP04/index.ttml",
-      "bytes": 4940,
-      "sha256": "a815309f44e9348eca7f7b5cd697457881c412b7e5e2e02d57eb1bf11d4c64e8"
+      "bytes": 5170,
+      "sha256": "fd7155764207512d03b7f39e3c182e1bbe3c4c40b28d28b1c681a74da07cd49f"
     },
     {
       "path": "pages/MP04/index.ttss",
@@ -1363,8 +1363,8 @@
     },
     {
       "path": "pages/MP16/index.ttml",
-      "bytes": 3220,
-      "sha256": "a5b2f4fc89f616dd0fc59acc972285822b9745f677c24957537dbbc5bd2f25ab"
+      "bytes": 3371,
+      "sha256": "1c5ce581a32b1d77bcef541d3cd32fc8c09f70a4e03aa730e8a32599a3663511"
     },
     {
       "path": "pages/MP16/index.ttss",
@@ -1413,8 +1413,8 @@
     },
     {
       "path": "common/controller.js",
-      "bytes": 128901,
-      "sha256": "78939793e7647fc286ac4f1a4215bc2afb887eb065d253c36b88dbdfe5a5b52d"
+      "bytes": 130320,
+      "sha256": "926e273fad538d716cb210e0be7d3bd954332ea9c668884a7ae80522880c73de"
     },
     {
       "path": "app.js",

@@ -121,6 +121,10 @@ window.__preview = {
      canResume:status==='ISSUED',canComplete:status==='RECEIVED',canLink:status==='COMPLETED',canAbandon:['ISSUED','RECEIVED','CORRUPT'].includes(status)}];
     await navigate(id);
   },
+  async trade(blocked=true,id='MP16'){
+    dispose();reset('quoted');state.order=await (await import('./client.js')).api('/orders/DEMO-NOT-A-REAL-ORDER');state.session.status='AWAITING_PAYMENT';
+    state.tradeBlocked=blocked;if(blocked)state.capability.commercial_enabled=false;await navigate(id);
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

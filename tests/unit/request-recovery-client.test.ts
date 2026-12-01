@@ -23,6 +23,8 @@ function harness(provider:string){
    if(p.url.endsWith('/auth/platform-sessions'))data={account_id:account,session_token:'a'.repeat(64),expires_at:new Date(Date.now()+3600000).toISOString()};
    else if(p.url.endsWith('/auth/context'))data={account_id:account,provider,app_alias:'test',status:'ACTIVE',process_consent_id:null};
    else if(p.url.includes('/request-recovery/'))data={protocol:'P07-REQUEST-RECOVERY-1',status:p.url.endsWith('/cancel')?'CANCELED':outcome,references:outcome==='COMMITTED'?{session_id:session}:{},replay_allowed:false,cancel_supported:true,observed_at:new Date().toISOString()};
+   else if(p.method==='GET'&&p.url.includes('/orders/')&&!p.url.includes('?'))data={order_id:p.url.split('/').at(-1),payment_status:'PENDING',fulfillment_status:'NOT_STARTED',refund_status:'NONE',allowed_actions:mode==='trade-malformed'?[]:[{action:'CHECKOUT',enabled:mode!=='trade-revoked',reason_code:mode==='trade-revoked'?'COMMERCE_UNAVAILABLE':null},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}]};
+   else if(p.method==='POST'&&p.url.endsWith('/checkout')&&mode==='query-only'){writeCalls++;data={order_id:p.url.split('/').at(-2),provider,provider_checkout_payload:{query_required:true},expires_at:null};}
    else if(p.method==='POST'){
     writeCalls++;if(mode==='held'){releaseHeld=()=>p.success(provider==='ALIPAY'?{status:200,data:{data:{session_id:session,status:'INITIALIZING',operation_id:newId()}}}:{statusCode:200,data:{data:{session_id:session,status:'INITIALIZING',operation_id:newId()}}});return;}if(mode==='timeout'){p.fail({});return;}if(mode==='auth'){status=401;data=null;}else if(mode==='conflict'){status=409;data=null;}else data={session_id:session,status:'INITIALIZING',operation_id:newId()};
    }else if(p.url.includes('/agent-sessions/'))data={session_id:session,version:1,status:'READY_FOR_INPUT'};
@@ -81,6 +83,15 @@ for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' production request
  it('does not drop a checkout receipt on a merchant UNKNOWN conflict and never calls platform pay while recovering',async()=>{
   const h=harness(provider),a=h.load();h.setMode('conflict');await expect(a.api('/orders/'+newId()+'/checkout','POST',{expected_channel:provider},newId())).rejects.toMatchObject({code:'VERSION_CONFLICT'});expect(a.pendingRecovery()).not.toBeNull();
   h.setMode('normal');h.setOutcome('ORDER_REFERENCE');await a.recoverOriginal();expect(a.recoveryView().status).toBe('ORDER_REFERENCE');expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);
+ });
+ it.each(['trade-revoked','trade-malformed'])('rereads original order before checkout and refuses %s without a write or native pay',async mode=>{
+  const h=harness(provider),a=h.load();await a.authenticate();a.state.order={order_id:newId(),payment_status:'PENDING',allowed_actions:[{action:'CHECKOUT',enabled:true}]};
+  h.setMode(mode);const page=a.createPage('MP16');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});await expect(page.act('continue-checkout')).rejects.toThrow();
+  expect(h.requests.filter(r=>r.method==='GET'&&r.url.endsWith('/orders/'+a.state.order.order_id))).toHaveLength(1);expect(h.counts().writeCalls).toBe(0);expect(h.counts().payCalls).toBe(0);page.onUnload();
+ });
+ it('keeps a query-only checkout result out of the native cashier',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();a.state.order={order_id:newId(),payment_status:'PENDING'};h.setMode('query-only');const page=a.createPage('MP16');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});
+  await page.act('continue-checkout');expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);expect(a.pendingRecovery()).toBeNull();page.onUnload();
  });
  it('preserves a version-conflict draft and safe versions without automatic refresh/overwrite',async()=>{
   const h=harness(provider),a=h.load(),page=a.createPage('MP02');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});page.setData({text:'UNSAVED_PRIVATE_TEXT'});h.setMode('conflict');

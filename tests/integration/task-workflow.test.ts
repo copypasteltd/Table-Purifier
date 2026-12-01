@@ -38,7 +38,7 @@ beforeAll(async()=>{db=await nativePostgres();await contracts.initialize();const
  const config=loadConfig({P07_ENV:'test',P07_TOKEN_SECRET:'test-only-secret-32-characters-long',P07_COMMERCE_ENABLED:'true',P07_ALIPAY_ENABLED:'true'},false);
  tasks=new TaskService(config,store,{enabled:true,skillReleaseId:'synthetic-test-only',skillHash,profileId:'synthetic-test-only',snapshot:async()=>execution});
  // Explicit synthetic verifier tests business gates, and is never installed by the application composition root.
- commerce=new CommerceService(config,tasks,new Map([['ALIPAY',{configured:true} as never]]),async()=>true);
+ commerce=new CommerceService(config,tasks,new Map([['ALIPAY',{configured:true,appAlias:actor.appAlias} as never]]),async()=>true);
  await db.admin.query("INSERT INTO p07.accounts(id,status) VALUES($1,'ACTIVE')",[owner]);
 });
 afterAll(async()=>{await db?.close();await rm(root,{recursive:true,force:true});});

@@ -34,6 +34,9 @@ export async function nativePostgres() {
   // This disposable test cluster uses immediate shutdown after all client pools
   // close: no shutdown checkpoint or recoverable DB is needed before its deletion.
   // Production shutdown and durability tests are deliberately not changed.
+  // pg_ctl start may leave a Windows launch helper holding its inherited cwd briefly.
+  // Use the stable project root; all data/log paths stay absolute and cluster-private.
+  // Never make the directory to be removed an inherited process working directory.
   let controlled=false;const execute=promisify(execFile);
   const binaryModule='@embedded-postgres/windows-x64';
   const windowsBinary=process.platform==='win32'?await import(binaryModule) as {pg_ctl:string}:null;
@@ -41,14 +44,14 @@ export async function nativePostgres() {
   if(pgControl&&!inside(PROJECT_ROOT,pgControl))throw new Error('Test pg_ctl must be project-local.');
   const start=async()=>{
     if(!pgControl){await postgres.start();return;}
-    controlled=true;await execute(pgControl,['-D',join(root,'data'),'-l',join(root,'postgres.log'),'-w','-t','30','-o',`-p ${port} -h 127.0.0.1 -c max_connections=30 -c shared_buffers=16MB`,'start'],{cwd:root,timeout:35_000,windowsHide:true,maxBuffer:64_000});
+    controlled=true;await execute(pgControl,['-D',join(root,'data'),'-l',join(root,'postgres.log'),'-w','-t','30','-o',`-p ${port} -h 127.0.0.1 -c max_connections=30 -c shared_buffers=16MB`,'start'],{cwd:PROJECT_ROOT,timeout:35_000,windowsHide:true,maxBuffer:64_000});
   };
   const stop=async()=>{
     if(!pgControl){await postgres.stop();return;}
     if(!controlled)return;
-    try{await execute(pgControl,['-D',join(root,'data'),'status'],{cwd:root,timeout:5_000,windowsHide:true,maxBuffer:64_000});}
+    try{await execute(pgControl,['-D',join(root,'data'),'status'],{cwd:PROJECT_ROOT,timeout:5_000,windowsHide:true,maxBuffer:64_000});}
     catch(error){if((error as {code?:unknown}).code===3){controlled=false;return;}throw error;}
-    await execute(pgControl,['-D',join(root,'data'),'-m','immediate','-w','-t','30','stop'],{cwd:root,timeout:35_000,windowsHide:true,maxBuffer:64_000});
+    await execute(pgControl,['-D',join(root,'data'),'-m','immediate','-w','-t','30','stop'],{cwd:PROJECT_ROOT,timeout:35_000,windowsHide:true,maxBuffer:64_000});
     controlled=false;
   };
   const bootstrapUrl=`postgresql://p07_test_admin:${password}@127.0.0.1:${port}/postgres`;

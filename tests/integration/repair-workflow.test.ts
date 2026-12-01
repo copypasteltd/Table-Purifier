@@ -28,7 +28,7 @@ async function fixture(){
  const store=new LocalStore(join(root,owner),PROJECT_ROOT);await store.initialize();
  const config=loadConfig({P07_ENV:'test',P07_TOKEN_SECRET:'test-only-secret-32-characters-long',P07_COMMERCE_ENABLED:'true',P07_ALIPAY_ENABLED:'true'},false);
  const tasks=new TaskService(config,store,{enabled:true,skillReleaseId:'synthetic-test-only',skillHash:execution.skill_manifest_sha256,profileId:execution.profile_id,snapshot:async()=>execution});
- const commerce=new CommerceService(config,tasks,new Map([['ALIPAY',{configured:true} as never]]),async()=>true);
+ const commerce=new CommerceService(config,tasks,new Map([['ALIPAY',{configured:true,appAlias:actor.appAlias} as never]]),async()=>true);
  const tx=<T>(fn:Parameters<typeof db.app.withOwner<T>>[1])=>db.app.withOwner(owner,fn);
  const session=await tx(t=>tasks.session(t,actor,{client_request_id:newId(),skill_release_id:'synthetic-test-only'}));await store.prepareSession(session.session_id);
  const receipt={bootstrap_completed:true as const,host_composition_verified:true as const,loaded_file_count:9,skill_manifest_sha256:execution.skill_manifest_sha256,context_sha256:execution.skill_context_sha256};

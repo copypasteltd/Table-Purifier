@@ -26,7 +26,7 @@ export interface BindingRow {id:string;task_id:string;source_set_id:string;propo
 export interface ContractRow {id:string;task_id:string;version:number;source_set_id:string;goal_version:number;mode:Schema['Mode'];
   schema_binding_id:string;contract_sha256:string;policy_snapshot:Schema['PolicySnapshot'];budget_snapshot:Schema['Budget'];runtime_snapshot?:unknown;confirmed_plan_id:string;budget_contract_id?:string|null;}
 export interface QuoteRow {id:string;contract_id:string;provider:Schema['Provider'];app_alias:string;os:string;sku_id:string;amount_minor:number;
-  amount_unit:string;expires_at:Date;capability_version:string;policy_snapshot:Schema['PolicySnapshot'];quote_sha256:string;}
+  amount_unit:string;expires_at:Date;capability_version:string;policy_snapshot:Schema['PolicySnapshot'];quote_sha256:string;origin_environment?:unknown;admission_snapshot?:unknown;admission_sha256?:string|null;}
 export interface OrderRow {id:string;owner_id:string;contract_id:string;quote_id:string;provider:Schema['Provider'];app_alias:string;sku_id:string;
   amount_minor:number;amount_unit:string;payment_status:Schema['PaymentStatus'];refund_status:Schema['RefundStatus'];fulfillment_status:Schema['FulfillmentStatus'];
   refunded_minor:number;refund_reserved_minor:number;version:number;updated_at:Date;reconciliation_required?:boolean;}

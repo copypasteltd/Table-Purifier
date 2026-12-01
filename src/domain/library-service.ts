@@ -82,7 +82,7 @@ export class LibraryService {
  async listOrders(tx:Transaction,actor:Actor,page:Page,status?:string):Promise<Schema['Data51']>{
   const scope={kind:'orders',status:status??null},after=this.results.after(actor.owner,scope,page.cursor),limit=page.limit??20;
   const rows=(await tx.query<OrderRow>(`SELECT * FROM p07.orders WHERE ($1::uuid IS NULL OR id>$1) AND($2::text IS NULL OR payment_status=$2) ORDER BY id LIMIT $3`,[after,status??null,limit+1])).rows;
-  return {items:rows.slice(0,limit).map(r=>this.commerce.orderView(r)),next_cursor:rows.length>limit?this.results.cursor(actor.owner,scope,rows[limit-1]!.id):null};
+  return {items:await Promise.all(rows.slice(0,limit).map(r=>this.commerce.currentOrderView(tx,actor,r))),next_cursor:rows.length>limit?this.results.cursor(actor.owner,scope,rows[limit-1]!.id):null};
  }
  async ticket(tx:Transaction,actor:Actor,body:Body<'52'>|Body<'31'>,orderId?:string):Promise<Schema['Ticket']>{
   if(orderId)await get(tx,'orders',orderId);

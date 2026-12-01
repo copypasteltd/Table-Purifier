@@ -16,6 +16,10 @@ This revision brings the initial frontend closer to the retained B design. It pr
 
 沿用B组件，首页/资料/规范页增加原upload状态卡：明确核对回执、选择同摘要原文件续传、完成并加入范围、放弃未完成上传。已接收不重传、BUSY不当失败、损坏已完成原件不提供放弃动作。最新[独立设计收据](<验证记录/ui-design-fidelity-2026-12-02-R008.json>)覆盖190布局场景/44交互，[待完成](<../media/design-review/MP02-alipay-upload-received.png>)与[待续传](<../media/design-review/MP02-douyin-upload-issued.png>)截图、录屏/GIF和媒体清单已更新；R007与冻结设计历史证据不改写。所有演示均为合成资料预览，不代表真实平台文件权限或设备网络验收。
 
+## 2026-12-02 R009当前收银准入 / Current checkout admission
+
+MP04/MP16基于服务端当前CHECKOUT提示与重新读取的原单显示收银入口，撤证/到期时展示B能力提示，保留查询原单、退款/售后，不引导跨平台收费。初次设计检查定位并修复MP04沿用旧订单动作，未放宽检查。[独立R009收据](<验证记录/ui-design-fidelity-2026-12-02-R009.json>)覆盖198布局场景/52交互，[支付宝撤证](<../media/design-review/MP16-alipay-trade-revoked.png>)、[抖音撤证](<../media/design-review/MP16-douyin-trade-revoked.png>)截图及录屏/GIF和清单均重采。预览仍是合成资格与订单，不代表平台资金或实际撤销验收；先前收据和冻结原稿不改写。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

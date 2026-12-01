@@ -9,11 +9,12 @@ import { brand } from './brand.js';
 
 const STATUS={INITIALIZING:'正在准备整理会话',READY_FOR_INPUT:'会话已就绪，可以提交资料',INPUT_RECEIVED:'资料已接收，等待分析',ANALYZING:'正在理解全部已提交资料',WAITING_CONFIRMATION:'规范草案已准备好，请确认',QUOTABLE:'方案已确认，可以预估费用',AWAITING_PAYMENT:'等待原平台确认付款',BATCH_QUEUED:'已核实付款，等待整理',BATCH_RUNNING:'正在批量整理',PERSISTING_RESULTS:'正在保存并核验结果',RELEASING_RUNTIME:'结果与任务环境分别处理，正在清理环境',CLOSED:'任务环境已清理，结果继续保留',FAILED:'整理未完成，请查看订单与售后',CANCELED:'整理已停止',INITIALIZATION_FAILED:'会话准备失败，请重试'};
 const labels={CONFIRMED:'服务端已核实付款',PENDING:'等待付款确认',UNKNOWN:'状态待核对',NOT_CREATED:'尚未发起支付',DELIVERABLE:'结果可领取',DELIVERED:'已确认取用',NONE:'无退款申请',SUCCEEDED:'已完成',PROCESSING:'处理中',REQUESTED:'已申请',PARTIAL:'部分退款',FULL:'全额退款',NOT_STARTED:'尚未生产',IN_PROGRESS:'正在履约'};
+const checkoutEnabled=order=>order?.allowed_actions?.some(a=>a.action==='CHECKOUT'&&a.enabled===true)===true;
 const writable=()=>state.session&&['READY_FOR_INPUT','INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE'].includes(state.session.status);
 function values(record,schema){return record.fields.map(f=>({id:f.field_id,label:schema?.fields.find(x=>x.field_id===f.field_id)?.label??f.field_id,value:f.typed_value===null?'—':String(f.typed_value),status:f.status,evidence:f.evidence_ids}));}
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
- data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
+ data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
   uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   draft:null,ruleViews:[],fieldTypes,comparators,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
@@ -56,7 +57,7 @@ export function createPage(page){return {
   if(state.task)await refreshTask();
    if(state.task&&['MP01','MP02','MP03'].includes(page))this.setData({uploadItems:await refreshUploads()});
   if(state.correction&&!state.task)this.setData({mode:'PROVIDED',notice:'这是原单纠错的新会话。请重传需要核对的原始资料，分析确认后再提交限时售后审核；审核通过前不收取第二次费用。'});
-  const env=environment();if(!state.capability)state.capability=await api('/capabilities?'+Object.entries(env).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'),'GET',null,null,true);
+  const env=environment();if(!state.capability||['MP04','MP16'].includes(page))state.capability=await api('/capabilities?'+Object.entries(env).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'),'GET',null,null,true);
   const sources=(state.task?.sources??[]).map(sourceView),homeSources=sources.filter(s=>s.role!=='TEMPLATE');
   this.setData({session:state.session,task:state.task,sources,homeSources:homeSources.slice(0,3),sourceCount:homeSources.length,goal:state.task?.goal??state.draftGoal??'',ready:!!writable(),mode:state.task?.mode??state.draftMode??this.data.mode,
    phase:STATUS[state.session?.status]??'先新建会话，准备好后再添加资料。',capability:state.capability});
@@ -70,7 +71,7 @@ export function createPage(page){return {
   if(page==='MP04'&&state.task){const p=await readPlan();this.setData({plan:p.plan,bindingId:p.binding_id,contractId:p.contract_id});
    const correction=await businessTransport('/tasks/'+state.task.task_id+'/correction');state.correction=correction.is_correction;this.setData({correction});
    if(p.contract_id)state.confirmation={contract_id:p.contract_id,contract_hash:p.contract_hash,confirmed_plan:p.plan};
-   if(p.order_id)state.order=await api('/orders/'+p.order_id);this.setData({quote:state.quote,order:state.order});}
+   if(p.order_id||state.order?.order_id)state.order=await api('/orders/'+(p.order_id??state.order.order_id));this.setData({quote:state.quote,order:state.order,canCheckout:state.order?checkoutEnabled(state.order):state.capability?.commercial_enabled===true&&state.quote?.access_mode==='PAID',tradeUnavailable:state.order?['NOT_CREATED','PENDING'].includes(state.order.payment_status)&&!checkoutEnabled(state.order):state.quote?.access_mode==='PAID'&&state.capability?.commercial_enabled!==true});}
   if(state.task?.current_run_id&&!state.run)state.run=await api('/runs/'+state.task.current_run_id);
   if(state.run&&['MP05','MP08','MP09','MP10','MP12'].includes(page)){
    state.run=await api('/runs/'+state.run.run_id);this.setData({run:state.run,stageLabel:state.run.stage==='AGENT_BATCH'?'整理与校验':state.run.execution_status==='SUCCEEDED'?'结果已保存':'等待处理'});
@@ -91,7 +92,7 @@ export function createPage(page){return {
   if(page==='MP13'){const r=await api('/tasks?limit=20');this.setData({tasks:r.items,nextCursor:r.next_cursor});}
   if(page==='MP14'){const r=await api('/private-templates?limit=20'+(this.data.name?'&query='+encodeURIComponent(this.data.name):''));this.setData({templates:r.items,nextCursor:r.next_cursor});}
   if(page==='MP15'){const r=await api('/orders?limit=20');this.setData({orders:r.items,nextCursor:r.next_cursor});}
-  if(page==='MP16'&&state.order){state.order=await api('/orders/'+state.order.order_id);this.setData({order:state.order,paymentLabel:labels[state.order.payment_status],refundLabel:labels[state.order.refund_status],fulfillmentLabel:labels[state.order.fulfillment_status]});}
+  if(page==='MP16'&&state.order){state.order=await api('/orders/'+state.order.order_id);this.setData({order:state.order,canCheckout:checkoutEnabled(state.order),tradeUnavailable:['NOT_CREATED','PENDING'].includes(state.order.payment_status)&&!checkoutEnabled(state.order),paymentLabel:labels[state.order.payment_status],refundLabel:labels[state.order.refund_status],fulfillmentLabel:labels[state.order.fulfillment_status]});}
   if(page==='MP17'){this.setData({policy:await api('/privacy/policies?environment='+env.provider+'_'+env.os,'GET',null,null,true)});
    const deletionId=this.data.deletion?.deletion_request_id??deletionReference();if(deletionId)this.setData({deletion:await api('/data-deletion-requests/'+deletionId)});}
   if(page==='MP18'&&state.correction)this.setData({category:'平台纠错',notice:'请说明原资料中的遗漏或错误，并选择是否授权售后限时核对当前任务。审核只覆盖已确认的原资料纠错范围。'});
@@ -224,6 +225,7 @@ export function createPage(page){return {
    if(state.correction)throw new Error('原单纠错请走售后审核与原实付权益核验。');
    if(!state.order){if(!state.quote?.quote_id||!state.confirmation)throw new Error('请先确认当前方案与费用。');
     state.order=await this.write('order','/orders',{quote_id:state.quote.quote_id,contract_hash:state.confirmation.contract_hash});remember();}
+   state.order=await api('/orders/'+state.order.order_id);remember();if(!checkoutEnabled(state.order))throw new Error('当前原订单不能继续收银，请查询原单或联系售后；不会改用其他平台付款。');
    const checkout=await this.write('checkout','/orders/'+state.order.order_id+'/checkout',{expected_channel:provider});
    try{await pay(checkout.provider_checkout_payload);}finally{state.order=await api('/orders/'+state.order.order_id);remember();this.setData({order:state.order,notice:'收银操作已返回。是否实付以原平台查单为准。'});}return;
   }

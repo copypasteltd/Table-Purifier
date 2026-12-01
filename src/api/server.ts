@@ -68,7 +68,7 @@ export async function buildServer(a:Application){
     const data=await a.payments.checkout(actor,id,body as Body<'13'>);return reply.code(op.status).send(a.contracts.validate('Response13',{request_id:req.id,data},true));}
    if(n==='14'){
     const current=await a.db.withOwner(actor.owner,tx=>get<OrderRow>(tx,'orders',id));
-    const data=['PENDING','UNKNOWN'].includes(current.payment_status)?await a.payments.reconcile(actor.owner,id):a.commerce.orderView(current);
+    const data=['PENDING','UNKNOWN'].includes(current.payment_status)?await a.payments.reconcile(actor.owner,id):await a.db.withOwner(actor.owner,tx=>a.commerce.currentOrderView(tx,actor,current));
     return reply.code(op.status).send(a.contracts.validate('Response14',{request_id:req.id,data},true));
    }
    const data=await a.db.withOwner(actor.owner,async tx=>{

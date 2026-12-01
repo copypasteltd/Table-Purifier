@@ -49,7 +49,7 @@ export function reset(stage = 'empty',scenario='registration') {
       limitations: ['报名费缺少依据时不填猜测值；示例报价仅用于文档演示。'] },
     quote: { quote_id: 'demo-quote', access_mode: 'PAID', amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit }, expires_at: '2026-10-28T18:00:00+08:00' },
     order: { order_id: 'DEMO-NOT-A-REAL-ORDER', payment_status: 'PENDING', fulfillment_status: 'NOT_STARTED', refund_status: 'NONE', refunded_minor: 0,
-      amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit } },
+      amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit },allowed_actions:[{action:'CHECKOUT',enabled:true,reason_code:null},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}] },
     run: { run_id: 'demo-run', version: 1, execution_status: 'RUNNING', stage: 'AGENT_BATCH', quality_status: 'NEEDS_REVIEW', result_version: null },
     template: { template_id: 'demo-template', name: '活动报名信息规范', version: 1, schema }, binding: null, contract: null,
   };
@@ -73,11 +73,11 @@ export function reset(stage = 'empty',scenario='registration') {
   }
   if (stage === 'delivered') complete();
   if (state.session) state.session = copy(database.session);
-  state.capability = { flags: { agent: true, file_input: false, template_input: false, export: true, paid_batch: true } };
+  state.capability = { commercial_enabled:true,flags: { agent: true, file_input: false, template_input: false, export: true, paid_batch: true } };
 }
 function complete() {
   database.session.status = 'CLOSED'; database.run.execution_status = 'SUCCEEDED'; database.run.stage = 'PUBLISHED'; database.run.result_version = 1;
-  database.order.payment_status = 'CONFIRMED'; database.order.fulfillment_status = 'DELIVERABLE';
+  database.order.allowed_actions[0].enabled=false;database.order.payment_status = 'CONFIRMED'; database.order.fulfillment_status = 'DELIVERABLE';
   database.task.current_run_id = 'demo-run'; database.task.current_result_version = 1;
   database.task.sources.forEach(s => { s.status = 'PURGED'; });
   state.task = copy(database.task); state.run = copy(database.run); state.order = copy(database.order); state.resultSchema = copy(schema);
@@ -116,7 +116,7 @@ export async function api(path, method = 'GET', body) {
   if (route === '/orders' && method === 'POST') { database.session.status = 'AWAITING_PAYMENT'; return copy(database.order); }
   if (route.endsWith('/checkout')) return { provider_checkout_payload: { query_required: false, mode: 'DOCUMENTATION_FIXTURE' } };
   if (route === '/orders') return { items: state.order ? [copy(database.order)] : [], next_cursor: null };
-  if (route.startsWith('/orders/')) return copy(database.order);
+  if (route.startsWith('/orders/')) return {...copy(database.order),...(state.tradeBlocked?{allowed_actions:[{action:'CHECKOUT',enabled:false,reason_code:'COMMERCE_UNAVAILABLE'},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}]}:{})};
   if (route.endsWith('/runs') && method === 'POST') {
     if (database.order.payment_status !== 'CONFIRMED') throw new Error('文档夹具尚未模拟服务端付款确认。');
     batch = Date.now(); database.session.status = 'BATCH_RUNNING'; database.task.current_run_id = 'demo-run'; return copy(database.run);

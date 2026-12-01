@@ -1,0 +1,4650 @@
+{
+  "protocol": "P07-DESIGN-FIDELITY-1",
+  "captured_at": "2026-12-01T20:36:34.386Z",
+  "reference": "P07-DS-B1.0.0",
+  "brand_release_id": "P07-BRAND-CIYUANSHIXU-1.0.0",
+  "brand_name": "词元拾序",
+  "cases": [
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP03",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP05",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP07",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP08",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP09",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP11",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP12",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP13",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP14",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP15",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP17",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP18",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP03",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP05",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP07",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP08",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP09",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP11",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP12",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP13",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP14",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP15",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP17",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP18",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP03",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP05",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP07",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP08",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP09",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP11",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP12",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP13",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP14",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP15",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP17",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP18",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP03",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP05",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP07",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP08",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP09",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP11",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP12",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP13",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP14",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP15",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP17",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP18",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": true,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 812,
+        "height": 430
+      },
+      "variant": "landscape",
+      "width": 812,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP01",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "long-filenames",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP06",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "long-field-labels",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "network-error",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-UNKNOWN",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 1,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-NOT_OBSERVED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-COMMITTED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-ORDER_REFERENCE",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-AUTH_REQUIRED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 1,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-UNKNOWN",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-ISSUED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 8,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-BUSY",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-RECEIVED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 8,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-COMPLETED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-LINKED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-CORRUPT",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-CLOSED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-revoked",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-admitted",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-revoked",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-admitted",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP03",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP05",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP07",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP08",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP09",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP11",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP12",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP13",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP14",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP15",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP17",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP18",
+      "viewport": {
+        "width": 320,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP03",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP05",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP07",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP08",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP09",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP11",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP12",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP13",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP14",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP15",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP17",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP18",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP03",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP05",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP07",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP08",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP09",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP11",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP12",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP13",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP14",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP15",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP17",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP18",
+      "viewport": {
+        "width": 390,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 390,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 11,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP03",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP05",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP07",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 38,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP08",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP09",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP11",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 0,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP12",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 10,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP13",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP14",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 9,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP15",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP17",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP18",
+      "viewport": {
+        "width": 430,
+        "height": 920
+      },
+      "variant": "standard",
+      "width": 430,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": true,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "quotation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP10",
+      "viewport": {
+        "width": 375,
+        "height": 920
+      },
+      "variant": "text-135-percent-simulation",
+      "width": 375,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 812,
+        "height": 430
+      },
+      "variant": "landscape",
+      "width": 812,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP01",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "long-filenames",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 14,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP06",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "long-field-labels",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 1,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "network-error",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-UNKNOWN",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 1,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-NOT_OBSERVED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-COMMITTED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-ORDER_REFERENCE",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 2,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "recovery-AUTH_REQUIRED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 1,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-UNKNOWN",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-ISSUED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 8,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-BUSY",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-RECEIVED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 8,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-COMPLETED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-LINKED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-CORRUPT",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 7,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP02",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "upload-CLOSED",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-revoked",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 3,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP04",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-admitted",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 4,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-revoked",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 5,
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "page": "MP16",
+      "viewport": {
+        "width": 320,
+        "height": 700
+      },
+      "variant": "trade-admitted",
+      "width": 320,
+      "document_overflow": false,
+      "small_targets": [],
+      "element_overflows": [],
+      "toolbar_overlap": false,
+      "initial_goal_obscured": false,
+      "last_control_obscured": false,
+      "missing_icons": [],
+      "gutter": 16,
+      "folder_count": 0,
+      "controls": 6,
+      "passed": true
+    }
+  ],
+  "regressions": [
+    {
+      "provider": "ALIPAY",
+      "test": "recovery-no-business-write-UNKNOWN",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "recovery-no-business-write-NOT_OBSERVED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "recovery-no-business-write-COMMITTED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "recovery-no-business-write-ORDER_REFERENCE",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "recovery-no-business-write-AUTH_REQUIRED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-UNKNOWN",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-ISSUED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-BUSY",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-RECEIVED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-COMPLETED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-LINKED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-CORRUPT",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "original-upload-controls-CLOSED",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "explicit-upload-finish-preserves-original-row",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "trade-admission-controls-MP04-revoked",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "trade-admission-controls-MP04-admitted",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "trade-admission-controls-MP16-revoked",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "trade-admission-controls-MP16-admitted",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "draft-goal-and-mode-survive-navigation",
+      "passed": true,
+      "goal": "保留这个用途，一条记录一行",
+      "mode": "PROVIDED"
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "rework-preparation-requires-explicit-action",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "issue-decision-requires-explicit-choice",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "evidence-return-keeps-explicit-decision",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "field-collapse-retains-unsaved-draft",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "all-nine-artifacts-remain-reachable",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "record-preview-expands-to-all-fields",
+      "passed": true
+    },
+    {
+      "provider": "ALIPAY",
+      "test": "focused-goal-reachable-in-short-viewport",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "recovery-no-business-write-UNKNOWN",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "recovery-no-business-write-NOT_OBSERVED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "recovery-no-business-write-COMMITTED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "recovery-no-business-write-ORDER_REFERENCE",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "recovery-no-business-write-AUTH_REQUIRED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-UNKNOWN",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-ISSUED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-BUSY",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-RECEIVED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-COMPLETED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-LINKED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-CORRUPT",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "original-upload-controls-CLOSED",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "explicit-upload-finish-preserves-original-row",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "trade-admission-controls-MP04-revoked",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "trade-admission-controls-MP04-admitted",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "trade-admission-controls-MP16-revoked",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "trade-admission-controls-MP16-admitted",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "draft-goal-and-mode-survive-navigation",
+      "passed": true,
+      "goal": "保留这个用途，一条记录一行",
+      "mode": "PROVIDED"
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "rework-preparation-requires-explicit-action",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "issue-decision-requires-explicit-choice",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "evidence-return-keeps-explicit-decision",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "field-collapse-retains-unsaved-draft",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "all-nine-artifacts-remain-reachable",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "record-preview-expands-to-all-fields",
+      "passed": true
+    },
+    {
+      "provider": "DOUYIN",
+      "test": "focused-goal-reachable-in-short-viewport",
+      "passed": true
+    }
+  ],
+  "failures": [],
+  "screenshots": [
+    {
+      "path": "docs/media/design-review/alipay-MP01.png",
+      "sha256": "28ba4af5adeca28bd6125a8b233839d77ddd292418b0b177b0f6dc6424f3775e",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "ALIPAY",
+      "page": "MP01"
+    },
+    {
+      "path": "docs/media/design-review/alipay-MP06.png",
+      "sha256": "e26c34b9a968a8c06d75028c76ec3d1857ff1b778790c5d7b90c1882f8f35df5",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "ALIPAY",
+      "page": "MP06"
+    },
+    {
+      "path": "docs/media/design-review/alipay-MP10.png",
+      "sha256": "695090bda6f02f4f81ffe8bcf6e663ad555e2c9e0dd42a3086b4e1ab0610efde",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "ALIPAY",
+      "page": "MP10"
+    },
+    {
+      "path": "docs/media/design-review/MP02-alipay-recovery-unknown.png",
+      "sha256": "2d64d7f0e3a060f30f05cc95e0d653282e91f0602273e32a561a241954334a11"
+    },
+    {
+      "path": "docs/media/design-review/MP02-alipay-recovery-auth_required.png",
+      "sha256": "1956be48f07a877eab49ed5045af23a4b00a5e7420a85497f27770fc342cbc07"
+    },
+    {
+      "path": "docs/media/design-review/MP02-alipay-upload-issued.png",
+      "sha256": "d4d8923bf1ca3a709f88b70487d390dd4ed49727d0f815d54e9fc93e59f87550"
+    },
+    {
+      "path": "docs/media/design-review/MP02-alipay-upload-received.png",
+      "sha256": "e8d61dca4bf4058e1d6f6d09bf7d351b8ba392dc0473bc30d7292e8bcf0eff05"
+    },
+    {
+      "path": "docs/media/design-review/MP16-alipay-trade-revoked.png",
+      "sha256": "276a0b02267eaba7fd0fefef294a578691bd560f0d4bf06e208a3a39819b709b"
+    },
+    {
+      "path": "docs/media/design-review/douyin-MP01.png",
+      "sha256": "9f3ad53f424ced1ceaaef0d06a19a604f9db1d7fe48d3b536da74e70b8aa5e99",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "DOUYIN",
+      "page": "MP01"
+    },
+    {
+      "path": "docs/media/design-review/douyin-MP06.png",
+      "sha256": "abc1add9dc8972d741b085619fb9832e192f76ad02c1e6eaed63df3f5e2258d4",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "DOUYIN",
+      "page": "MP06"
+    },
+    {
+      "path": "docs/media/design-review/douyin-MP10.png",
+      "sha256": "3a15040e43a86aaec9a0933d30a5e773ca88878b298c3bb18b237e41a189493d",
+      "scenario": "SYNTHETIC_QUOTATION",
+      "provider": "DOUYIN",
+      "page": "MP10"
+    },
+    {
+      "path": "docs/media/design-review/MP02-douyin-recovery-unknown.png",
+      "sha256": "9ba6d4b2d91d473123cd4f097ce82442d86e4d7c01a7f5b99e60c189d21545f8"
+    },
+    {
+      "path": "docs/media/design-review/MP02-douyin-recovery-auth_required.png",
+      "sha256": "be34b15b0d04e76d6cc5fa32416d25fca939953c23122b2d152d788b0dbd2edb"
+    },
+    {
+      "path": "docs/media/design-review/MP02-douyin-upload-issued.png",
+      "sha256": "1799de487460d6f90af25437191621d1bbf6183e5750da64cf6e17e0dd206263"
+    },
+    {
+      "path": "docs/media/design-review/MP02-douyin-upload-received.png",
+      "sha256": "d818c10ec2ec7dcb9656eafde9dae350e01943b7b24cdde6e1910d5afc79702b"
+    },
+    {
+      "path": "docs/media/design-review/MP16-douyin-trade-revoked.png",
+      "sha256": "f5375d4c9de536a4d9efd463a6b000f93865046d500c94667f2187937d63e0ab"
+    }
+  ],
+  "sources": [
+    {
+      "path": "miniapp/src/theme.css",
+      "sha256": "587cb3401e36fcde27a79592072fa103b7a356574ec6d735710fbc51c4a5f4ea"
+    },
+    {
+      "path": "miniapp/src/components.js",
+      "sha256": "c9f12721f8ac8ed5c0abf7eddd7cb4302c3d9e00dd0c37b0bcd8b312f2f521a0"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "sha256": "3efc6c977a1eab011609a5d4b8e026dcf68a566bf58e1c0c9250deee482ed2f4"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "sha256": "81592f81bcfcdd412be95f98fe61e877302afea34bc748370ab209611724897a"
+    },
+    {
+      "path": "miniapp/src/platform.js",
+      "sha256": "c6ae7652fb8c266a4eaad0c7eb2c36a940b981e431fe9c2dc86c9942b7af2bcb"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "sha256": "7c985453436b6ed5f16804733b647d47c63666432566a81fdfdd5ae5e8d07cf4"
+    },
+    {
+      "path": "miniapp/src/recovery-view.js",
+      "sha256": "c9b64059571a864fd9d51204f54e4907988c72c704b688f2adfba8e90cf3031f"
+    },
+    {
+      "path": "miniapp/src/upload-queue.js",
+      "sha256": "9f23b5d756ce3700c0f514225dab4c112fd84c7f4e236ff98209cdde940bb685"
+    },
+    {
+      "path": "miniapp/src/upload-view.js",
+      "sha256": "927ebea11889c666af26f5d2798ae171df8004673417591e4944b10d3317eb26"
+    },
+    {
+      "path": "miniapp/src/presentation.js",
+      "sha256": "624fa77298867a74112453a14df5facdab84255b1f4c6226d1fa403a60d63602"
+    },
+    {
+      "path": "miniapp/src/navigation.js",
+      "sha256": "39a7e7b5467c23c56044ef69220dd4d8fce7357a605862b3dfa847c65d2f3224"
+    },
+    {
+      "path": "miniapp/src/brand.js",
+      "sha256": "0ef976e4e24ab9a7c9500273e062c3d5fe14c68eaebfb393e6b87db6faa5027a"
+    },
+    {
+      "path": "miniapp/src/assets/brand/logo.png",
+      "sha256": "ca76a287171c2e5f2c7104aea63fcb1847756bf6823368b0008285a0f6a2d738"
+    },
+    {
+      "path": "assets/brand/current.json",
+      "sha256": "3d1b7f68524f7cf7241fb004c049eee57a4a8e933459f3c99159d2196ecbdf87"
+    },
+    {
+      "path": "miniapp/src/pages/MP01.xml",
+      "sha256": "dd50898a4f876a383c9f4104d78180e2481653001ecf9ba4f86e473c4505db83"
+    },
+    {
+      "path": "miniapp/src/pages/MP02.xml",
+      "sha256": "059ae5b4caf946763bc67b8a677bd148501c453ba0725872080a41dda3b6bd14"
+    },
+    {
+      "path": "miniapp/src/pages/MP03.xml",
+      "sha256": "5016d6dd2983f0a821df51ccbba5904b96339e7d1c777c48298c1871091c629b"
+    },
+    {
+      "path": "miniapp/src/pages/MP04.xml",
+      "sha256": "4e560e6b68f72aa8a8df71a232256b52d3969010f417cf2918aa232f8e2242d9"
+    },
+    {
+      "path": "miniapp/src/pages/MP05.xml",
+      "sha256": "18183e429b8d1aa949281dff6e7269410f523e9b818fe0d0fc326791d968bbfa"
+    },
+    {
+      "path": "miniapp/src/pages/MP06.xml",
+      "sha256": "9e435cf15dff22bbbd2707d476427d91494356903eefc38ff2e2834e1aa093b2"
+    },
+    {
+      "path": "miniapp/src/pages/MP07.xml",
+      "sha256": "4769e7be4ec9f0395b78087b38f215e764ec53626d98798dedf1cf0a0ba1b443"
+    },
+    {
+      "path": "miniapp/src/pages/MP08.xml",
+      "sha256": "09b9c05cf1760eb46980fb909499a7e2a6ac72d01b34f0c1221713e80dbe7c35"
+    },
+    {
+      "path": "miniapp/src/pages/MP09.xml",
+      "sha256": "48e4d93431c472d0cf6a66411aa32870e2e0c393dadc094c64276f7722ecb4d8"
+    },
+    {
+      "path": "miniapp/src/pages/MP10.xml",
+      "sha256": "5a7f6a794adec09ee78ead6041d4ea395f7f9fe28726e96dbe6683b997fb8c77"
+    },
+    {
+      "path": "miniapp/src/pages/MP11.xml",
+      "sha256": "864880d9702742a9a024fbae57a48e22f853c5fc39ac20d1bcebe06c6dd0ca49"
+    },
+    {
+      "path": "miniapp/src/pages/MP12.xml",
+      "sha256": "02c6112c008fe08e0a5149c51eafbe3ef58d6ef801e8c49d7f25201b0dc20c5a"
+    },
+    {
+      "path": "miniapp/src/pages/MP13.xml",
+      "sha256": "79ab668ddb17bad3c2fbfd1cd5e7ba3a8b1986b4c12090f1477111c0ebbc0989"
+    },
+    {
+      "path": "miniapp/src/pages/MP14.xml",
+      "sha256": "24db8566cb9577216cd6ec688c249d4ce259bb47b3b47d7aea785e06526a3900"
+    },
+    {
+      "path": "miniapp/src/pages/MP15.xml",
+      "sha256": "1934891e901cf9d27bc53c7a5d8b9a4942f5d2dc473b2ca4bbda978f20515d3d"
+    },
+    {
+      "path": "miniapp/src/pages/MP16.xml",
+      "sha256": "cf04aa493b0956c2a85b40295a5ac9dfb60286b01a240ab9928270a017f325a7"
+    },
+    {
+      "path": "miniapp/src/pages/MP17.xml",
+      "sha256": "4c0db4e39663a772df62eda2c5511181f44a7cb9d81e50c6b0410dbed514a304"
+    },
+    {
+      "path": "miniapp/src/pages/MP18.xml",
+      "sha256": "dbb3d9040dbd7d6606fd8ac39a3f166ba55d87de95003b02d060b204447b47c6"
+    }
+  ],
+  "browser_closed": true,
+  "scope": "Actual native source with the user-approved brand overlay in documentation browser adapters; synthetic data; text scaling is simulated. Native devices, keyboard, dark mode and Ubuntu are NOT_RUN."
+}

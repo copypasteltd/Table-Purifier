@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R008",
+  "round": "R009",
   "full_goal_complete": false,
-  "code_baseline": "b2812947583ebd2c076808fb3bf9c534067b5abc",
+  "code_baseline": "45e9d8f5a4ec46d856115d74ba2f37f07253912d",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R008-verification.json",
+  "last_evidence": "R009-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -212,9 +212,11 @@
     {
       "id": "G24",
       "title": "当前能力撤销/到期的交易入口复核不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "明确已报价/已付权利边界，在新收单关键点核当前SKU/通道/证据；加客户端伪环境与撤证竞态测试，不后台改旧合同。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_CURRENT_TRADE_ADMISSION_SUBSET",
+      "evidence": [
+        "R009-verification.json"
+      ],
+      "remaining": "Immutable original-environment admission snapshots, current-evidence/effective-price checks at new-order and checkout/replay entrypoints, query-only uncertain creates, stale-negative-query fencing and native checkout hints verified locally. Real qualification/revocation, host-origin attestation against client-reported environments, platform-side cancellation of already issued parameters, lock/performance/crash acceptance and live funds/devices remain open."
     },
     {
       "id": "G25",
@@ -267,7 +269,8 @@
         "R005-verification.json",
         "R006-verification.json",
         "R007-verification.json",
-        "R008-verification.json"
+        "R008-verification.json",
+        "R009-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },

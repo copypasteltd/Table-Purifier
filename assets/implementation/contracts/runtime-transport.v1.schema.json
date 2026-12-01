@@ -1,6 +1,6 @@
 {
   "protocol": "P07-IMPLEMENTATION-TRANSPORT-1",
-  "source": "src/shared/progress.ts + src/agent/observations.ts + src/shared/request-recovery.ts + src/shared/upload-recovery.ts",
+  "source": "src/shared/progress.ts + src/agent/observations.ts + src/shared/request-recovery.ts + src/shared/upload-recovery.ts + src/domain/trade-admission.ts",
   "scope": "JSON schema projects structural bounds; cross-field invariants remain enforced by the source Zod refinements.",
   "routes": [
     {
@@ -942,6 +942,159 @@
         "task_id",
         "items",
         "complete"
+      ],
+      "additionalProperties": false
+    },
+    "OriginEnvironment": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "provider": {
+          "type": "string",
+          "enum": [
+            "ALIPAY",
+            "DOUYIN"
+          ]
+        },
+        "app_alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "os": {
+          "type": "string",
+          "enum": [
+            "ANDROID",
+            "IOS"
+          ]
+        },
+        "host_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "base_sdk": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "build_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "provider",
+        "app_alias",
+        "os",
+        "host_version",
+        "base_sdk",
+        "build_id"
+      ],
+      "additionalProperties": false
+    },
+    "TradeAdmission": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "type": "object",
+      "properties": {
+        "protocol": {
+          "type": "string",
+          "const": "P07-TRADE-ADMISSION-1"
+        },
+        "environment": {
+          "type": "object",
+          "properties": {
+            "provider": {
+              "type": "string",
+              "enum": [
+                "ALIPAY",
+                "DOUYIN"
+              ]
+            },
+            "app_alias": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "os": {
+              "type": "string",
+              "enum": [
+                "ANDROID",
+                "IOS"
+              ]
+            },
+            "host_version": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "base_sdk": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "build_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "provider",
+            "app_alias",
+            "os",
+            "host_version",
+            "base_sdk",
+            "build_id"
+          ],
+          "additionalProperties": false
+        },
+        "release_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+        },
+        "capability_version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "sku_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "settlement_unit": {
+          "type": "string",
+          "enum": [
+            "CNY_FEN",
+            "DOUYIN_DIAMOND"
+          ]
+        },
+        "flags_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "evidence_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "price_policy_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "required": [
+        "protocol",
+        "environment",
+        "release_id",
+        "capability_version",
+        "sku_id",
+        "settlement_unit",
+        "flags_sha256",
+        "evidence_sha256",
+        "price_policy_sha256"
       ],
       "additionalProperties": false
     }

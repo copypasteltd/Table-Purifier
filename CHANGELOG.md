@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R009当前交易准入与原单权益 / Current trade admission and original-order rights
+
+- 前向0017新增报价原环境与准入摘要，不猜补历史宿主/SDK；原报价不可变。新订单/收银创建/旧参数回放重核精确原release/SKU/原单位/证据/实际价格，默认配置价格也须审批，畸形flags不授权。
+  Forward migration 0017 adds original-environment and admission digests to immutable quotes, without guessing historical host/SDK facts. New orders, checkout creation and parameter replay recheck exact release/SKU/unit/evidence/effective-price approval; malformed flags never grant permissions.
+- 原release范围锁串行交易观察与运营撤销；外部创建前落原商户引用/UNKNOWN和可靠查单任务，未知不重create。已发送后失证只返query_required，保留原平台引用；过时负向查单不覆盖较新状态或已CONFIRMED。
+  Release-scope locks serialize trade observations with revocation. Original merchant references and query outbox persist before external creation; unknown creates are never blindly retried. Evidence lost during an already-sent call yields query-only output while retaining the reference; stale negative queries cannot overwrite newer or confirmed facts.
+- 停止新收费不删除原单查询、退款与PAID生产权益。两端MP04/MP16重读能力/原单动作，付款前再GET原单；撤证保留查询售后、无跨平台付款引导。设计检查修复了方案页沿用旧动作提示的真实缺陷。
+  Stopping new trade preserves original queries, refunds and paid production rights. Both clients refresh capability/order actions and reread before checkout; revoked views keep query/support access without cross-platform payment guidance. Design checks found and fixed stale order actions on the plan page.
+- 原生DB/生产证据解析/双端回归覆盖四环境、撤证/到期/实际价格、参数回放、创建/查询竞态与原权益；198布局/52交互的合成预览与媒体更新。真实通道资格/宿主来源证明、资金设备及生产竞态仍待验，不部署启售。
+  Native-DB, production-evidence-parser and client regressions cover four environments, revoked/expired/effective-price evidence, parameter replay, create/query races and original rights. Updated 198-layout/52-interaction synthetic previews and media; live qualification/host attestation, funds/devices and production race acceptance remain open. No deployment or sales.
+
 ### 2026-12-02 — R008原upload回执与逐文件恢复 / Original-upload receipts and per-file recovery
 
 - 前向0016固定upload身份/角色/计量/source及单调状态，接收/完成/续传/放弃使用原upload锁并锁后重读；原ACK丢失可独立核原文件hash，完成重试只得到同source且损坏不能假报完成。

@@ -1,0 +1,356 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R009",
+  "date": "2026-12-02",
+  "baseline": "45e9d8f5a4ec46d856115d74ba2f37f07253912d",
+  "phase": "IN_PROGRESS",
+  "scope": "CURRENT_ORIGINAL_ENVIRONMENT_TRADE_ADMISSION_WITH_PRESERVED_ORIGINAL_ORDER_RIGHTS_SUBSET",
+  "checks": [
+    {
+      "command": "typecheck + existing paid task/repair regression",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 14
+    },
+    {
+      "command": "native trade-admission initial suite",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 13
+    },
+    {
+      "command": "native trade admission with production evidence-file parser and action hints",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 22
+    },
+    {
+      "command": "strict TypeScript and native account/checkout client regression",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 25
+    },
+    {
+      "command": "bounded admission hash and native-client revoked/query-only regression",
+      "status": "PASS_FINAL_TARGETED_CLIENT_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 27
+    },
+    {
+      "command": "native effective-price and strict-flags regression + bounded admission suite",
+      "status": "PASS_FINAL_TARGETED_TRADE_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 26,
+      "native_trade_cases": 24
+    },
+    {
+      "command": "initial extended design audit",
+      "status": "FAILED_STALE_ORDER_ACTION_HINT",
+      "exit_code": 1,
+      "layout_cases": 198,
+      "interaction_regressions": 52,
+      "failures": 2,
+      "reason": "MP04 reused old order.allowed_actions when plan context omitted order_id. Both providers exposed the old cashier hint. The controller now always rereads the original order on MP04 refresh; assertions retained."
+    },
+    {
+      "command": "extended design audit after stale-hint fix",
+      "status": "PASS_FINAL_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 198,
+      "interaction_regressions": 52,
+      "failures": 0
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "FAILED_NATIVE_TEST_CLEANUP_AFTER_ALL_ASSERTIONS_PASSED",
+      "exit_code": 1,
+      "test_files": 26,
+      "tests_passed": 255,
+      "tests_failed": 0,
+      "suite_failures": 1,
+      "reason": "API-suite afterAll failed EBUSY deleting its exact disposable native PostgreSQL directory. The failure is not treated as a passing full build; subsequent build commands did not run."
+    },
+    {
+      "check": "after native test cleanup failure",
+      "status": "OWNED_PROCESSES_NONE",
+      "reason": "No task-owned postgres/vitest processes remained. Changed only test pg_ctl cwd to stable PROJECT_ROOT so a Windows launch helper cannot inherit the soon-to-be-deleted cluster cwd. Absolute private data/log paths, stop/readiness commands, assertions, timeouts and production durability unchanged."
+    },
+    {
+      "command": "typecheck + API regression after stable-cwd change",
+      "status": "PASS_FINAL_TARGETED_TEST_HELPER",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 6,
+      "cleanup_failed": false
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "command": "npm run design:audit && npm run docs:capture && npm run docs:media",
+      "status": "PASS_FINAL_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 198,
+      "interaction_regressions": 52,
+      "failures": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 66,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "npm run check && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE_AND_TEST_HELPER",
+      "exit_code": 0,
+      "test_files": 26,
+      "tests_passed": 255,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "native_trade_cases": 24,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 981032,
+      "douyin_bytes": 987604
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_LOCAL_DOCUMENT_SOURCE_AND_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2144,
+      "checks_failed": 0
+    },
+    {
+      "check": "compiled execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "f10783a4372af92fc8d752c1513b8031b97d48c8c20e4e9c2ea6df3fb086e9af",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned test processes after final builds",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "check": "complete numbered inventory and final source/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 30
+    }
+  ],
+  "implementation": {
+    "forward_migration": "0017",
+    "old_migrations_changed": false,
+    "quote_protocol": "P07-TRADE-ADMISSION-1",
+    "historical_quotes_backfilled": false,
+    "quote_identity_immutable": true,
+    "effective_default_price_requires_evidence": true,
+    "strict_capability_booleans": true,
+    "current_gate_at": [
+      "QUOTE",
+      "NEW_ORDER",
+      "NEW_CHECKOUT_CREATE",
+      "CACHED_CHECKOUT_REPLAY",
+      "CHECKOUT_RESPONSE_EXPOSURE"
+    ],
+    "original_query_rights_preserved": true,
+    "unknown_create_replayed": false
+  },
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_LIVE_QUALIFICATION_FUNDS_OR_DEVICES",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R009.json",
+    "layout_cases": 198,
+    "interaction_regressions": 52,
+    "media_files": 66,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 71.04,
+    "older_round_receipts_preserved": true
+  },
+  "remaining": [
+    "actual channel/SKU qualification and revocation acceptance",
+    "host-origin attestation: client-declared environment is not authenticated device evidence",
+    "platform cancellation or withdrawal of already-issued cashier parameters",
+    "production lock/latency/IO/clock/crash acceptance and all live funds/devices",
+    "other numbered code and external acceptance gaps remain current.json"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform login/checkout/payment/refund",
+    "native devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "migrations/0017_trade_admission_snapshots.sql",
+      "bytes": 1711,
+      "sha256": "d74b48fee73726af6e5035c4a9dd77c1a8eeba92945416931dc7e0b882be9816"
+    },
+    {
+      "path": "src/domain/trade-admission.ts",
+      "bytes": 2109,
+      "sha256": "76e730354465d00f471c7e8abb026d3d7b9d6219c0d0c4c70c0e15cf4e095dda"
+    },
+    {
+      "path": "src/domain/commerce-service.ts",
+      "bytes": 24904,
+      "sha256": "c5feca87e529d129ca5ef4fab9f767650aa7d2957f981ddf1cb34715dd8cc420"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 7540,
+      "sha256": "f7126f55150d85925eb84fade5339a46bf833925e45706e945ffa940dea3cee4"
+    },
+    {
+      "path": "src/domain/library-service.ts",
+      "bytes": 9738,
+      "sha256": "0722bce9b5062cacb789f7461e938cd60a18b3abb140338906e61b5808c5abe6"
+    },
+    {
+      "path": "src/domain/release-evidence.ts",
+      "bytes": 3551,
+      "sha256": "cd974a2b4c028bd369431fb646b8efcdab79e49290796aed0c10bf39aebcb361"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 16309,
+      "sha256": "1a37a70300b5db44a60cff8bb9e1966958b6e8d9cae81171d2c1412fb5d852ef"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 22955,
+      "sha256": "34c4e56efea5a274e024984e6fcfbb65f65e97893b0306544baca1880ef6d191"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6041,
+      "sha256": "78870fa639c38b58143ce19e9a3c9959d0cfe2507e6b00a543402e185884172e"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 45029,
+      "sha256": "3efc6c977a1eab011609a5d4b8e026dcf68a566bf58e1c0c9250deee482ed2f4"
+    },
+    {
+      "path": "miniapp/src/pages/MP04.xml",
+      "bytes": 3536,
+      "sha256": "4e560e6b68f72aa8a8df71a232256b52d3969010f417cf2918aa232f8e2242d9"
+    },
+    {
+      "path": "miniapp/src/pages/MP16.xml",
+      "bytes": 1751,
+      "sha256": "cf04aa493b0956c2a85b40295a5ac9dfb60286b01a240ab9928270a017f325a7"
+    },
+    {
+      "path": "scripts/generate-runtime-transport.ts",
+      "bytes": 3679,
+      "sha256": "2fb286ed78a45467c65f0c866d58594ee67e08f5a7a788d5258422d000dd4e27"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 17782,
+      "sha256": "dd6a80d09f1ebe715521cc43a797cf77431223df32132dfa0ad6e3b14fad377d"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 11361,
+      "sha256": "9c205540daef57689c8c822387fa1854c434d86b46fd20aec2840752bb35efc0"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 16542,
+      "sha256": "fa6ea3d69d96098f7619edb0aaa6ca2903cd9fac096cd5c0a3830ce6d72aba71"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 14991,
+      "sha256": "eb38a72a49560c10a4f1a1ad7a7fd90bcc35c72a3f3bcc22a87e183bead144c1"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 10750,
+      "sha256": "455adf046f4125ba7dfc484fa856695a288249f48134c36d71d02017f9973e78"
+    },
+    {
+      "path": "tests/helpers/native-postgres.ts",
+      "bytes": 5718,
+      "sha256": "08882c525adac5e5f68a7bb544ae3e6e2e4b4b543762f2a1d965549d464ad6f1"
+    },
+    {
+      "path": "tests/integration/trade-admission.test.ts",
+      "bytes": 22757,
+      "sha256": "23fbd5eb2d8a7ab94942e75ab40b208ed71ba1a9a0d4de678f337d88a15ec5b9"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 41061,
+      "sha256": "67506dfc0898862f12d66737a2a42220e06702a3a5e3b5fae7717b491dc5a2ca"
+    },
+    {
+      "path": "tests/integration/repair-workflow.test.ts",
+      "bytes": 19804,
+      "sha256": "8e5b66b45e1e8929a9f04cd6ff722c380081cc546b5ed6c69bf26d25c5964e5c"
+    },
+    {
+      "path": "tests/unit/trade-admission.test.ts",
+      "bytes": 2721,
+      "sha256": "3def7849203e017e032d1f50cf998824939e3d7840279e0f763db867a43c52fa"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 14607,
+      "sha256": "a7a6f7c2069ec4d78bfd36cedc27706677e4a9d742eee48d13da06eed88bd04e"
+    },
+    {
+      "path": "assets/implementation/contracts/runtime-transport.v1.schema.json",
+      "bytes": 35446,
+      "sha256": "eee85f21c0bd109d6fe5ed20c073c61e98b01e591a96416282cc9d8437cc7cc7"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 52767,
+      "sha256": "6bf5797f9a3f5d611f031cbd589b54c567650a6c681f01a5129165a04e90a4c6"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 52770,
+      "sha256": "53e58951112adf11ba823022317d9678a8bee0cbe4e2431c770446d5f69e199e"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 20003,
+      "sha256": "3a4cb49755638031397cfb14e65b8ec77cf5566d5e8a72dfaa43a76a14fec500"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 28340,
+      "sha256": "188af0d5d6b0a913fd158f7eb7e0f1a69e18ea5acbb5b55acd0346a5079b01f5"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R009.json",
+      "bytes": 113646,
+      "sha256": "97851bc7af4929b849378b4392c83f5e49b8c6858bb5121de596aef11c3611a2"
+    }
+  ]
+}

@@ -66,6 +66,14 @@ try{browser=await chromium.launch({headless:true});
    }
    await page.evaluate(()=>window.__preview.uploads('RECEIVED'));await ready(page,'MP02');await page.locator('[data-action="upload-finish"]').click();await ready(page,'MP02');
    const linkedUpload=await page.locator('[data-action="upload-finish"]').count()===0;regressions.push({provider,test:'explicit-upload-finish-preserves-original-row',passed:linkedUpload});if(!linkedUpload)failures.push(regressions.at(-1));
+   for(const id of ['MP04','MP16'])for(const blocked of [true,false]){
+    await page.setViewportSize({width:320,height:700});await page.evaluate(({blocked,id})=>window.__preview.trade(blocked,id),{blocked,id});await ready(page,id);
+    record({provider,page:id,viewport:{width:320,height:700},variant:'trade-'+(blocked?'revoked':'admitted')},await measure(page));
+    const actions=await page.evaluate(()=>[...document.querySelectorAll('[data-action]')].map(el=>el.dataset.action));const checkout=actions.includes('checkout')||actions.includes('continue-checkout');
+    const valid=checkout===!blocked&&(id==='MP04'?actions.includes('view-order'):actions.includes('refresh')&&actions.includes('go-MP18'));
+    regressions.push({provider,test:'trade-admission-controls-'+id+'-'+(blocked?'revoked':'admitted'),passed:valid});if(!valid)failures.push(regressions.at(-1));
+    if(blocked&&id==='MP16'){const file=path.join(media,'MP16-'+provider.toLowerCase()+'-trade-revoked.png');await page.locator('.phone').screenshot({path:file});screenshots.push({path:path.relative(root,file).replaceAll('\\','/'),sha256:digest(await readFile(file))});}
+   }
    // Real controller events: goals and selected mode survive page navigation, never persisted as content.
    await page.setViewportSize({width:375,height:640});await page.evaluate(()=>window.__preview.seed('MP01','ready'));await ready(page,'MP01');
    await page.locator('input[data-field="goal"]').fill('保留这个用途，一条记录一行');await page.locator('.mode').filter({hasText:'我有规范'}).click();
