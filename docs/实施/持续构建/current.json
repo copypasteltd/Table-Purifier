@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R005",
+  "round": "R006",
   "full_goal_complete": false,
-  "code_baseline": "7235a267c388dd2c815ad6f10645e413bb5651f6",
+  "code_baseline": "efd1a3c1b8281dfdafa468ca7b2154ea76b7b24c",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R005-verification.json",
+  "last_evidence": "R006-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -99,16 +99,19 @@
     {
       "id": "G11",
       "title": "独立验收失败后的受限修复循环未实现",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "明确修复准入与最多次数、持久反馈意图、原累计预算、再次独立验收；修复失败按原单处置。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_MECHANICAL_REPAIR_SUBSET",
+      "evidence": [
+        "R006-verification.json"
+      ],
+      "remaining": "One durable metadata-only repair, original candidate/schema/facts/record conservation, paid-rights/budget rechecks and independent revalidation are implemented. Live Codex repair, semantic/important-information defects, complete failure/performance acceptance and broader versioned repair policies remain open."
     },
     {
       "id": "G12",
       "title": "完整检查点写入和崩溃恢复未实现",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_COMPLETED_TURN_SUBSET",
       "evidence": [
-        "R005-verification.json"
+        "R005-verification.json",
+        "R006-verification.json"
       ],
       "remaining": "Completed-turn thread/file/source/scope/runtime checkpoints and original-job result reuse implemented; live CLI thread layout, Linux durability/cgroup/hard-stop, mid-model interruption recovery and orphan reconciliation remain open."
     },
@@ -118,7 +121,8 @@
       "status": "LOCAL_VERIFIED_SUBSET",
       "evidence": [
         "R003-verification.json",
-        "R005-verification.json"
+        "R005-verification.json",
+        "R006-verification.json"
       ],
       "remaining": "Original session/contract budget and runtime identities are persisted and enforced; real model version guarantees, complete Python/CLI resource environment and operational version retention acceptance remain open. G11/G12 recovery is separate."
     },
@@ -251,7 +255,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "R002-verification.json",
-        "R005-verification.json"
+        "R005-verification.json",
+        "R006-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },

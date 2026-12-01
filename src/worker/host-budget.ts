@@ -17,7 +17,8 @@ export async function reserveHostBudget(tx:Transaction,job:Job,contractId:string
  const elapsedBeforeReservation=Math.ceil(performance.now()-started);
  invariant(Number.isFinite(started)&&Number.isSafeInteger(elapsedBeforeReservation)&&elapsedBeforeReservation>=0,'CHECKPOINT_BUDGET_MISMATCH','Host计算起点无效。',503);
  const id=newId(),remaining=limit-spent;
- await insertRow(tx,'stage_attempts',{id,owner_id:job.owner_id,run_id:runId,job_id:job.id,stage:'HOST_FINALIZE',attempt_no:job.attempts,fence:job.fence,
+ const attempt=(await one<{n:number}>(tx,"SELECT coalesce(max(attempt_no),0)+1 n FROM p07.stage_attempts WHERE run_id=$1 AND stage='HOST_FINALIZE'",[runId]))!.n;
+ await insertRow(tx,'stage_attempts',{id,owner_id:job.owner_id,run_id:runId,job_id:job.id,stage:'HOST_FINALIZE',attempt_no:attempt,fence:job.fence,
   input_sha256:contentHash({contract:contract.contract_sha256,job:job.id}),status:'RUNNING',versions:{runtime:contract.runtime_snapshot},started_at:new Date()});
  await tx.query('UPDATE p07.stage_attempts SET started_at=clock_timestamp()-make_interval(secs=>$2::double precision/1000) WHERE id=$1',[id,elapsedBeforeReservation]);
  await insertRow(tx,'run_budget_events',{id:newId(),owner_id:job.owner_id,contract_id:rootId,run_id:runId,attempt_id:id,event_key:'reserve:'+id,kind:'RESERVE',compute_ms:remaining});

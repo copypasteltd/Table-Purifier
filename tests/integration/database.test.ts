@@ -21,7 +21,7 @@ describe('real PostgreSQL schema and isolation',()=>{
     expect((await db.admin.query('SHOW server_encoding')).rows[0].server_encoding).toBe('UTF8');
     expect((await db.admin.query("SELECT '资料成表😀'::text AS sample")).rows[0].sample).toBe('资料成表😀');
     expect(await migrate(db.adminUrl,join(PROJECT_ROOT,'migrations'))).toEqual([]);
-    expect(Number((await db.admin.query("SELECT count(*) FROM pg_tables WHERE schemaname='p07'")).rows[0].count)).toBe(66);
+    expect(Number((await db.admin.query("SELECT count(*) FROM pg_tables WHERE schemaname='p07'")).rows[0].count)).toBe(67);
   });
   it('application and worker roles cannot bypass RLS, and owner context does not leak between requests',async()=>{
     await db.app.assertApplicationRole();await db.worker.assertApplicationRole();

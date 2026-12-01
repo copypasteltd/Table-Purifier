@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R006一次受限修复与独立复验 / One bounded repair and independent revalidation
+
+- 前向0014新增Worker专用强制RLS修复意图；每Run最多一次，原候选/反馈先封存回读，身份/摘要不可变、终态不回退、清理后不复活。反馈仅包含有限问题代码和原候选字段标识，不存资料值。
+  Forward migration 0014 adds worker-only RLS repair intents: one per Run, immutable identity/digests, sealed private input files, monotone terminal states and no post-purge revival. Feedback includes bounded codes and original field identifiers rather than source values.
+- 仅对机械证据/规范化元数据问题修复，保留原规范、记录ID/条数/去向、raw/typed事实、非目标字段、原证据/范围及用户决定。Host再次独立核规则/证据/转换，失败不继续循环、不发布结果，沿用原单失败/退款。
+  Only mechanical evidence/normalization metadata is repairable. Original schema, records, facts, untouched fields, evidence/scope and confirmed decisions are conserved. Host independently revalidates; failed repairs never loop or publish and use original-order failure/refund handling.
+- REPAIR沿用原线程、实付权益和剩余累计预算；Host阶段按Run递增编号避免跨job冲突。完成修复的检查点恢复只重用原结果，不进行第三次模型调用；普通清理销毁反馈/候选并清除引用。
+  Repair reuses the original thread, verified paid rights and remaining cumulative budget. Host stage numbers increase per Run, avoiding cross-job collisions. Completed repair checkpoint recovery reuses results without a third model call; normal cleanup purges files and references.
+- 新增修复守恒/Unicode有界性质与原生数据库成功、恶意删改、未修好、撤权、预算耗尽、反馈损坏及发布前故障恢复测试；补按标识索引的证据守恒与发布事务内原权益/到期/待对账加锁复核；真实模型/语义质量/生产隔离与设备证据仍OPEN，整体继续，不部署或启售。
+  Added bounded conservation/string properties and native-DB success, malicious mutation, no-fix, revoked-rights, exhausted-budget, damaged-feedback and publication-fault tests. Added indexed evidence conservation and locked publication-time rights/expiry/reconciliation rechecks. Live model/semantic quality, production isolation and device evidence remain open; no deployment or sales activation.
+
 ### 2026-12-01 — R005双检查点与原预算恢复 / Dual checkpoints and original-budget recovery
 
 - 已完成turn封存线程文件、工作区/代码/原候选、原件及输入/运行版本；受检文件有数量、深度和字节预算，拒绝链接/特殊文件/硬链接和篡改。先同步文件、再以原job/fence登记DB；正常续作前核原线程/文件，同作业恢复只复用原结果，不重调模型或重复模型结算。

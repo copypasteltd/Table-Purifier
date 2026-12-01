@@ -7,6 +7,8 @@ import type { Contracts,Schema } from '../shared/contracts.js';
 import { contentHash,newId,sha256 } from '../shared/crypto.js';
 import { AppError,invariant } from '../shared/errors.js';
 import { assertPaidPermit } from '../shared/lifecycle.js';
+import {RepairFiles,type RepairIntent} from './repair-intents.js';
+import {assertRepairConservation,inspectCandidate,repairFeedback,type RepairFeedback} from '../validation/repair.js';
 import type { AgentOutput,AgentRuntime } from '../agent/runner.js';
 import { validateAnalysis } from '../agent/protocol.js';
 import type { SourceUnit } from '../validation/result.js';
@@ -27,15 +29,15 @@ import {Checkpoints,type Checkpoint,type CheckpointRef,type CheckpointScope} fro
 import {assertHostBudget,reserveHostBudget,settleHostBudget,settleLostHostBudgets,type HostBudget} from './host-budget.js';
 
 interface Context {session:SessionRow;task:TaskRow|null;sources:SourceRow[];set:SourceSetRow|null;run:RunRow|null;
- contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;turnOrdinal:number;hostBudget?:HostBudget;checkpoint?:Checkpoint;checkpointRef?:CheckpointRef;control:Record<string,unknown>;computeMs?:number;
+ contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;turnOrdinal:number;hostBudget?:HostBudget;repair?:RepairIntent;checkpoint?:Checkpoint;checkpointRef?:CheckpointRef;control:Record<string,unknown>;computeMs?:number;
  permit?:{kind:'PAID';payment_status:'CONFIRMED';order_id:string;contract_id:string;plan_sha256:string;amount_minor:number;amount_unit:string;revoked:boolean};}
 interface SavedPlan {protocol:'P07-SAVED-PLAN-1';analysis:unknown;units:SourceUnit[];}
 
 export class WorkerEngine {
- readonly publisher:Publisher;readonly cleaner:RuntimeCleaner;readonly checkpoints:Checkpoints;
+ readonly publisher:Publisher;readonly cleaner:RuntimeCleaner;readonly checkpoints:Checkpoints;readonly repairs:RepairFiles;
  constructor(readonly db:Database,readonly config:Config,readonly contracts:Contracts,readonly store:LocalStore,
   readonly runtime:AgentRuntime,readonly commerce:CommerceService,private readonly reportError?:(error:unknown)=>void,
-  private readonly payments?:PaymentService){this.publisher=new Publisher(db,store);this.cleaner=new RuntimeCleaner(db,store,runtime);this.checkpoints=new Checkpoints(store);}
+  private readonly payments?:PaymentService){this.publisher=new Publisher(db,store);this.cleaner=new RuntimeCleaner(db,store,runtime);this.checkpoints=new Checkpoints(store);this.repairs=new RepairFiles(store);}
  private report(error:unknown):void{try{this.reportError?.(error);}catch{/* Diagnostics cannot block durable failure handling. */}}
  async claim(worker:string):Promise<Job|null>{return (await this.db.pool.query<Job>('SELECT * FROM p07.claim_job($1,60)',[worker])).rows[0]??null;}
  private async locked<T>(tx:Transaction,job:Job,action:(session:SessionRow,task:TaskRow|null)=>Promise<T>):Promise<T>{
@@ -75,7 +77,9 @@ export class WorkerEngine {
       if(context.run&&context.checkpoint)context.hostBudget=await this.db.withOwner(job.owner_id,tx=>reserveHostBudget(tx,job,context.contract!.id,context.run!.id,recoveryStarted));
       let saved:SavedPlan|null=null;
       if(context.plan?.content_ref)saved=JSON.parse((await this.store.read(context.plan.content_ref)).toString('utf8')) as SavedPlan;
-      const control={...context.control,previous_analysis:saved?.analysis??null,
+      const loadedRepair=context.repair?await this.repairs.load(context.repair,{owner_id:job.owner_id,session_id:sessionId,run_id:context.run!.id,
+        binding_sha256:context.binding!.content_sha256,contract_sha256:context.contract!.contract_sha256,runtime_sha256:contentHash(context.executionSnapshot)}):null;
+       const control={...context.control,previous_analysis:saved?.analysis??null,...(loadedRepair?{repair:loadedRepair.control}:{}),
        ...(job.kind==='ADJUST'?{adjustment:JSON.parse((await this.store.read(`sessions/${sessionId}/control/adjust-${job.operation_id}.json`)).toString('utf8'))}:{}),
        ...(context.permit?{paid_permit:context.permit,schema:context.binding!.content,schema_sha256:context.binding!.content_sha256,
         confirmed_plan:context.plan!.summary}:{}),};
@@ -83,7 +87,7 @@ export class WorkerEngine {
         const recovered=await this.checkpoints.verify(context.checkpointRef,{owner_id:job.owner_id,session_id:sessionId,thread_id:context.session.codex_thread_id,
          runtime_sha256:contentHash(context.executionSnapshot),fence:job.fence,job_id:job.id,scope:this.checkpointScope(job,context,control)});
         output=recovered.output;context.checkpoint=recovered.checkpoint;
-       }else output=await this.runtime.run({sessionId,phase:job.kind as 'BOOTSTRAP'|'ANALYZE'|'ADJUST'|'BATCH',threadId:context.session.codex_thread_id,
+       }else output=await this.runtime.run({sessionId,phase:job.kind as 'BOOTSTRAP'|'ANALYZE'|'ADJUST'|'BATCH'|'REPAIR',threadId:context.session.codex_thread_id,
        sources:context.sources,control,units:saved?.units??[],signal,budgetMs:context.computeMs,executionSnapshot:context.executionSnapshot,
        onProgress:async code=>{await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
         invariant(session.cleanup_status==='NOT_REQUESTED'&&!['CLOSED','CANCELED','FAILED','RELEASING_RUNTIME'].includes(session.status),'SESSION_REVOKED','会话授权已撤销。',409);
@@ -103,15 +107,9 @@ export class WorkerEngine {
        const hostStarted=performance.now();await this.saveCheckpoint(job,context,control,output,hostStarted-started,hostStarted);
       }
       if(context.hostBudget)assertHostBudget(context.hostBudget);
-       if(context.run&&context.checkpointRef){
-        const receipt=await this.publisher.resume(context.session,context.run);
-        if(receipt){invariant(context.hostBudget,'COMPUTE_BUDGET_EXCEEDED','缺少恢复阶段原预算授权。',429);
-         await this.publisher.publish(job,context.session,context.run,context.contract!,context.binding!,context.sources,receipt,tx=>settleHostBudget(tx,job,context.hostBudget!,true));
-         await this.finishTurn(job,context,context.checkpoint!.elapsed_ms);await this.done(job);return;}
-       }
        if(job.kind==='BOOTSTRAP')await this.bootstrap(job,context,output);
       else if(job.kind==='ANALYZE'||job.kind==='ADJUST')await this.analysis(job,context,output);
-      else if(job.kind==='BATCH'){
+      else if(job.kind==='BATCH'||job.kind==='REPAIR'){
        const sourceIds=new Set(context.sources.filter(s=>s.role==='SOURCE').map(s=>s.id));
        const units=output.units.filter(u=>sourceIds.has(u.source_id));
        invariant(saved&&contentHash(saved.units.filter(u=>sourceIds.has(u.source_id)).map(u=>({id:u.unit_id,hash:u.sha256})))===contentHash(units.map(u=>({id:u.unit_id,hash:u.sha256}))),
@@ -119,10 +117,22 @@ export class WorkerEngine {
        const decisions=(context.control.confirmed_decisions??[]) as ConfirmedDecision[];
        assertConfirmedDecisions(this.contracts,output.data,decisions,units);
        const approved=new Map<string,Scalar>(decisions.filter(d=>d.action==='USER_VALUE').map(d=>[d.record_id+':'+d.field_id,d.user_value!]));
-       const remapped=freshCandidate(this.contracts,output.data,approved);
+       if(loadedRepair)assertRepairConservation(this.contracts,loadedRepair.original,output.data,loadedRepair.feedback);
+        const report=inspectCandidate(this.contracts,context.binding!.content,units,output.data,approved,context.plan!.estimated_records);
+        if(loadedRepair)invariant(report.quality==='PASSED','REPAIR_NOT_ACCEPTED','修复未通过再次独立验收，不能继续自动修复或交付。',422);
+        const feedback=job.kind==='BATCH'?repairFeedback(this.contracts,output.data,report,{session_id:sessionId,run_id:context.run!.id,
+         source_turn_id:context.turnId,source_checkpoint_id:context.checkpoint!.id,binding_sha256:context.binding!.content_sha256,
+         contract_sha256:context.contract!.contract_sha256,runtime_sha256:contentHash(context.executionSnapshot)}):null;
+        if(feedback){await this.scheduleRepair(job,context,feedback,output.data);return;}
+        const resumed=await this.publisher.resume(context.session,context.run!);
+        if(resumed){await this.publisher.publish(job,context.session,context.run!,context.contract!,context.binding!,context.sources,resumed,
+          async tx=>{await settleHostBudget(tx,job,context.hostBudget!,true);await this.completeRepair(tx,context);});
+         await this.finishTurn(job,context,context.checkpoint!.elapsed_ms);await this.done(job);return;}
+        const remapped=freshCandidate(this.contracts,output.data,approved);
        const validated=validateResult(this.contracts,context.binding!.content,units,remapped.candidate,remapped.userValues,context.plan!.estimated_records);
        const receipt=await this.publisher.prepare(job,context.session,context.run!,context.contract!,context.plan!,context.binding!,validated,context.attemptId,context.executionSnapshot.model);
-       await this.publisher.publish(job,context.session,context.run!,context.contract!,context.binding!,context.sources,receipt,context.hostBudget?tx=>settleHostBudget(tx,job,context.hostBudget!,true):undefined);
+       await this.publisher.publish(job,context.session,context.run!,context.contract!,context.binding!,context.sources,receipt,async tx=>{invariant(context.hostBudget,'COMPUTE_BUDGET_EXCEEDED','缺少原Host发布预算。',429);
+         await settleHostBudget(tx,job,context.hostBudget,true);await this.completeRepair(tx,context);});
       }else invariant(false,'JOB_KIND_UNSUPPORTED','处理任务类型不受支持。',503);
       await this.finishTurn(job,context,context.checkpoint?.elapsed_ms??performance.now()-started,output.usage);
      }catch(error){await this.finishTurn(job,context,context.checkpoint?.elapsed_ms??performance.now()-started,output?.usage,true).catch(()=>undefined);throw error;}
@@ -175,7 +185,7 @@ export class WorkerEngine {
    if(replay)invariant(previousTurn?.id===replay.turn_id&&previousTurn.status==='COMPLETED'&&previousTurn.attempt_id===replay.attempt_id&&previousTurn.fence===replay.fence,
     'CHECKPOINT_SCOPE_MISMATCH','检查点缺少匹配的原作业已完成turn。',503);
    invariant(!previousTurn||replay,'CHECKPOINT_UNAVAILABLE','本作业存在未封存执行，不能盲目重新调用模型。',503);
-   const batch=job.kind==='BATCH';
+   const batch=job.kind==='BATCH'||job.kind==='REPAIR';
    invariant(job.kind==='BOOTSTRAP'?session.status==='INITIALIZING':batch?['BATCH_QUEUED','BATCH_RUNNING','PERSISTING_RESULTS'].includes(session.status):session.status==='ANALYZING',
     'JOB_PHASE_INVALID','任务阶段已改变。',409);
    const set=task?.current_source_set_id?await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id):null;
@@ -186,6 +196,15 @@ export class WorkerEngine {
    const plan=contract?await get<PlanRow>(tx,'execution_plans',contract.confirmed_plan_id):task&&set?
     await one<PlanRow>(tx,'SELECT * FROM p07.execution_plans WHERE task_id=$1 AND source_set_id=$2 ORDER BY version DESC LIMIT 1',[task.id,set.id])??null:null;
    const binding=contract?await get<BindingRow>(tx,'schema_bindings',contract.schema_binding_id):null;
+    let repair:RepairIntent|undefined;
+    if(job.kind==='REPAIR'){
+     repair=await one<RepairIntent>(tx,'SELECT * FROM p07.repair_intents WHERE repair_job_id=$1 FOR UPDATE',[job.id]);
+     invariant(repair&&run&&contract&&binding&&repair.run_id===run.id&&repair.session_id===session.id&&!repair.purged_at
+      &&['PENDING','RUNNING'].includes(repair.status)&&repair.binding_sha256===binding.content_sha256&&repair.contract_sha256===contract.contract_sha256
+      &&repair.runtime_sha256===contentHash(executionSnapshot)&&!!previous&&(replay||previous.id===repair.source_checkpoint_id),
+      'REPAIR_SCOPE_CHANGED','修复缺少匹配原候选、原合同与检查点的可信意图。',503);
+     await tx.query("UPDATE p07.repair_intents SET status='RUNNING' WHERE id=$1 AND status='PENDING'",[repair.id]);repair.status='RUNNING';
+    }
    const attemptId=replay?.attempt_id??newId(),turnId=replay?.turn_id??newId();let permit:Context['permit'],computeMs:number|undefined;
    if(run&&contract&&plan){
     const budgetRoot=contract.budget_contract_id??contract.id;
@@ -214,8 +233,8 @@ export class WorkerEngine {
      computeMs=replay?replay.budget_reserved_ms:Math.max(0,computeLimit-(budget?.spent??0));
     invariant(replay||session.status==='PERSISTING_RESULTS'||(budget?.spent??0)<computeLimit,'COMPUTE_BUDGET_EXCEEDED','本合同的处理预算已耗尽。',429);
     if(session.status==='BATCH_QUEUED')await tx.query("UPDATE p07.agent_sessions SET status='BATCH_RUNNING' WHERE id=$1",[session.id]);
-    await tx.query("UPDATE p07.runs SET execution_status='RUNNING',current_stage='AGENT_BATCH',version=version+1 WHERE id=$1",[run.id]);
-    if(!replay)await insertRow(tx,'stage_attempts',{id:attemptId,owner_id:job.owner_id,run_id:run.id,job_id:job.id,stage:'AGENT_BATCH',attempt_no:job.attempts,fence:job.fence,
+    await tx.query("UPDATE p07.runs SET execution_status='RUNNING',current_stage=$2,version=version+1 WHERE id=$1",[run.id,job.kind==='REPAIR'?'AGENT_REPAIR':'AGENT_BATCH']);
+    if(!replay)await insertRow(tx,'stage_attempts',{id:attemptId,owner_id:job.owner_id,run_id:run.id,job_id:job.id,stage:job.kind==='REPAIR'?'AGENT_REPAIR':'AGENT_BATCH',attempt_no:job.attempts,fence:job.fence,
      input_sha256:contentHash({contract:contract.contract_sha256,plan:plan.plan_sha256}),status:'RUNNING',versions:{runtime:executionSnapshot,skill:session.skill_manifest_sha256},started_at:new Date()});
     if(!replay)await insertRow(tx,'run_budget_events',{id:newId(),owner_id:job.owner_id,contract_id:budgetRoot,run_id:run.id,attempt_id:attemptId,
      event_key:'reserve:'+attemptId,kind:'RESERVE',compute_ms:session.status==='PERSISTING_RESULTS'?0:computeMs});
@@ -245,7 +264,7 @@ export class WorkerEngine {
     action:'AGENT_TURN_STARTED',resource_kind:'SESSION',resource_id:session.id,request_id:job.operation_id??job.id,
     details:{turn_id:turnId,job_id:job.id,run_id:run?.id??null,phase:job.kind,fence:job.fence,runtime_sha256:contentHash(executionSnapshot)}});
    await tx.query('UPDATE p07.agent_sessions SET active_job_id=$2,last_turn_ordinal=$3 WHERE id=$1',[session.id,job.id,ordinal]);
-   return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,turnOrdinal:ordinal,control,computeMs,...(replay?{checkpoint:replay,checkpointRef:prior.ref!}:{}),...(permit?{permit}:{})};
+   return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,turnOrdinal:ordinal,control,computeMs,...(repair?{repair}:{}),...(replay?{checkpoint:replay,checkpointRef:prior.ref!}:{}),...(permit?{permit}:{})};
   }));
  }
  private async bootstrap(job:Job,ctx:Context,out:AgentOutput){await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
@@ -289,6 +308,38 @@ export class WorkerEngine {
    await tx.query("UPDATE p07.agent_sessions SET status='WAITING_CONFIRMATION',idle_expires_at=now()+make_interval(secs=>$2) WHERE id=$1",[session.id,readExecutionSnapshot(session.versions.runtime).idle_seconds]);
    await tx.query("UPDATE p07.operations SET status='SUCCEEDED',resource_ref=$2,finished_at=now() WHERE id=$1",[job.operation_id,{id:proposalId,kind:'PROPOSAL'}]);
   }));
+ }
+ private async scheduleRepair(job:Job,ctx:Context,feedback:RepairFeedback,original:unknown){
+  invariant(job.kind==='BATCH'&&ctx.run&&ctx.binding&&ctx.contract&&ctx.checkpoint&&ctx.hostBudget,'REPAIR_NOT_ALLOWED','当前阶段不能自动修复。',409);
+  const files=await this.repairs.stage(feedback,original);
+  await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async(session,task)=>{
+   invariant(session.status==='BATCH_RUNNING'&&session.cleanup_status==='NOT_REQUESTED'&&session.codex_thread_id===ctx.checkpoint!.thread_id
+    &&task?.epoch===ctx.task!.epoch&&!task.deleted_at&&task.current_source_set_id===ctx.set!.id,'REPAIR_SCOPE_CHANGED','修复排队时原任务授权或范围已改变。',409);
+   const run=await get<RunRow>(tx,'runs',ctx.run!.id,true);
+   invariant(run.execution_status==='RUNNING'&&!run.cancel_requested_at,'RUN_REVOKED','原生产已停止，不能修复。',409);
+   await this.commerce.tasks.processingConsent(tx);
+   const paid=await one(tx,"SELECT g.id FROM p07.entitlement_grants g JOIN p07.orders o ON o.id=g.order_id AND o.owner_id=g.owner_id WHERE g.id=$1 AND g.kind='PAID' AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>now()) AND o.payment_status='CONFIRMED' AND NOT o.reconciliation_required AND o.refunded_minor+o.refund_reserved_minor=0 FOR UPDATE OF o,g",[run.grant_id]);
+   invariant(paid,'PAYMENT_REQUIRED','原实付权益已撤销，不能修复。',403);
+   const previous=await one(tx,'SELECT id FROM p07.repair_intents WHERE run_id=$1',[run.id]);
+   invariant(!previous,'REPAIR_LIMIT_REACHED','本次原Run的自动修复次数已用完。',409);
+   await settleHostBudget(tx,job,ctx.hostBudget!,true);
+   const repairJob=await enqueue(tx,job.owner_id,'REPAIR','repair:'+run.id,{session_id:session.id},job.operation_id??undefined,run.id);
+   await insertRow(tx,'repair_intents',{id:files.id,owner_id:job.owner_id,session_id:session.id,run_id:run.id,
+    source_job_id:job.id,repair_job_id:repairJob,source_turn_id:ctx.turnId,source_checkpoint_id:ctx.checkpoint!.id,
+    binding_sha256:ctx.binding!.content_sha256,contract_sha256:ctx.contract!.contract_sha256,runtime_sha256:contentHash(ctx.executionSnapshot),
+    feedback_ref:files.feedback_ref,feedback_sha256:files.feedback_sha256,original_ref:files.original_ref,original_sha256:files.original_sha256,status:'PENDING'});
+   await tx.query("UPDATE p07.stage_attempts SET status='SUCCEEDED',finished_at=now() WHERE id=$1",[ctx.attemptId]);
+   await tx.query("UPDATE p07.runs SET current_stage='REPAIR_QUEUED',version=version+1 WHERE id=$1",[run.id]);
+   await tx.query('UPDATE p07.agent_sessions SET active_job_id=NULL WHERE id=$1',[session.id]);
+   await tx.query("UPDATE p07.jobs SET status='DONE',lease_owner=NULL,lease_until=NULL WHERE id=$1",[job.id]);
+   await insertRow(tx,'audit_events',{id:newId(),owner_id:job.owner_id,actor_kind:'WORKER',actor_ref:contentHash(job.lease_owner),action:'REPAIR_REQUESTED',resource_kind:'RUN',resource_id:run.id,
+    request_id:job.operation_id??job.id,details:{repair_id:files.id,source_turn_id:ctx.turnId,repair_job_id:repairJob,feedback_sha256:files.feedback_sha256}});
+  }));
+ }
+ private async completeRepair(tx:Transaction,ctx:Context){
+  if(!ctx.repair)return;
+  const updated=await tx.query("UPDATE p07.repair_intents SET status='SUCCEEDED',finished_at=now() WHERE id=$1 AND run_id=$2 AND status='RUNNING' AND purged_at IS NULL RETURNING id",[ctx.repair.id,ctx.run!.id]);
+  invariant(updated.rowCount===1,'REPAIR_STATE_CHANGED','原修复授权已变化，不能发布。',409);
  }
  private checkpointScope(job:Job,ctx:Context,control:Record<string,unknown>):CheckpointScope {
   return {owner_id:job.owner_id,session_id:ctx.session.id,task_id:ctx.task?.id??null,job_id:job.id,
@@ -387,6 +438,7 @@ export class WorkerEngine {
    if(!['CLOSED','RELEASING_RUNTIME','CANCELED','FAILED','INITIALIZATION_FAILED'].includes(session.status))
     await tx.query('UPDATE p07.agent_sessions SET status=$2 WHERE id=$1',[session.id,session.status==='INITIALIZING'?'INITIALIZATION_FAILED':
      ['READY_FOR_INPUT','WAITING_CONFIRMATION','QUOTABLE','AWAITING_PAYMENT'].includes(session.status)?'CANCELED':'FAILED']);
+   if(job.kind==='REPAIR')await tx.query("UPDATE p07.repair_intents SET status='FAILED',finished_at=now() WHERE repair_job_id=$1 AND status IN('PENDING','RUNNING')",[job.id]);
    if(job.run_id)await tx.query("UPDATE p07.runs SET execution_status='FAILED',finished_at=now(),version=version+1 WHERE id=$1 AND execution_status IN('QUEUED','RUNNING')",[job.run_id]);
    await tx.query("UPDATE p07.preflights SET status='FAILED',report='{}' WHERE operation_id=$1 AND status<>'SUCCEEDED'",[job.operation_id]);
    await tx.query("UPDATE p07.operations SET status='FAILED',error_code=$2,finished_at=now() WHERE id=$1 AND status='PENDING'",[job.operation_id,code]);

@@ -82,7 +82,8 @@ export class Publisher {
    const already=await one(tx,'SELECT id FROM p07.result_versions WHERE run_id=$1',[run.id]);if(already)return;
    invariant(['BATCH_RUNNING','PERSISTING_RESULTS'].includes(current.status)&&!task.deleted_at,'PUBLICATION_REVOKED','本次任务已停止，不允许发布。',409);
    const paid=await one(tx,`SELECT o.id FROM p07.orders o JOIN p07.entitlement_grants g ON g.order_id=o.id AND g.owner_id=o.owner_id
-    WHERE g.id=$1 AND g.kind='PAID' AND g.revoked_at IS NULL AND o.payment_status='CONFIRMED' AND o.refunded_minor+o.refund_reserved_minor=0`,[run.grant_id]);
+    WHERE g.id=$1 AND g.kind='PAID' AND g.revoked_at IS NULL AND (g.expires_at IS NULL OR g.expires_at>clock_timestamp())
+      AND o.payment_status='CONFIRMED' AND NOT o.reconciliation_required AND o.refunded_minor+o.refund_reserved_minor=0 FOR UPDATE OF o,g`,[run.grant_id]);
    invariant(paid,'PAYMENT_REQUIRED','原订单授权已撤销，不允许发布。',403);
    if(current.status==='BATCH_RUNNING')await tx.query("UPDATE p07.agent_sessions SET status='PERSISTING_RESULTS' WHERE id=$1",[session.id]);
    const base=`results/${job.owner_id}/${r.resultId}`;

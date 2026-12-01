@@ -1,0 +1,209 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R006",
+  "date": "2026-12-02",
+  "baseline": "efd1a3c1b8281dfdafa468ca7b2154ea76b7b24c",
+  "phase": "IN_PROGRESS",
+  "scope": "ONE_MECHANICAL_METADATA_REPAIR_WITH_ORIGINAL_CANDIDATE_CONSERVATION_AND_INDEPENDENT_REVALIDATION",
+  "checks": [
+    {
+      "command": "npm run typecheck && targeted unit repair suite",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 17
+    },
+    {
+      "command": "typecheck + repair unit/native repair-workflow/task-workflow/database suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 33,
+      "native_repair_cases": 6
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_BEFORE_FINAL_SCALING_AND_PUBLICATION_RECHECKS",
+      "exit_code": 0,
+      "test_files": 21,
+      "tests_passed": 170,
+      "tests_failed": 0,
+      "tests_skipped": 0
+    },
+    {
+      "check": "final review strengthening",
+      "status": "PASS_FINAL_SOURCE",
+      "changes": [
+        "indexed original record/issue/evidence conservation instead of pairwise evidence scanning",
+        "locked publication-time rights expiry and reconciliation recheck",
+        "repair feedback byte admission and Linux parent directory sync",
+        "large evidence and after-prepare entitlement race negative cases"
+      ]
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "command": "npm run typecheck && npm test && npm run build && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 21,
+      "tests_passed": 173,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "repair_unit_cases": 18,
+      "native_repair_cases": 10,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 904644,
+      "douyin_bytes": 910918
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS",
+      "checks_passed": 1971,
+      "checks_failed": 0
+    },
+    {
+      "check": "numbered inventory integrity",
+      "status": "PASS_COUNTS_AND_UNIQUE_IDS_ONLY",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66
+    },
+    {
+      "check": "compiled installed-module fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "80cd66da6eb31f5178243249a425b1da2dd98719bb711271df3dc56382c1e365",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned initdb/postgres/vitest processes after final tests",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "check": "old migration and frozen baseline diff",
+      "status": "UNCHANGED",
+      "scope": "Existing migrations 0001 through 0013 and frozen business/development inputs; new 0014 is forward-only."
+    }
+  ],
+  "implementation": {
+    "forward_migration": "0014",
+    "old_migrations_changed": false,
+    "repair_limit_per_run": 1,
+    "repair_codes": [
+      "EVIDENCE_REQUIRED",
+      "RAW_VALUE_NOT_IN_EVIDENCE",
+      "TRANSFORM_NOT_DECLARED",
+      "UNVERIFIED_TRANSFORM"
+    ],
+    "maximum_targets": 100,
+    "maximum_issues": 400,
+    "maximum_feedback_bytes": 32000,
+    "maximum_original_bytes": 40000000,
+    "scope_policy": "PRESERVE_RECORDS_FACTS_SCOPE_AND_DECISIONS_FIX_METADATA_ONLY",
+    "intent_visibility": "WORKER_ONLY_FORCED_OWNER_RLS",
+    "cleanup": "PURGE_PRIVATE_FILES_AND_REFERENCES_KEEP_MINIMAL_TERMINAL_TOMBSTONE"
+  },
+  "remaining": [
+    "live Codex repair effectiveness and fixed-thread behavior",
+    "semantic quality/important-information defects and broader versioned repair policies",
+    "real native isolation, hard stop/performance and comprehensive crash acceptance",
+    "orphan private feedback reconciliation/GC",
+    "other gap and external acceptance items remain in current.json"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform payment/refund/channel",
+    "native mini-program devices",
+    "production deployment",
+    "complete product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "migrations/0014_bounded_repair_intents.sql",
+      "bytes": 5101,
+      "sha256": "f31968b2439add394e8531a05c5506c059f33d62b9de801ee2f11d63dfc976eb"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 5855,
+      "sha256": "8ff3e546a895fe7bb5d04b1db9e3b8a79c147dce76fa4977e4bfcb64d17d32b8"
+    },
+    {
+      "path": "src/validation/repair.ts",
+      "bytes": 6349,
+      "sha256": "1e68df81911c66b2994b9c5c058cbbbe053001b856d6657b04907b13a41b3abd"
+    },
+    {
+      "path": "src/worker/repair-intents.ts",
+      "bytes": 4416,
+      "sha256": "5d63c9c241c037586e798f2b759d2526a5b871df2d6d5634c90fd51001d72e54"
+    },
+    {
+      "path": "src/worker/checkpoints.ts",
+      "bytes": 11756,
+      "sha256": "32df3fa736e261701a063e2148c5b8263f60b1702740791114ca37031e9d05df"
+    },
+    {
+      "path": "src/worker/cleanup.ts",
+      "bytes": 6762,
+      "sha256": "ca7443fd514e6c617cf57fe39a879f8b1a37b7d7f1733638dd846c7cc76fa743"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 52606,
+      "sha256": "a53d8dd18de338514683b68cdb25d31983a953e2d65680a95016bb83eae0acfd"
+    },
+    {
+      "path": "src/worker/host-budget.ts",
+      "bytes": 6708,
+      "sha256": "f751f5ce013bd056a6c6294ec12d5dca63839da789749d4383f8739d94d8283a"
+    },
+    {
+      "path": "src/worker/publication.ts",
+      "bytes": 13151,
+      "sha256": "1139e422170779c1480272470186066dd94c3131f79e65b336d7f129443adc38"
+    },
+    {
+      "path": "tests/unit/repair.test.ts",
+      "bytes": 10404,
+      "sha256": "519ff501650eaffa3ceb47e1f05e280e34563698b8082c91ac80bfd7572711a0"
+    },
+    {
+      "path": "tests/integration/repair-workflow.test.ts",
+      "bytes": 19780,
+      "sha256": "78d609e6b9783d1691f060f821413155bfbba7306af97e6a357b49545c4661a6"
+    },
+    {
+      "path": "tests/integration/database.test.ts",
+      "bytes": 7853,
+      "sha256": "ffb4bb9a586641fa18c63ab322bf5300a327595874e1286fa054dfc113c5e783"
+    }
+  ],
+  "facts": [
+    "One private durable feedback and repair job per Run; no second order or new revision charge.",
+    "Original record identities/counts/dispositions, raw and typed values, units, untouched fields, coverage, limitations and confirmed decisions conserved.",
+    "Host independently recomputes normalization/evidence/rules before publication and rejects no-fix, row removal and factual mutation.",
+    "Worker-only forced-owner RLS, immutable intent identity/digests, terminal state and purge guards verified.",
+    "Original paid rights and remaining cumulative budget rechecked before repair and under publication locks.",
+    "Budget exhaustion, damaged feedback and revoked rights forbid repair model calls.",
+    "Completed REPAIR checkpoint can resume publication without a third model call.",
+    "Cleanup removes private feedback/original candidates and references while preserving minimal terminal facts and independent results."
+  ]
+}
