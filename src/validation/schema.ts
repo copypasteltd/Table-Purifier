@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { Schema } from '../shared/contracts.js';
+import {compileTextFormat,type FormatWork} from './text-format.js';
 import { invariant } from '../shared/errors.js';
 
 export type Scalar=string|number|boolean|null;
@@ -9,7 +10,9 @@ export function decimal(value:Scalar):Decimal {
   invariant(typeof value==='string'&&/^-?(?:0|[1-9]\d{0,29})(?:\.\d{1,18})?$/.test(value),'INVALID_DECIMAL','小数必须使用精确十进制字符串。',422);
   return new ExactDecimal(value);
 }
-export function validateValue(field:Field,value:Scalar,conditionalMissingAllowed=false):void {
+export function validateValue(field:Field,value:Scalar,conditionalMissingAllowed=false,format?:ReturnType<typeof compileTextFormat>,work?:FormatWork):void {
+  if(field.text_format)invariant((field.type==='TEXT'||field.type==='ENUM'),'TEXT_FORMAT_TYPE_INVALID','文本格式只能约束文本或枚举字段。',422);
+  const matcher=field.text_format?(format??compileTextFormat(field.text_format)):undefined;
   if(value===null){invariant(!field.required||field.nullable&&conditionalMissingAllowed,'MISSING_REQUIRED','必填字段缺少有效值或明确适用条件。',422);return;}
   switch(field.type){
     case 'TEXT':invariant(typeof value==='string'&&value.length<=50_000,'FIELD_TYPE_MISMATCH','文本字段类型错误。',422);break;
@@ -24,6 +27,7 @@ export function validateValue(field:Field,value:Scalar,conditionalMissingAllowed
       &&Number.isFinite(Date.parse(value))&&new Date(value.slice(0,10)).toISOString().slice(0,10)===value.slice(0,10),
       'INVALID_DATETIME','时间必须有效并包含明确时区。',422);break;
   }
+  if(matcher)invariant(typeof value==='string'&&matcher.test(value,work),'TEXT_FORMAT_MISMATCH','字段文本不符合已确认的整值格式；原值保留待确认。',422);
 }
 export function validateSchema(schema:Schema['SchemaDefinition']):void {
   invariant(schema.fields.length>=1&&schema.fields.length<=50,'SCHEMA_FIELDS_INVALID','规范字段数量应为一至五十。',422);
@@ -31,6 +35,7 @@ export function validateSchema(schema:Schema['SchemaDefinition']):void {
   for(const field of schema.fields){
     invariant(!ids.has(field.field_id)&&!labels.has(field.label)&&!orders.has(field.order),'DUPLICATE_SCHEMA_FIELD','规范字段标识、名称和顺序必须唯一。',422);
     ids.add(field.field_id);labels.add(field.label);orders.add(field.order);
+    if(field.text_format){invariant(field.type==='TEXT'||field.type==='ENUM','TEXT_FORMAT_TYPE_INVALID','文本格式只能约束文本或枚举字段。',422);compileTextFormat(field.text_format);}
     invariant(field.type!=='ENUM'||!field.closed_enum||!!field.enum_values?.length,'ENUM_VALUES_REQUIRED','封闭枚举必须声明候选值。',422);
     invariant(field.type==='DECIMAL'||field.scale===undefined||field.scale===null,'INVALID_SCALE','只有十进制字段可设置小数位。',422);
     invariant(!field.enum_values||new Set(field.enum_values).size===field.enum_values.length,'DUPLICATE_ENUM','枚举选项不能重复。',422);

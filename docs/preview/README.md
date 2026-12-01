@@ -66,7 +66,7 @@ The capture traverses both providers and exercises actual controller actions, as
 
 ## 设计还原检查 / Fidelity checks
 
-`npm run design:audit` 遍历两端 18 页、四种宽度与长内容/放大文字/错误/横屏场景，并检查交互回归；完整凭据写入被忽略的 `runtime/ui-fidelity/audit.json`。三页 375×920 合成报价截图输出到 `docs/media/design-review`。修改源码后，应将 PASS 的运行收据按当次日期保存至 `docs/实施/验证记录`，并同步更新 README、还原说明及文档校验器的收据路径。当前运行结果为2026-12-02-R009、198布局场景/52交互检查，入版本库于[交易准入验收记录](<../实施/验证记录/ui-design-fidelity-2026-12-02-R009.json>)；[R008收据](<../实施/验证记录/ui-design-fidelity-2026-12-02-R008.json>)保留历史；[R007收据](<../实施/验证记录/ui-design-fidelity-2026-12-02.json>)单独保留；[2026-11-01收据](<../实施/验证记录/ui-design-fidelity-2026-11-01.json>)保留历史。新增未知提交/授权失效等恢复状态，录屏包含明确查询与授权动作；不能称原生付款/授权验收。判定范围见 [还原说明](../实施/B方案前端还原与验收.md)。
+`npm run design:audit` 遍历两端 18 页、四种宽度与长内容/放大文字/错误/横屏场景，并检查交互回归；完整凭据写入被忽略的 `runtime/ui-fidelity/audit.json`。三页 375×920 合成报价截图输出到 `docs/media/design-review`。修改源码后，应将 PASS 的运行收据按当次日期保存至 `docs/实施/验证记录`，并同步更新 README、还原说明及文档校验器的收据路径。当前运行结果为2026-12-02-R010、204布局场景/62交互检查，入版本库于[文本格式验收记录](<../实施/验证记录/ui-design-fidelity-2026-12-02-R010.json>)；[R009收据](<../实施/验证记录/ui-design-fidelity-2026-12-02-R009.json>)保留历史；[R008收据](<../实施/验证记录/ui-design-fidelity-2026-12-02-R008.json>)保留历史；[R007收据](<../实施/验证记录/ui-design-fidelity-2026-12-02.json>)单独保留；[2026-11-01收据](<../实施/验证记录/ui-design-fidelity-2026-11-01.json>)保留历史。新增未知提交/授权失效等恢复状态，录屏包含明确查询与授权动作；不能称原生付款/授权验收。判定范围见 [还原说明](../实施/B方案前端还原与验收.md)。
 
 `npm run design:before` 可从初始 Git 提交 `a9d9699` 只读重建三页旧前端，仍使用同一组当前合成报价夹具，不切换或覆盖工作区。普通 `docs:media` 使用已保存的修复前/后截图与冻结参照图生成对照，不依赖历史 Git 可用性。`npm run design:icons` 重新生成 19 个同系列 SVG / 4 倍 PNG；修改图标后重新构建、核验并采集媒体。
 

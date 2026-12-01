@@ -874,10 +874,13 @@ function describeRule(rule, fields) {
 }
 function editorView(schema) {
   return { draft: schema, fields: schema.fields.map((f) => {
-    var _a3, _b2;
+    var _a3, _b2, _c, _d, _e, _f;
     return __spreadProps(__spreadValues({}, f), {
       typeLabel: (_a3 = fieldTypes.find((t) => t.value === f.type)) == null ? void 0 : _a3.label,
-      enumText: ((_b2 = f.enum_values) != null ? _b2 : []).join("\n")
+      formatPattern: (_c = (_b2 = f.text_format) == null ? void 0 : _b2.pattern) != null ? _c : "",
+      formatLimit: (_e = (_d = f.text_format) == null ? void 0 : _d.max_codepoints) != null ? _e : 64,
+      formatSummary: f.text_format ? "\u6574\u503C\u683C\u5F0F " + f.text_format.pattern + " \xB7 \u6700\u591A " + f.text_format.max_codepoints + " \u5B57\u7B26" : "\u672A\u8BBE\u7F6E\u683C\u5F0F\u7EA6\u675F",
+      enumText: ((_f = f.enum_values) != null ? _f : []).join("\n")
     });
   }), ruleViews: schema.rules.map((r, index) => ({ index, label: describeRule(r, schema.fields) })) };
 }
@@ -1221,10 +1224,28 @@ function createPage(page) {
       this.setData(editorView(clone(schema)));
     },
     onSchemaInput(e) {
+      var _a3, _b2;
       const { id, property } = e.currentTarget.dataset, draft = clone(this.data.draft), field = draft.fields.find((f) => f.field_id === id), value = e.detail.value;
       if (field) {
         if (property === "enum_values") field.enum_values = value.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
-        else if (property === "scale") {
+        else if (property === "text_format_pattern") {
+          if (!["TEXT", "ENUM"].includes(field.type)) {
+            this.setData({ error: "\u6587\u672C\u683C\u5F0F\u53EA\u9002\u7528\u4E8E\u6587\u672C\u6216\u679A\u4E3E\u3002" });
+            return;
+          }
+          if (value === "") delete field.text_format;
+          else field.text_format = { version: "P07-TEXT-FORMAT-1", pattern: value, max_codepoints: (_b2 = (_a3 = field.text_format) == null ? void 0 : _a3.max_codepoints) != null ? _b2 : 64 };
+        } else if (property === "text_format_limit") {
+          if (!/^[1-9][0-9]{0,3}$/.test(value) || Number(value) > 1024) {
+            this.setData({ error: "\u6587\u672C\u683C\u5F0F\u957F\u5EA6\u8BF7\u586B\u5199 1 \u81F3 1024\u3002" });
+            return;
+          }
+          if (!field.text_format) {
+            this.setData({ error: "\u8BF7\u5148\u586B\u5199\u6574\u503C\u683C\u5F0F\u3002" });
+            return;
+          }
+          field.text_format.max_codepoints = Number(value);
+        } else if (property === "scale") {
           if (value !== "" && (!/^\d+$/.test(value) || Number(value) > 18)) {
             this.setData({ error: "\u5C0F\u6570\u4F4D\u6570\u8BF7\u586B\u5199 0 \u81F3 18\u3002" });
             return;
@@ -1546,7 +1567,9 @@ function createPage(page) {
           field[property] = !field[property];
         }
         if ((action == null ? void 0 : action.startsWith("field-type-")) && field) {
-          field.type = action.slice(11);
+          const type = action.slice(11);
+          if (field.text_format && !["TEXT", "ENUM"].includes(type)) throw new Error("\u8BF7\u5148\u660E\u786E\u6E05\u9664\u6587\u672C\u683C\u5F0F\uFF0C\u518D\u5207\u6362\u4E3A\u975E\u6587\u672C\u7C7B\u578B\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u4E22\u5931\u5DF2\u8BBE\u7EA6\u675F\u3002");
+          field.type = type;
           delete field.scale;
           delete field.enum_values;
           delete field.closed_enum;

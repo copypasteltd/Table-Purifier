@@ -106,6 +106,9 @@ try {
     await page.evaluate(()=>window.__preview.uploads('RECEIVED','MP02'));await ready(page,'MP02');await pause(2000);await click('upload-check');await pause(1000);await click('upload-finish');await pause(1800);
     await caption(7, '新交易停止，仍可核对原单与售后', 'Revoked admission is synthetic · No actual checkout, payment or refund');
     await page.evaluate(()=>window.__preview.trade(true,'MP16'));await ready(page,'MP16');await pause(2400);await click('refresh');await pause(1400);
+    await caption(4, '格式约束保留原值，不自动补零改写', 'Versioned full-value format · Bounded syntax · Host validation required');
+    await page.evaluate(()=>window.__preview.format('configured'));await ready(page,'MP07');await page.locator('[data-property="text_format_pattern"]').first().scrollIntoViewIfNeeded();await pause(2000);
+    await page.locator('[data-property="text_format_pattern"]').first().fill('^ID[0-9]{4}$');await page.locator('[data-property="text_format_limit"]').first().fill('6');await pause(1800);
     await writeFile(path.join(root, 'runtime/docs-recording/timeline.json'), JSON.stringify(timing, null, 2) + '\n');
   } finally { await context.close(); }
   if (video) await copyFile(await video.path(), path.join(root, 'runtime/docs-recording/walkthrough.webm'));

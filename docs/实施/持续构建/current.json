@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R009",
+  "round": "R010",
   "full_goal_complete": false,
-  "code_baseline": "45e9d8f5a4ec46d856115d74ba2f37f07253912d",
+  "code_baseline": "239af895d7163a278dde2492512c5d0cb93f3754",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R009-verification.json",
+  "last_evidence": "R010-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -65,9 +65,11 @@
     {
       "id": "G07",
       "title": "正则等规范约束未进入可执行合同",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "确认安全正则子集/复杂度和预算，升级非冻结现行合同/编辑器/验证器；或经用户确认收窄要求。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_BOUNDED_TEXT_FORMAT_SUBSET",
+      "evidence": [
+        "R010-verification.json"
+      ],
+      "remaining": "Versioned bounded full-value TEXT/ENUM format is executable in the non-frozen contract, editor, Agent controls, Host verification, private schema and nine-file readback. Unsupported complex patterns fail before adoption; arbitrary regex is not supported. Real business-language acceptance, live-model compliance, native input/accessibility and maximum-scale latency/fault acceptance remain open."
     },
     {
       "id": "G08",
@@ -83,7 +85,8 @@
       "title": "规范适合性与重要信息覆盖缺少独立判断",
       "status": "IN_PROGRESS",
       "evidence": [
-        "R002-verification.json"
+        "R002-verification.json",
+        "R010-verification.json"
       ],
       "remaining": "Six scoped report sections are emitted and independently read back; semantic fitness, rare-field recall and the independent quality dataset remain open."
     },
@@ -256,9 +259,11 @@
     {
       "id": "G30",
       "title": "私有规范历史版本查看与复制未完整提供",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "补不可变版本读取/复制与独立同意；源删除不删另存规范，清理后仍可复用且不夹带事实。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_SAVE_VERSION_SUBSET",
+      "evidence": [
+        "R010-verification.json"
+      ],
+      "remaining": "First-save circular foreign-key ordering fixed without weakening constraints, exact format definitions and immutable prior versions verified after result/runtime cleanup. Historical version browse/read/copy endpoints and UI, reuse consent and comprehensive privacy/device acceptance remain open."
     },
     {
       "id": "G31",
@@ -270,7 +275,8 @@
         "R006-verification.json",
         "R007-verification.json",
         "R008-verification.json",
-        "R009-verification.json"
+        "R009-verification.json",
+        "R010-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },

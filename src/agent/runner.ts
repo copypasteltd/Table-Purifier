@@ -14,6 +14,8 @@ import { NativeIsolation } from './isolation.js';
 import { loadFullSkill,type FullSkill } from './skill.js';
 import { DocumentTools } from './tools.js';
 import { parseAgentJson } from './protocol.js';
+import {TEXT_FORMAT_VERSION,TEXT_FORMAT_LIMITS} from '../validation/text-format.js';
+import {schemaContractExtension} from '../shared/schema-contract.js';
 import { NORMALIZATION_RULES,NORMALIZATION_VERSION } from '../validation/normalization.js';
 import {assertSameExecution,createExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 import {observedTools,type ObservationSink} from './observations.js';
@@ -84,7 +86,8 @@ export class CodexAgentRuntime implements AgentRuntime {
    const thread=input.threadId?codex.resumeThread(input.threadId,options):codex.startThread(options);
    const control={...input.control,protocol:'P07-HOST-CONTROL-1',phase:input.phase,session_id:input.sessionId,
       validation_contract:{protocol:'P07-HOST-VALIDATOR-2',normalization_version:NORMALIZATION_VERSION,
-       normalization_rules:NORMALIZATION_RULES,normalization_inputs:'Exactly this field_id; each operation is recomputed in order.',
+       schema_extension:schemaContractExtension,text_format:{version:TEXT_FORMAT_VERSION,limits:TEXT_FORMAT_LIMITS,semantics:'text_format belongs to TEXT/ENUM only; full Unicode-scalar match without normalization; ^$ anchors, literals/classes/dot, ? and finite {n}/{n,m}; ASCII d/w/s escapes; no groups, alternation, lookaround, backreferences or unbounded quantifiers. Preserve the exact user-confirmed format. Mismatches require human review, not automatic repairs.'},
+        normalization_rules:NORMALIZATION_RULES,normalization_inputs:'Exactly this field_id; each operation is recomputed in order.',
        evidence_offsets:'Source-global Unicode code points; exact trusted bbox only; excerpts must occur inside the declared range.',
        exclusions:'No automatic row exclusion; retain unapproved exclusions as NEEDS_REVIEW.',
        conditional_required:'required=true and nullable=true requires a top-level REQUIRED_IF; unknown conditions do not permit missing values.'}};

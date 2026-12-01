@@ -74,6 +74,19 @@ try{browser=await chromium.launch({headless:true});
     regressions.push({provider,test:'trade-admission-controls-'+id+'-'+(blocked?'revoked':'admitted'),passed:valid});if(!valid)failures.push(regressions.at(-1));
     if(blocked&&id==='MP16'){const file=path.join(media,'MP16-'+provider.toLowerCase()+'-trade-revoked.png');await page.locator('.phone').screenshot({path:file});screenshots.push({path:path.relative(root,file).replaceAll('\\','/'),sha256:digest(await readFile(file))});}
    }
+   for(const variant of ['configured','long','empty']){
+    await page.setViewportSize({width:320,height:700});await page.evaluate(v=>window.__preview.format(v),variant);await ready(page,'MP07');
+    record({provider,page:'MP07',viewport:{width:320,height:700},variant:'text-format-'+variant},await measure(page));
+    const field=await page.evaluate(()=>window.__preview.current.data.draft.fields[0]),input=page.locator('[data-property="text_format_pattern"]').first();
+    const retained=await input.inputValue()===(field.text_format?.pattern??'');regressions.push({provider,test:'text-format-visible-'+variant,passed:retained});if(!retained)failures.push(regressions.at(-1));
+    if(variant==='configured'){await input.scrollIntoViewIfNeeded();const file=path.join(media,'MP07-'+provider.toLowerCase()+'-text-format.png');await page.locator('.phone').screenshot({path:file});screenshots.push({path:path.relative(root,file).replaceAll('\\','/'),sha256:digest(await readFile(file))});}
+   }
+   await page.evaluate(()=>window.__preview.format('empty'));await ready(page,'MP07');await page.locator('[data-property="text_format_pattern"]').first().fill('^ID[0-9]{4}$');await page.locator('[data-property="text_format_limit"]').first().fill('6');
+   await page.locator('.field-trigger').nth(1).click();await page.locator('.field-trigger').first().click();
+   const kept=await page.locator('[data-property="text_format_pattern"]').first().inputValue()==='^ID[0-9]{4}$';regressions.push({provider,test:'text-format-unsaved-draft-preserved',passed:kept});if(!kept)failures.push(regressions.at(-1));
+   await page.locator('[data-action="field-type-INTEGER"]').first().click();await page.waitForFunction(()=>!window.__preview.current.data.loading);
+   const explicit=await page.evaluate(()=>window.__preview.current.data.draft.fields[0].type==='TEXT'&&window.__preview.current.data.draft.fields[0].text_format.pattern==='^ID[0-9]{4}$'&&!!window.__preview.current.data.error);
+   regressions.push({provider,test:'text-format-no-implicit-removal-on-type-change',passed:explicit});if(!explicit)failures.push(regressions.at(-1));
    // Real controller events: goals and selected mode survive page navigation, never persisted as content.
    await page.setViewportSize({width:375,height:640});await page.evaluate(()=>window.__preview.seed('MP01','ready'));await ready(page,'MP01');
    await page.locator('input[data-field="goal"]').fill('保留这个用途，一条记录一行');await page.locator('.mode').filter({hasText:'我有规范'}).click();
@@ -91,7 +104,7 @@ try{browser=await chromium.launch({headless:true});
   }finally{await context.close();}
  }
 }catch(error){failures.push({exception:error.message});}finally{await browser?.close();await server.close();}
-const sourceFiles=['miniapp/src/theme.css','miniapp/src/components.js','miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',...Array.from({length:18},(_,i)=>'miniapp/src/pages/MP'+String(i+1).padStart(2,'0')+'.xml')];
+const sourceFiles=['miniapp/src/theme.css','miniapp/src/components.js','miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js','miniapp/src/presentation.js','miniapp/src/schema-editor.js','miniapp/src/navigation.js','miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',...Array.from({length:18},(_,i)=>'miniapp/src/pages/MP'+String(i+1).padStart(2,'0')+'.xml')];
 const sources=[];for(const file of sourceFiles)sources.push({path:file,sha256:digest(await readFile(path.join(root,file)))});
 const report={protocol:'P07-DESIGN-FIDELITY-1',captured_at:new Date().toISOString(),reference:'P07-DS-B1.0.0',brand_release_id:brand.releaseId,brand_name:brand.name,cases,regressions,failures,screenshots,sources,browser_closed:true,scope:'Actual native source with the user-approved brand overlay in documentation browser adapters; synthetic data; text scaling is simulated. Native devices, keyboard, dark mode and Ubuntu are NOT_RUN.'};
 await writeFile(path.join(output,'audit.json'),JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({cases:cases.length,regressions:regressions.length,failures:failures.length,browser_closed:true,report:'runtime/ui-fidelity/audit.json'}));if(failures.length){console.log(JSON.stringify(failures.slice(0,8),null,2));process.exitCode=1;}

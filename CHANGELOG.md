@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R010有界文本格式与规范守恒 / Bounded text formats and schema conservation
+
+- 非冻结现行合同新增版本化SchemaField.text_format，运行Ajv与生成类型同源叠加，冻结DEV3/Skill/旧迁移不改。TEXT/ENUM整值Unicode-scalar DP匹配不执行用户正则，受语法、原子、长度及单次/整批工作预算限制；不支持表达式在采用/确认前拒绝。
+  An explicit implementation extension adds versioned SchemaField.text_format to runtime validation and generated types while preserving sealed DEV3/Skill/migrations. TEXT/ENUM full-value Unicode-scalar DP never executes user regex and enforces syntax, atom, length and per-value/result work limits; unsupported expressions are rejected before adoption/confirmation.
+- Host不改原值、补零或排除失败记录；格式不符为BLOCKER/NEEDS_REVIEW，预算耗尽停止不跳行。同码模型警告不得压低Host阻断。规范hash、JSON/Excel协议、result内schema和私有规范白名单完整保留格式，交付回读拒删除约束后重算manifest。
+  Host preserves original facts and rows; mismatches are blockers/review items and budget exhaustion never skips checks. Candidate warnings cannot downgrade Host failures. Schema hashes, JSON/Excel protocols, embedded result schemas and private-schema projections retain formats; delivery readback rejects stripped constraints despite recalculated manifests.
+- 原生生命周期回归发现首次私有规范保存循环外键失败，改同事务头→首版→当前指针，不移除/延后约束；旧私有版本不覆盖。MP07显式设置/清除格式并保留草稿，非文本切换不得静默丢约束。
+  Native lifecycle tests exposed first-save circular foreign-key ordering; saving now inserts the head, first version and current pointer in one transaction without weakening constraints. Old versions remain unchanged. MP07 explicitly edits/clears formats, preserves drafts and forbids implicit removal on non-text type changes.
+- 独立有界语言oracle核对27621次匹配，补语法拒绝/预算/事实守恒/反篡改与双端patch回归；204布局/62交互通过，格式编辑截图/录屏/GIF/媒体清单更新。复杂表达式、实际业务适用性/模型和真机性能仍待验，不部署或启售。
+  An independent finite-language oracle checks 27,621 matches alongside syntax/budget/conservation/tamper and native patch regressions. The 204-layout/62-interaction synthetic audit passes with refreshed screenshots, video/GIFs and media. Complex expressions, business fitness/live-model and native performance acceptance remain open; no deployment or sales.
+
 ### 2026-12-02 — R009当前交易准入与原单权益 / Current trade admission and original-order rights
 
 - 前向0017新增报价原环境与准入摘要，不猜补历史宿主/SDK；原报价不可变。新订单/收银创建/旧参数回放重核精确原release/SKU/原单位/证据/实际价格，默认配置价格也须审批，畸形flags不授权。

@@ -81,7 +81,9 @@ class DocumentReaderTests(unittest.TestCase):
         self.assertEqual(result["units"][0]["readability"], "UNREADABLE")
 
     def test_standard_excel_protocol_preserves_complete_rules_and_rejects_tampered_hash(self):
-        definition = {"fields": [{"field_id": "amount", "scale": 2, "unit": "CNY"}],
+        definition = {"fields": [{"field_id": "amount", "scale": 2, "unit": "CNY"},
+                                 {"field_id": "code", "type": "TEXT", "text_format": {
+                                     "version": "P07-TEXT-FORMAT-1", "pattern": "^[A-Z]{2}[0-9]{4}$", "max_codepoints": 6}}],
                       "rules": [{"op": "COMPARE", "comparator": "GE", "args": [
                           {"op": "FIELD", "field_id": "amount"}, {"op": "CONST", "value": "0.00"}]}],
                       "timezone": "Asia/Shanghai", "identity_keys": ["amount"]}

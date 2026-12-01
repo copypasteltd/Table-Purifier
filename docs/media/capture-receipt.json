@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-01T20:37:57.386Z",
+  "captured_at": "2026-12-01T21:51:50.169Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "3efc6c977a1eab011609a5d4b8e026dcf68a566bf58e1c0c9250deee482ed2f4"
+      "sha256": "3cfad56777a921d63beed1e79f681bd0f17393ab98e3e9d9fe2d9be5bfa8e473"
     },
     {
       "path": "miniapp/src/client.js",
@@ -54,7 +54,7 @@
     },
     {
       "path": "miniapp/src/schema-editor.js",
-      "sha256": "e6db9900a4f63551f09bce28cfdecceabe104ade9543d716f1ad7d1b83fa4b36"
+      "sha256": "9baad3a4b94124de130c9e02b094909644f4ddbb7456361e316298f05700be87"
     },
     {
       "path": "miniapp/src/brand.js",
@@ -70,7 +70,7 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "455adf046f4125ba7dfc484fa856695a288249f48134c36d71d02017f9973e78"
+      "sha256": "84e4c2408ce7927fbd6464fe93ba50d78644b7a1d363add2216437cb160f4f70"
     },
     {
       "path": "docs/preview/client.js",
@@ -126,7 +126,7 @@
     },
     {
       "path": "miniapp/src/pages/MP07.xml",
-      "sha256": "4769e7be4ec9f0395b78087b38f215e764ec53626d98798dedf1cf0a0ba1b443"
+      "sha256": "9fe5f138687124879c6c25b17c4ee18494561a25f6b05032cc23b33c8c7752b9"
     },
     {
       "path": "miniapp/src/pages/MP08.xml",
@@ -608,8 +608,8 @@
     },
     {
       "path": "docs/media/schema-desktop.png",
-      "bytes": 121016,
-      "sha256": "0d50a73cd8b5a36c5e03848f5a0175e9cafc52bd90d553a12a152a5ae57d69f5",
+      "bytes": 121021,
+      "sha256": "802dc0d0d573e18fdd78c936f00167be866e61ee9703fc807499071719eba2a0",
       "provider": "支付宝 · Alipay",
       "page": "MP06",
       "viewport": {

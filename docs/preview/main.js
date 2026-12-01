@@ -125,6 +125,16 @@ window.__preview = {
     dispose();reset('quoted');state.order=await (await import('./client.js')).api('/orders/DEMO-NOT-A-REAL-ORDER');state.session.status='AWAITING_PAYMENT';
     state.tradeBlocked=blocked;if(blocked)state.capability.commercial_enabled=false;await navigate(id);
   },
+  async format(variant='configured'){
+    dispose();reset('analysis');await navigate('MP07');
+    const instance=current,start=performance.now();
+    while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(current!==instance||instance.data.loading||instance.data.error||!instance.data.draft)throw new Error('Format fixture requires the actual completed MP07 load.');
+    const draft=JSON.parse(JSON.stringify(instance.data.draft)),field=draft.fields[0];
+    field.type='TEXT';delete field.enum_values;delete field.closed_enum;field.text_format={version:'P07-TEXT-FORMAT-1',pattern:variant==='long'?'^[A-Z0-9_-]{1,64}[一-龥]{0,16}[0-9]{2,8}$':'^[A-Z]{2}[0-9]{4}$',max_codepoints:variant==='long'?128:6};
+    if(variant==='empty')delete field.text_format;
+    current.loadEditor(draft,'format-fixture-'+variant);await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

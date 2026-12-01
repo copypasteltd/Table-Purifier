@@ -35,6 +35,8 @@ export function createPage(page){return {
  loadEditor(schema,key){if(this.editorKey===key){this.setData(editorView(clone(this.data.draft)));return;}this.editorKey=key;this.setData({expandedField:schema.fields[0]?.field_id??''});this.originalSchema=clone(schema);this.setData(editorView(clone(schema)));},
  onSchemaInput(e){const {id,property}=e.currentTarget.dataset,draft=clone(this.data.draft),field=draft.fields.find(f=>f.field_id===id),value=e.detail.value;
   if(field){if(property==='enum_values')field.enum_values=value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+    else if(property==='text_format_pattern'){if(!['TEXT','ENUM'].includes(field.type)){this.setData({error:'文本格式只适用于文本或枚举。'});return;}if(value==='')delete field.text_format;else field.text_format={version:'P07-TEXT-FORMAT-1',pattern:value,max_codepoints:field.text_format?.max_codepoints??64};}
+    else if(property==='text_format_limit'){if(!/^[1-9][0-9]{0,3}$/.test(value)||Number(value)>1024){this.setData({error:'文本格式长度请填写 1 至 1024。'});return;}if(!field.text_format){this.setData({error:'请先填写整值格式。'});return;}field.text_format.max_codepoints=Number(value);}
    else if(property==='scale'){if(value!==''&&(!/^\d+$/.test(value)||Number(value)>18)){this.setData({error:'小数位数请填写 0 至 18。'});return;}field.scale=value===''?null:Number(value);}
    else field[property]=property==='unit'&&value===''?null:value;}else draft[property]=value;this.setData(editorView(draft));},
  async ensureTask(){if(!writable())throw new Error('请先新建会话，并等待准备完成。');
@@ -137,7 +139,7 @@ export function createPage(page){return {
    if(action==='field-up'&&index>0)[draft.fields[index-1],draft.fields[index]]=[draft.fields[index],draft.fields[index-1]];
    if(action==='field-down'&&index>=0&&index<draft.fields.length-1)[draft.fields[index+1],draft.fields[index]]=[draft.fields[index],draft.fields[index+1]];
    if(action?.startsWith('field-toggle-')&&field){const property=action.slice(13);field[property]=!field[property];}
-   if(action?.startsWith('field-type-')&&field){field.type=action.slice(11);delete field.scale;delete field.enum_values;delete field.closed_enum;if(field.type==='ENUM'){field.enum_values=[];field.closed_enum=true;}}
+   if(action?.startsWith('field-type-')&&field){const type=action.slice(11);if(field.text_format&&!['TEXT','ENUM'].includes(type))throw new Error('请先明确清除文本格式，再切换为非文本类型；不会自动丢失已设约束。');field.type=type;delete field.scale;delete field.enum_values;delete field.closed_enum;if(field.type==='ENUM'){field.enum_values=[];field.closed_enum=true;}}
    if(action==='remove-rule')draft.rules.splice(Number(id),1);if(action==='add-rule')draft.rules.push(ruleFromForm(draft,this.data));
    draft.fields.forEach((f,i)=>{f.order=i;});this.setData(editorView(draft));return;
   }

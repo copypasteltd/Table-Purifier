@@ -35,7 +35,7 @@ export async function validatePackage(store:LocalStore,sessionId:string,result:V
  }
  const decoded=Buffer.from(chunks.join(''),'base64');invariant(sha256(decoded)===schemaHash&&contentHash(JSON.parse(decoded.toString('utf8')))===contentHash(result.schema),'SCHEMA_ROUNDTRIP_FAILED','Excel 规范没有完整保留字段和规则。',422);
  const json=JSON.parse(files.get('result.json')!.toString('utf8'));
- invariant(contentHash(json.records)===contentHash(result.records)&&contentHash(json.issues)===contentHash(result.issues)
+ invariant(contentHash(json.schema)===contentHash(result.schema)&&contentHash(json.records)===contentHash(result.records)&&contentHash(json.issues)===contentHash(result.issues)
   &&contentHash(json.counts)===contentHash(result.counts),'ARTIFACT_CONTENT_MISMATCH','结构化导出内容不符。',422);
  const fields=[...result.schema.fields].sort((a,b)=>a.order-b.order);
  if(v2){const blank=standard.getWorksheet('空白表');

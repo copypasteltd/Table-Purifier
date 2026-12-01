@@ -1192,6 +1192,13 @@ export interface components {
             description: string;
             enum_values?: string[];
             closed_enum?: boolean;
+            /** @description Full-value Unicode-scalar format; Host accepts only the versioned bounded non-backtracking subset. */
+            text_format?: {
+                /** @constant */
+                version: "P07-TEXT-FORMAT-1";
+                pattern: string;
+                max_codepoints: number;
+            };
         };
         SchemaDefinition: {
             /** Format: uuid */

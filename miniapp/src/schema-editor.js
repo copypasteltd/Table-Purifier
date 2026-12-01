@@ -11,7 +11,7 @@ export function describeRule(rule,fields){const label=id=>fields.find(f=>f.field
  return '('+(rule.args??[]).map(x=>describeRule(x,fields)).join(names[rule.op]??'、')+')';
 }
 export function editorView(schema){return {draft:schema,fields:schema.fields.map(f=>({...f,typeLabel:fieldTypes.find(t=>t.value===f.type)?.label,
- enumText:(f.enum_values??[]).join('\n')})),ruleViews:schema.rules.map((r,index)=>({index,label:describeRule(r,schema.fields)}))};}
+ formatPattern:f.text_format?.pattern??'',formatLimit:f.text_format?.max_codepoints??64,formatSummary:f.text_format?'整值格式 '+f.text_format.pattern+' · 最多 '+f.text_format.max_codepoints+' 字符':'未设置格式约束',enumText:(f.enum_values??[]).join('\n')})),ruleViews:schema.rules.map((r,index)=>({index,label:describeRule(r,schema.fields)}))};}
 export function schemaPatch(original,draft){const patches=[];
  for(const field of original.fields)if(!draft.fields.some(f=>f.field_id===field.field_id))patches.push({op:'REMOVE_FIELD',field_id:field.field_id});
  for(const field of draft.fields){const old=original.fields.find(f=>f.field_id===field.field_id);

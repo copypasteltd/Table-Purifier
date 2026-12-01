@@ -5,6 +5,7 @@ import formats from 'ajv-formats';
 import { PROJECT_ROOT } from './config.js';
 import { AppError } from './errors.js';
 import type { components } from './generated/contracts.js';
+import {extendSchemaContracts} from './schema-contract.js';
 
 export type Schema=components['schemas'];
 export type RequestCode=Extract<keyof Schema,`Request${string}`>;
@@ -26,6 +27,7 @@ export class Contracts {
   private parameterValidators=new Map<string,ValidateFunction>();
   async initialize():Promise<void>{
     const document=JSON.parse(await readFile(join(PROJECT_ROOT,'assets/development/v3.0.0/openapi.json'),'utf8')) as OpenApi;
+    extendSchemaContracts(document);
     const ajv=new Ajv2020({allErrors:true,strict:false,validateFormats:true,coerceTypes:false});
     (formats as unknown as (ajv:Ajv2020)=>void)(ajv);
     ajv.addSchema({$id:'urn:p07:api',components:document.components});

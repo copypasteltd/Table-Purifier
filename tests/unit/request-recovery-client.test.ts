@@ -93,6 +93,16 @@ for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' production request
   const h=harness(provider),a=h.load();await a.authenticate();a.state.order={order_id:newId(),payment_status:'PENDING'};h.setMode('query-only');const page=a.createPage('MP16');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});
   await page.act('continue-checkout');expect(h.counts().writeCalls).toBe(1);expect(h.counts().payCalls).toBe(0);expect(a.pendingRecovery()).toBeNull();page.onUnload();
  });
+ it('preserves explicit format editor drafts, refuses implicit non-text removal and submits the exact field patch',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();const page=a.createPage('MP07');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});
+  const field={field_id:'code',label:'编号',order:0,type:'TEXT',required:true,nullable:false,unit:null,description:''},schema={schema_id:newId(),version:1,origin:'DISCOVERED',purpose:'合成格式',row_kind:'一条一行',fields:[field],identity_keys:[],rules:[],locale:'zh-CN',timezone:'Asia/Shanghai',rounding:'NONE',export_policy:{version:'1',formula_protection:true,csv_encoding:'UTF-8-BOM',csv_separator:','}};
+  page.loadEditor(schema,'fixture');const input=(property:string,value:string)=>page.onSchemaInput({currentTarget:{dataset:{id:'code',property}},detail:{value}});
+  input('text_format_pattern','^[A-Z]{2}[0-9]{4}$');input('text_format_limit','6');expect(page.data.draft.fields[0].text_format).toEqual({version:'P07-TEXT-FORMAT-1',pattern:'^[A-Z]{2}[0-9]{4}$',max_codepoints:6});
+  input('text_format_limit','0');expect(page.data.draft.fields[0].text_format.max_codepoints).toBe(6);page.loadEditor(schema,'fixture');expect(page.data.fields[0].formatPattern).toBe('^[A-Z]{2}[0-9]{4}$');
+  await expect(page.act('field-type-INTEGER','code')).rejects.toThrow();expect(page.data.draft.fields[0].type).toBe('TEXT');expect(page.data.draft.fields[0].text_format).toBeTruthy();
+  a.state.task={task_id:newId()};a.state.proposal={version:1};h.setMode('conflict');await expect(page.act('save-schema-edit')).rejects.toThrow();const submitted=h.requests.find(r=>r.url.endsWith('/schema-proposal/revisions'));expect(submitted.data.patch[0].field.text_format).toEqual(page.data.draft.fields[0].text_format);expect(JSON.stringify(submitted.data.patch[0].field)).not.toContain('formatSummary');
+  input('text_format_pattern','');await page.act('field-type-INTEGER','code');expect(page.data.draft.fields[0].type).toBe('INTEGER');expect(page.data.draft.fields[0].text_format).toBeUndefined();page.onUnload();
+ });
  it('preserves a version-conflict draft and safe versions without automatic refresh/overwrite',async()=>{
   const h=harness(provider),a=h.load(),page=a.createPage('MP02');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});page.setData({text:'UNSAVED_PRIVATE_TEXT'});h.setMode('conflict');
   await page.perform(()=>a.api('/tasks/'+newId()+'/sources','POST',{role:'SOURCE',text:page.data.text,expected_task_version:1},newId()));

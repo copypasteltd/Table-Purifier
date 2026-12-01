@@ -27,22 +27,25 @@ export class LibraryService {
   const text=JSON.stringify({name,schema});invariant(!SENSITIVE.test(text),'TEMPLATE_REVIEW_REQUIRED','规范描述可能包含个人资料，请移除具体事实后再保存。',422);
   if(binding){const values=(await tx.query<{raw_text:string}>(`SELECT DISTINCT v.raw_text FROM p07.field_values v JOIN p07.records r ON r.id=v.record_id
     JOIN p07.result_versions x ON x.id=r.result_id WHERE x.binding_id=$1 AND length(v.raw_text)>=4 LIMIT 5000`,[binding.id])).rows;
-   const labels=[name,schema.purpose,schema.row_kind,...schema.fields.flatMap(f=>[f.label,f.description,...f.enum_values??[]])];
+   const labels=[name,schema.purpose,schema.row_kind,...schema.fields.flatMap(f=>[f.label,f.description,...f.enum_values??[],...(f.text_format?[f.text_format.pattern]:[])])];
    invariant(!values.some(v=>labels.some(label=>label.includes(v.raw_text))),'TEMPLATE_REVIEW_REQUIRED','规范中包含本次记录的具体取值，请修改字段说明后保存。',422);
   }
   // Explicit allowlist; validation rejects unrecognized properties before projection.
   return {schema_id:schema.schema_id,version:schema.version,origin:'PRIVATE_TEMPLATE',purpose:schema.purpose,row_kind:schema.row_kind,
    fields:schema.fields.map(f=>({field_id:f.field_id,label:f.label,order:f.order,type:f.type,required:f.required,nullable:f.nullable,
     unit:f.unit,description:f.description,...(f.scale!==undefined?{scale:f.scale}:{}),...(f.enum_values?{enum_values:[...f.enum_values]}:{}),
-    ...(f.closed_enum!==undefined?{closed_enum:f.closed_enum}:{})})),identity_keys:[...schema.identity_keys],rules:structuredClone(schema.rules),
+    ...(f.closed_enum!==undefined?{closed_enum:f.closed_enum}:{}),...(f.text_format?{text_format:{...f.text_format}}:{})})),identity_keys:[...schema.identity_keys],rules:structuredClone(schema.rules),
    locale:schema.locale,timezone:schema.timezone,rounding:schema.rounding,export_policy:{...schema.export_policy}};
  }
  async save(tx:Transaction,actor:Actor,body:Body<'32'>):Promise<Schema['PrivateTemplate']>{
   const binding=await get<BindingRow>(tx,'schema_bindings',body.binding_id);const task=await get<TaskRow>(tx,'tasks',binding.task_id);if(task.deleted_at)notFound();
   await this.consent(tx,body.policy_consent_id,'SAVE_PRIVATE_TEMPLATE');
   const schema=await this.pureSchema(tx,binding.content,body.name,binding),id=newId(),versionId=newId();
-  await insertRow(tx,'private_templates',{id,owner_id:actor.owner,name:body.name,current_template_version_id:versionId});
-  await this.version(tx,actor,id,versionId,1,schema,body.policy_consent_id);return this.read(tx,id);
+  // Resolve the existing immediate circular foreign keys without weakening either constraint.
+  // The unpointed head is visible only inside this transaction; version failure rolls it back.
+  await insertRow(tx,'private_templates',{id,owner_id:actor.owner,name:body.name,current_template_version_id:null});
+  await this.version(tx,actor,id,versionId,1,schema,body.policy_consent_id);
+  await tx.query('UPDATE p07.private_templates SET current_template_version_id=$2 WHERE id=$1',[id,versionId]);return this.read(tx,id);
  }
  private async version(tx:Transaction,actor:Actor,templateId:string,id:string,version:number,schema:Schema['SchemaDefinition'],consentId:string){
   await insertRow(tx,'private_template_versions',{id,owner_id:actor.owner,template_id:templateId,version,content:schema,content_sha256:contentHash(schema),

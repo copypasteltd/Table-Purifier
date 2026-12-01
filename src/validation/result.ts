@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import { newId,contentHash } from '../shared/crypto.js';
 import type { Contracts,Schema } from '../shared/contracts.js';
-import { invariant } from '../shared/errors.js';
+import {compileTextFormat,formatWork} from './text-format.js';
+import { AppError,invariant } from '../shared/errors.js';
 import { allowsConditionalMissing,compileRule,validateSchema,validateValue,type Scalar } from './schema.js';
 import { validateEvidenceLocator } from './provenance.js';
 import { verifiedExtraction,verifiedNormalization } from './normalization.js';
@@ -51,12 +52,17 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
     invariant(issue.evidence_ids.every(id=>evidenceMap.has(id)),'EVIDENCE_SOURCE_MISSING','问题引用了不存在的证据。',422);
   }
   const addIssue=(record:Schema['Record'],fieldId:string|null,code:string,message:string)=>{
-    if(issues.some(i=>i.record_id===record.record_id&&i.field_id===fieldId&&i.code===code))return;
+    const existing=issues.find(i=>i.record_id===record.record_id&&i.field_id===fieldId&&i.code===code);
+    if(existing){
+      // A candidate cannot downgrade a mechanically established Host failure by pre-seeding a warning with this code.
+      existing.severity='BLOCKER';existing.status='OPEN';existing.message=message;existing.allowed_decisions=['USER_VALUE','KEEP_UNRESOLVED'];return;
+    }
     const issue:Schema['Issue']={issue_id:newId(),record_id:record.record_id,field_id:fieldId,code,severity:'BLOCKER',message,
       allowed_decisions:['USER_VALUE','KEEP_UNRESOLVED'],evidence_ids:[],status:'OPEN'};
     issues.push(issue);issueIds.add(issue.issue_id);
   };
   const fieldMap=new Map(schema.fields.map(f=>[f.field_id,f]));const rules=schema.rules.map(r=>compileRule(r,schema.fields));
+  const formats=new Map(schema.fields.filter(f=>f.text_format).map(f=>[f.field_id,compileTextFormat(f.text_format!)])),work=formatWork();
   for(const record of records){
     invariant(record.fields.length===schema.fields.length&&new Set(record.fields.map(f=>f.field_id)).size===record.fields.length
       &&record.fields.every(f=>fieldMap.has(f.field_id)),'RECORD_SCHEMA_MISMATCH','记录字段与已确认规范不一致。',422);
@@ -73,7 +79,10 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
       invariant(value.unit===field.unit,'VALUE_UNIT_MISMATCH','字段值单位与已确认规范不同。',422);
       invariant(value.evidence_ids.every(id=>evidenceMap.has(id)),'EVIDENCE_SOURCE_MISSING','字段引用了不存在的证据。',422);
       const missingAllowed=allowsConditionalMissing(schema,field,recordValues);
-      try{validateValue(field,value.typed_value,missingAllowed);}catch{addIssue(record,field.field_id,'INVALID_FIELD_VALUE','值缺失、类型、格式或精度不符合规范。');}
+      try{validateValue(field,value.typed_value,missingAllowed,formats.get(field.field_id),work);}catch(error){
+        if(error instanceof AppError&&error.code==='TEXT_FORMAT_WORK_EXCEEDED')throw error;
+        addIssue(record,field.field_id,error instanceof AppError&&error.code==='TEXT_FORMAT_MISMATCH'?'TEXT_FORMAT_MISMATCH':'INVALID_FIELD_VALUE','值缺失、类型、格式或精度不符合规范；原值保留待确认。');
+      }
       if(['CONFLICT','UNREADABLE'].includes(value.status)||value.status==='MISSING'&&!missingAllowed)
         addIssue(record,field.field_id,value.status,'该字段需要确认后才能通过验收。');
       if(value.status==='MISSING'&&value.typed_value!==null)

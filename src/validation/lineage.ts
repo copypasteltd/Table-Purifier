@@ -26,7 +26,7 @@ export function coverageUsage(result:ValidatedResult){
 
 export function validationSections(result:ValidatedResult){
  const unresolved=result.issues.filter(i=>i.status==='OPEN'&&i.severity==='BLOCKER');
- const ruleIssues=unresolved.filter(i=>/RULE_|INVALID_FIELD|MISSING|FIELD_STATUS|DUPLICATE_IDENTITY/.test(i.code));
+ const ruleIssues=unresolved.filter(i=>/RULE_|INVALID_FIELD|MISSING|FIELD_STATUS|DUPLICATE_IDENTITY|TEXT_FORMAT_/.test(i.code));
  return {
   schema_fitness:{status:'NOT_INDEPENDENTLY_ASSESSED',basis:'USER_CONFIRMED_SCHEMA',limitations:['Schema validity does not establish semantic fitness or rare-field recall.']},
   information_coverage:{status:'MECHANICAL_LINKAGE_ONLY',source_record_links:sourceRecordLinks(result),limitations:['A read unit or linked excerpt does not prove every important fact was recalled or attached to the correct entity.']},

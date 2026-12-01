@@ -32,7 +32,7 @@ const contracts=new Contracts(),owner=newId(),root=join(PROJECT_ROOT,'runtime/te
 const actor:Actor={owner,identity:newId(),provider:'ALIPAY',appAlias:'synthetic-test'};
 const skillHash='a'.repeat(64),execution=executionFixture();
 const schema:Schema['SchemaDefinition']={schema_id:newId(),version:1,origin:'DISCOVERED',purpose:'名称表',row_kind:'一人一行',fields:[{
- field_id:'name',label:'姓名',order:0,type:'TEXT',required:true,nullable:false,unit:null,description:''}],identity_keys:[],rules:[],
+ field_id:'name',label:'姓名',order:0,type:'TEXT',required:true,nullable:false,unit:null,description:'',text_format:{version:'P07-TEXT-FORMAT-1',pattern:'^[一-龥]{2,6}$',max_codepoints:6}}],identity_keys:[],rules:[],
  locale:'zh-CN',timezone:'Asia/Shanghai',rounding:'NONE',export_policy:{version:'1',formula_protection:true,csv_encoding:'UTF-8-BOM',csv_separator:','}};
 beforeAll(async()=>{db=await nativePostgres();await contracts.initialize();const store=new LocalStore(root,PROJECT_ROOT);await store.initialize();
  const config=loadConfig({P07_ENV:'test',P07_TOKEN_SECRET:'test-only-secret-32-characters-long',P07_COMMERCE_ENABLED:'true',P07_ALIPAY_ENABLED:'true'},false);
@@ -52,6 +52,8 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
   {bootstrap_completed:true,host_composition_verified:true,loaded_file_count:9,skill_manifest_sha256:skillHash,context_sha256:execution.skill_context_sha256}]);
  await tasks.store.prepareSession(init.session_id);
  const task=await tx(t=>tasks.create(t,actor,{mode:'DISCOVER',client_request_id:newId(),agent_session_id:init.session_id,optional_goal:'整理姓名'}));contracts.validate('Data03',task);
+ await expect(tx(t=>tasks.standard(t,actor,task.task_id,{expected_task_version:task.version,fields_schema:{...schema,fields:[{...schema.fields[0]!,text_format:{version:'P07-TEXT-FORMAT-1',pattern:'^(a+)+$',max_codepoints:32}}]}}))).rejects.toMatchObject({code:'TEXT_FORMAT_UNSUPPORTED'});
+ expect((await tx(t=>tasks.view(t,task.task_id))).version).toBe(task.version);
  const source=await tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',text:'张三\n李四',expected_task_version:task.version}));contracts.validate('Data06',source);
  await expect(tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',text:'王五',expected_task_version:task.version})))
   .rejects.toMatchObject({code:'VERSION_CONFLICT'});
@@ -81,6 +83,7 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  });
  const adopted=await tx(t=>tasks.adopt(t,actor,task.task_id,{session_id:init.session_id,expected_proposal_version:1,
   expected_source_set_version:source.source_set_version,expected_goal_version:1}));contracts.validate('Data20',adopted);
+ const adoptedSchema=await tx(t=>t.query('SELECT content FROM p07.schema_bindings WHERE id=$1',[adopted.binding_id]));expect(adoptedSchema.rows[0].content.fields[0].text_format).toEqual(schema.fields[0]!.text_format);
  const current=await tx(t=>tasks.view(t,task.task_id));
  const plan=(await db.admin.query<PlanRow>('SELECT * FROM p07.execution_plans WHERE id=$1',[planId])).rows[0]!;
  const confirmed=await tx(t=>tasks.confirm(t,actor,task.task_id,{session_id:init.session_id,plan_id:planId,plan_version:1,plan_hash:plan.plan_sha256,
@@ -186,6 +189,15 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  expect((await tx(async t=>(await t.query('SELECT count(*)::integer n FROM p07.field_values')).rows[0])).n).toBe(1);
  expect((await tx(async t=>(await t.query("SELECT count(*)::integer n FROM p07.outbox_events WHERE sent_at IS NOT NULL")).rows[0])).n).toBe(1);
  const results=new ResultService(tasks.config,tasks.store);
+ const persistentStandard=files.find(f=>f.name==='standard.json')!,persistentResult=files.find(f=>f.name==='result.json')!;
+ expect(JSON.parse((await tasks.store.read(persistentStandard.object_key)).toString()).fields[0].text_format).toEqual(schema.fields[0]!.text_format);
+ expect(JSON.parse((await tasks.store.read(persistentResult.object_key)).toString()).schema.fields[0].text_format).toEqual(schema.fields[0]!.text_format);
+ const formatLibrary=new LibraryService(contracts,tasks.store,tasks,commerce,results),saveConsent=newId();
+ await tx(t=>insertRow(t,'consents',{id:saveConsent,owner_id:owner,policy_id:'bfe873aa-192a-43f6-8c64-673d04372700',scope:'SAVE_PRIVATE_TEMPLATE',action:'GRANT',effective_at:new Date()}));
+ const saved=await tx(t=>formatLibrary.save(t,actor,{binding_id:adopted.binding_id,name:'合成格式规范',policy_consent_id:saveConsent}));expect(saved.schema.fields[0]!.text_format).toEqual(schema.fields[0]!.text_format);
+ const changedSchema=structuredClone(saved.schema);changedSchema.fields[0]!.text_format={version:'P07-TEXT-FORMAT-1',pattern:'^[一-龥]{2,8}$',max_codepoints:8};
+ const nextTemplate=await tx(t=>formatLibrary.update(t,actor,saved.template_id,{expected_template_version:saved.version,name:'合成格式规范新版',schema:changedSchema,policy_consent_id:saveConsent}));expect(nextTemplate.schema.fields[0]!.text_format).toEqual(changedSchema.fields[0]!.text_format);
+ const firstTemplate=await tx(t=>t.query('SELECT content FROM p07.private_template_versions WHERE template_id=$1 AND version=1',[saved.template_id]));expect(firstTemplate.rows[0].content.fields[0].text_format).toEqual(schema.fields[0]!.text_format);
  const page=await tx(t=>results.records(t,actor,run.run_id,{result_version:1}));contracts.validate('Data21',page);expect(page.records[0]!.fields[0]!.typed_value).toBe('张三');
  const all=await tx(t=>results.artifacts(t,run.run_id));contracts.validate('Data28',all);
  const excel=all.artifacts.find(f=>f.name==='result.xlsx')!;const link=await tx(t=>results.downloadLink(t,actor,excel.artifact_id));contracts.validate('Data29',link);

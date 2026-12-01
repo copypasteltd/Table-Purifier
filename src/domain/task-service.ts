@@ -201,7 +201,7 @@ export class TaskService {
     assertVersion(task.goal_version,body.expected_goal_version,'goal_version');
     const proposal=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND plan_id=$2 ORDER BY version DESC LIMIT 1',[id,task.current_plan_id]);
     if(!proposal)notFound();assertVersion(proposal.version,body.expected_proposal_version,'proposal_version');
-    const schema=proposal.content.schema,binding=newId(),hash=contentHash(schema);
+    const schema=proposal.content.schema;validateSchema(schema);const binding=newId(),hash=contentHash(schema);
     await insertRow(tx,'schema_bindings',{id:binding,owner_id:actor.owner,task_id:id,source_set_id:set.id,proposal_id:proposal.id,
       proposal_version:proposal.version,goal_version:task.goal_version,content:schema,content_sha256:hash,adopted_at:new Date()});
     await tx.query('UPDATE p07.execution_plans SET binding_id=$2 WHERE id=$1 AND status=\'DRAFT\'',[task.current_plan_id,binding]);
@@ -219,6 +219,7 @@ export class TaskService {
       WHERE c.id=$1 AND c.action='GRANT' AND c.scope='PROCESS_DATA' AND p.policy_version=$2
       AND NOT EXISTS(SELECT 1 FROM p07.consents newer WHERE newer.owner_id=c.owner_id AND newer.scope=c.scope AND newer.effective_at>c.effective_at AND newer.action='WITHDRAW')`,
     [body.policy_consent_id,this.config.P07_POLICY_VERSION]);invariant(consent,'CONSENT_REQUIRED','请先确认资料处理说明。',403);
+    validateSchema(binding.content);invariant(contentHash(binding.content)===binding.content_sha256,'BINDING_HASH_MISMATCH','已采用规范摘要不符。',422);
     await tx.query("UPDATE p07.execution_plans SET status='CONFIRMED',confirmed_at=now() WHERE id=$1",[plan.id]);
     const policy=this.policy(),contractId=newId();
     const correctionBudget=await one<{budget_contract_id:string}>(tx,`SELECT o.contract_id budget_contract_id FROM p07.revision_intents ri

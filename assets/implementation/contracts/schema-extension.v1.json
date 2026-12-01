@@ -1,0 +1,33 @@
+{
+  "protocol": "P07-SCHEMA-EXTENSION-1",
+  "base": "P07-DEV-3.0.0",
+  "extensions": {
+    "SchemaField": {
+      "text_format": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "const": "P07-TEXT-FORMAT-1"
+          },
+          "pattern": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 256
+          },
+          "max_codepoints": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1024
+          }
+        },
+        "required": [
+          "version",
+          "pattern",
+          "max_codepoints"
+        ],
+        "description": "Full-value Unicode-scalar format; Host accepts only the versioned bounded non-backtracking subset."
+      }
+    }
+  }
+}

@@ -1,0 +1,366 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R010",
+  "date": "2026-12-02",
+  "baseline": "239af895d7163a278dde2492512c5d0cb93f3754",
+  "phase": "IN_PROGRESS",
+  "scope": "VERSIONED_BOUNDED_TEXT_FORMAT_CONSTRAINTS_AND_SCHEMA_CONSERVATION_SUBSET",
+  "checks": [
+    {
+      "command": "first strict TypeScript check after bounded parser wiring",
+      "status": "FAILED_IMPLEMENTATION_IN_PROGRESS",
+      "exit_code": 2,
+      "reason": "Scalar lookup narrowing needed explicit never-return branches for possibly undefined source points. Compiler settings were not weakened."
+    },
+    {
+      "command": "typecheck + text format, schema/decision and golden validation suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 109,
+      "text_format_cases": 65,
+      "oracle_comparisons": 27621
+    },
+    {
+      "command": "typecheck + initial format and native task lifecycle regression",
+      "status": "FAILED_FIRST_PRIVATE_SCHEMA_SAVE",
+      "exit_code": 1,
+      "tests_passed": 69,
+      "tests_failed": 1,
+      "reason": "Immediate circular FK private_templates_fk_2 rejected a current pointer to a not-yet-inserted version. Fixed save ordering inside the same transaction: nullable head, first immutable version, then pointer. No constraint removal/deferral or archived migration change."
+    },
+    {
+      "command": "typecheck + corrected format and native task lifecycle regression",
+      "status": "PASS_FINAL_NATIVE_LIFECYCLE_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 70,
+      "text_format_cases": 66,
+      "native_lifecycle_cases": 4
+    },
+    {
+      "command": "production account/editor and bounded format regression",
+      "status": "PASS_BEFORE_FINAL_HOST_BLOCKER_STRENGTHENING",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 93
+    },
+    {
+      "command": "first new format design audit",
+      "status": "FAILED_PREVIEW_FIXTURE_NOT_READY",
+      "exit_code": 1,
+      "layout_cases": 99,
+      "interaction_regressions": 18,
+      "failures": 1,
+      "reason": "New format fixture read draft before real MP07 onShow finished. Added a bounded actual-page loading/error check, without bypassing production controller or weakening design checks."
+    },
+    {
+      "command": "format design audit after actual-load wait",
+      "status": "PASS_FINAL_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 204,
+      "interaction_regressions": 62,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "late Host blocker integrity review + related format/golden/boundary regression",
+      "status": "PASS_FINAL_HOST_SOURCE",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 122,
+      "text_format_cases": 67,
+      "facts": [
+        "Host-detected same-code record/field failures promote candidate WARNING to BLOCKER instead of accepting candidate downgrade.",
+        "Candidate facts and issue input are not mutated; typed value/record identity are preserved.",
+        "Whole-result format-work exhaustion propagates rather than skipping later records."
+      ]
+    },
+    {
+      "command": "first full check while source/tests were still changing",
+      "status": "FAILED_NON_FROZEN_REVISION",
+      "exit_code": 1,
+      "test_files": 27,
+      "tests_passed": 323,
+      "tests_failed": 1,
+      "reason": "New same-code-warning regression was read by an already-running suite which had loaded earlier validation code. Reported PASSED rather than NEEDS_REVIEW. Independent stable-source related regression passed; this mixed-revision full run remains FAILED and was not accepted as final evidence."
+    },
+    {
+      "command": "npm run check && npm run build:miniapps on frozen final source",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 27,
+      "tests_passed": 324,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "text_format_cases": 67,
+      "oracle_comparisons": 27621,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 983729,
+      "douyin_bytes": 990307
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py",
+      "status": "PASS",
+      "exit_code": 0,
+      "tests_passed": 11,
+      "facts": [
+        "Excel complete schema protocol roundtrip now includes versioned text format; corrupt hash still refused."
+      ]
+    },
+    {
+      "command": "python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS_STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2382,
+      "checks_failed": 0
+    },
+    {
+      "command": "npm run docs:capture && npm run docs:media",
+      "status": "PASS_FINAL_UI_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 68,
+      "video_seconds": 73.88,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_FINAL_DOCUMENT_SOURCE_AND_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2179,
+      "checks_failed": 0
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "f94c9c7bacd94b237a4ef2168246d7dafb46fbb0a02bbcc1e63cb0791b2966cb",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned test processes after final builds",
+      "status": "NONE_REMAINING"
+    },
+    {
+      "check": "numbered inventory and final source/generated/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 30
+    }
+  ],
+  "implementation": {
+    "schema_extension_protocol": "P07-SCHEMA-EXTENSION-1",
+    "text_format_protocol": "P07-TEXT-FORMAT-1",
+    "types": [
+      "TEXT",
+      "ENUM"
+    ],
+    "full_value_unicode_scalar_match": true,
+    "dynamic_user_regexp": false,
+    "eval": false,
+    "backtracking": false,
+    "pattern_utf16_units_max": 256,
+    "atoms_max": 64,
+    "ranges_per_class_max": 64,
+    "input_codepoints_max": 1024,
+    "repeat_max": 1024,
+    "work_per_match": 200000,
+    "work_per_result": 4000000,
+    "early_rejections_count_toward_budget": true,
+    "mismatch_changes_facts": false,
+    "unsupported_patterns_silently_skipped": false,
+    "old_migrations_changed": false,
+    "new_migrations": 0,
+    "frozen_api_operations": 56,
+    "frozen_contracts_changed": false,
+    "private_schema_fk_constraints_weakened": false
+  },
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_LIVE_MODEL_DEVICES_OR_PERFORMANCE",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R010.json",
+    "layout_cases": 204,
+    "interaction_regressions": 62,
+    "media_files": 68,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 73.88,
+    "older_round_receipts_preserved": true
+  },
+  "remaining": [
+    "arbitrary JavaScript/PCRE patterns are explicitly unsupported; approved bounded language only",
+    "real business fitness/localized rule comprehension and live-model compliance",
+    "native font/keyboard/IME/accessibility and maximum-scale latency/fault acceptance",
+    "derived/default expression approval G06 and semantic recall/quality G09",
+    "complete private-schema historical read/copy and consent UI G30",
+    "other numbered source and external acceptance gaps remain current.json"
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform login/payment/refund",
+    "native devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 1218,
+      "sha256": "de3400073042052dbcbebe0e2d029aa4c5fb696bbb3e7a1789ba58063ae61be7"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 804,
+      "sha256": "77aa3c967f99c88a098c3c6a550fc14d0d7f9052e84c04e9483f35014020b369"
+    },
+    {
+      "path": "scripts/generate-contracts.ts",
+      "bytes": 1069,
+      "sha256": "294e01d00b66525d3a117949600cacc07581e67d7ca5bba3caf8beb5595a8b8b"
+    },
+    {
+      "path": "src/shared/contracts.ts",
+      "bytes": 4202,
+      "sha256": "e1b8cf91198918ad386a6618018abf38fd7e0cab1fc3a0635bfc87169dfb2009"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 292414,
+      "sha256": "f7cfdfdbfb54a1197e7e7313bf0aaa79b1b0b13267c676b9b0faec54e0867eaf"
+    },
+    {
+      "path": "src/validation/text-format.ts",
+      "bytes": 5868,
+      "sha256": "b76972584a0e384fb65c22b562b97c6d8da2d6a529fa0893e5f708c437b44d21"
+    },
+    {
+      "path": "src/validation/schema.ts",
+      "bytes": 10239,
+      "sha256": "27f53edd2db64f32e40c4382df61113905115d48156e7bb95534f6233b91ae93"
+    },
+    {
+      "path": "src/validation/result.ts",
+      "bytes": 12639,
+      "sha256": "2acb0f3883fb0163f47201fd1e0b469bc9553096d1c0ae0b0a18aa6195d1afeb"
+    },
+    {
+      "path": "src/validation/lineage.ts",
+      "bytes": 3197,
+      "sha256": "03c8711e90afebf763accf80957a7175abe7316be2154672a05c2d392cb8a66e"
+    },
+    {
+      "path": "src/validation/package.ts",
+      "bytes": 10985,
+      "sha256": "59e517fad8f522fc567de49775a49b14638dc3b52502d606b1ca9865d15ffdc0"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 28465,
+      "sha256": "bcd0f225dffce354110fe53c9d9680822bd06cca5fe987a422d899c88062b769"
+    },
+    {
+      "path": "src/domain/library-service.ts",
+      "bytes": 10137,
+      "sha256": "d2dad2cb1c4d98b7f3b8473b128772f345da2cb6bb72d64562f4329bc152493b"
+    },
+    {
+      "path": "src/agent/runner.ts",
+      "bytes": 11425,
+      "sha256": "03c02df0ccae1a0cac73c6bd323985ef6b023b3a41c8ef1a87f2cd3b428dd742"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6110,
+      "sha256": "581ebba1d6c099b55e6f2153adcf8e294d04e126b4b08df0e119b7461c16f105"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 45848,
+      "sha256": "3cfad56777a921d63beed1e79f681bd0f17393ab98e3e9d9fe2d9be5bfa8e473"
+    },
+    {
+      "path": "miniapp/src/schema-editor.js",
+      "bytes": 3400,
+      "sha256": "9baad3a4b94124de130c9e02b094909644f4ddbb7456361e316298f05700be87"
+    },
+    {
+      "path": "miniapp/src/pages/MP07.xml",
+      "bytes": 7162,
+      "sha256": "9fe5f138687124879c6c25b17c4ee18494561a25f6b05032cc23b33c8c7752b9"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 19931,
+      "sha256": "7fb9cce0e656c54cd0c0acd39dbeef35a50f89f6048ba6c8b0bbc13881b33c94"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 11904,
+      "sha256": "3316d935e62fb8ca9b1ef810cf5ba0bd924b1fc8ba6e76f6febf250a9f31b83a"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 17168,
+      "sha256": "5a1c776082d15df4ca78f53267aa120ee89f4c753a3ad282a7c0af59137b45f3"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 11716,
+      "sha256": "84e4c2408ce7927fbd6464fe93ba50d78644b7a1d363add2216437cb160f4f70"
+    },
+    {
+      "path": "tests/unit/text-format.test.ts",
+      "bytes": 14716,
+      "sha256": "ea97da8f614e674c446732deaf474220aeaf70ee3b3009d5c203c491b0e9c35f"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 16713,
+      "sha256": "532f29bbe70a6cb6e5a3a25a3d2a0eb11bcbb262a33cf0da0e08fe165397773d"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 43401,
+      "sha256": "94a8ebdd8ec45d514faf439e0f3cd5e78ca1158b21f3488c8c8a2e6e1cf35cba"
+    },
+    {
+      "path": "tests/tools/test_read_document.py",
+      "bytes": 7782,
+      "sha256": "425ee84485e03fe163fa257b508d36c1c1ce19259c2bb8065a8c336286032068"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 52767,
+      "sha256": "bad2a9f31d35eb77c4c106dcf3c282edbd0a616f87b92aef31dd63b7f2d0f36f"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 52770,
+      "sha256": "a5a1075f0a70c44d1a979bd257749cb5a54ef11249543181f7673061915314cd"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 20003,
+      "sha256": "32a8827900cb68be63bd96cb1449c7a475409aa8507d32c8becd38eb22288e56"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 29339,
+      "sha256": "03c7488b73cdb326ba056a43ae0803a352c476e5e7f68b3cefe0c658a506c7aa"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R010.json",
+      "bytes": 118302,
+      "sha256": "cdd3183dfcf4f71ea409ec64f0163dbeebbece5e599191a2f87fb8d07b9908f3"
+    }
+  ]
+}
