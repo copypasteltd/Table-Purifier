@@ -228,18 +228,317 @@
         }
       ],
       "description": "Host-compiled same-record approved value rule. DERIVE requires referenced inputs; DEFAULT reads an explicit original source field, copying it if present or using a confirmed constant only for verified missing input and a verified true condition. No automatic write/repair."
+    },
+    "SchemaChange": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "P07-SCHEMA-CHANGE-1"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "base_proposal_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "base_proposal_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "before_schema_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "after_schema_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "before_goal": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after_goal": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "before_goal_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "after_goal_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "before_source_set_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "after_source_set_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "field_changes": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "kind": {
+                "enum": [
+                  "ADDED",
+                  "REMOVED",
+                  "UPDATED"
+                ]
+              },
+              "properties": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 20,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "before": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SchemaField"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "after": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/SchemaField"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "field_id",
+              "kind",
+              "properties",
+              "before",
+              "after"
+            ]
+          }
+        },
+        "global_changes": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "property": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "before_json": {
+                "type": "string",
+                "maxLength": 250000
+              },
+              "after_json": {
+                "type": "string",
+                "maxLength": 250000
+              }
+            },
+            "required": [
+              "property",
+              "before_json",
+              "after_json"
+            ]
+          }
+        },
+        "impact_scope": {
+          "const": "BEFORE_PREVIEW_SAMPLE_ONLY"
+        },
+        "before_preview_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "after_preview_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5
+        },
+        "before_estimated_records": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "after_estimated_records": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_impacts": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "record_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "changed_field_ids": {
+                "type": "array",
+                "maxItems": 100,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "removed_non_null_field_ids": {
+                "type": "array",
+                "maxItems": 50,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              },
+              "invalid_under_new_schema": {
+                "type": "array",
+                "maxItems": 50,
+                "uniqueItems": true,
+                "items": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                }
+              }
+            },
+            "required": [
+              "record_id",
+              "changed_field_ids",
+              "removed_non_null_field_ids",
+              "invalid_under_new_schema"
+            ]
+          }
+        },
+        "unknowns": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "ALL_RECORD_IMPACT_NOT_ESTABLISHED",
+              "SAMPLE_IDENTITIES_NOT_ALIGNED",
+              "SEMANTIC_MEMBERSHIP_NOT_ASSESSED",
+              "AGENT_UNMAPPED_IMPORTANCE_NOT_INDEPENDENTLY_ASSESSED",
+              "SOURCE_SCOPE_CHANGED"
+            ]
+          }
+        },
+        "requires_recompute": {
+          "const": true
+        }
+      },
+      "required": [
+        "protocol",
+        "sha256",
+        "base_proposal_id",
+        "base_proposal_version",
+        "before_schema_sha256",
+        "after_schema_sha256",
+        "before_goal",
+        "after_goal",
+        "before_goal_version",
+        "after_goal_version",
+        "before_source_set_sha256",
+        "after_source_set_sha256",
+        "field_changes",
+        "global_changes",
+        "impact_scope",
+        "before_preview_count",
+        "after_preview_count",
+        "before_estimated_records",
+        "after_estimated_records",
+        "sample_impacts",
+        "unknowns",
+        "requires_recompute"
+      ]
     }
   },
   "patches": {
     "Request19": {
-      "operation": "SET_ROUNDING",
-      "rounding": {
-        "enum": [
-          "NONE",
-          "HALF_UP",
-          "HALF_EVEN"
-        ]
-      }
+      "operations": [
+        "SET_ROUNDING",
+        "SET_PURPOSE",
+        "SET_IDENTITY_KEYS",
+        "SET_LOCALE",
+        "SET_TIMEZONE",
+        "SET_EXPORT_POLICY"
+      ],
+      "new_goal": true,
+      "optimistic_versions": [
+        "expected_task_version",
+        "expected_source_set_version",
+        "expected_goal_version"
+      ]
+    },
+    "Request20": {
+      "expected_change_sha256": true
+    },
+    "ChangePreview": {
+      "schema_change": true
     }
   }
 }

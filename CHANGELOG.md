@@ -46,6 +46,17 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R012完整规范差异与明确采用 / Complete schema differences and explicit adoption
+
+- Host以版本化SchemaChange比较全部字段／全局定义，保留前后值、缺属性／null／0／false差异和字段顺序；样本影响固定BEFORE_PREVIEW_SAMPLE_ONLY，预计条数与未知全量范围单列，不推断语义身份或拆合。
+  Host's versioned SchemaChange compares every field/global definition with full before/after values, missing/null/zero/false distinctions and sequence. Impact is explicitly sample-only; estimates and unknown all-record scope remain separate without semantic identity/merge/split inference.
+- Request19明确用途与乐观版本、原草案／资料／patch私有快照绑定作业摘要；Worker运行前校验，旧方案／确认／未付报价失效。Request20须当前差异摘要，Host采用／确认时独立重算全部投影，0018数据库约束保留精确关联与确认。
+  Explicit goal/version edits and original private proposal/source/patch snapshots bind job digests before Worker execution, invalidating old plans/confirmations/unpaid quotes. Adoption submits the current diff hash; Host recomputes the complete projection, and forward migration 0018 enforces scoped acknowledgement.
+- 双端展示完整定义／样本／未知范围，主动确认后启用采用；新摘要重置确认，用途修改与字段草稿分别提交，取消／冲突保留输入。补预算耗尽、篡改、并发和旧报价失效正反例；222布局／86交互和新媒体仅为合成源码预览。
+  Native views render full differences/sample/unknown scope, enable adoption only after deliberate acknowledgement, reset it on new hashes and separate goal edits from unsent field drafts. Budget/tamper/concurrency/stale-quote tests accompany the 222-layout/86-interaction synthetic source audit and updated media.
+- 冻结API／Skill／旧迁移和历史证据不改。完整全量语义影响、真实模型／设备／规模故障与完整收费准入仍待验，无部署或启售。
+  Frozen API/Skill/migrations and historical evidence remain unchanged. Full semantic record impact, live-model/device/scale/fault and commercial acceptance remain open; no deployment or sales.
+
 ### 2026-12-02 — R011批准派生与条件默认 / Approved derivations and conditional defaults
 
 - 非冻结字段value_rule与SET_ROUNDING补丁绑定现有采用/确认合同。Host以有界BigInt有理数独立复算同记录表达式，严格单位与显式目标精度，舍入不发生在中间节点；无eval、浮点货币或补造依赖。

@@ -20,9 +20,9 @@ export interface PlanRow {id:string;owner_id:string;task_id:string;session_id:st
   source_set_id:string;goal_version:number;plan_sha256:string;source_set_sha256:string;skill_manifest_sha256:string;content_ref:string|null;
   summary:{strategy_summary:string;limitations:string[];preview_record_count:number};estimated_records:number|null;measured_units:number;}
 export interface ProposalRow {id:string;task_id:string;source_set_id:string;goal_version:number;version:number;status:Schema['SchemaStatus'];
-  content:Schema['Proposal'];content_sha256:string;plan_id:string;}
+  content:Schema['Proposal'];content_sha256:string;plan_id:string;base_proposal_id?:string|null;change_sha256?:string|null;}
 export interface BindingRow {id:string;task_id:string;source_set_id:string;proposal_id:string|null;proposal_version:number|null;goal_version:number;
-  content:Schema['SchemaDefinition'];content_sha256:string;}
+  content:Schema['SchemaDefinition'];content_sha256:string;accepted_change_sha256?:string|null;}
 export interface ContractRow {id:string;task_id:string;version:number;source_set_id:string;goal_version:number;mode:Schema['Mode'];
   schema_binding_id:string;contract_sha256:string;policy_snapshot:Schema['PolicySnapshot'];budget_snapshot:Schema['Budget'];runtime_snapshot?:unknown;confirmed_plan_id:string;budget_contract_id?:string|null;}
 export interface QuoteRow {id:string;contract_id:string;provider:Schema['Provider'];app_alias:string;os:string;sku_id:string;amount_minor:number;

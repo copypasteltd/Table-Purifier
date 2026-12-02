@@ -1,6 +1,7 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
 import {quotationFixture} from './quotation-fixture.js';
 import {calculationFixture} from './calculation-fixture.js';
+import {schemaChangeFixture} from './schema-change-fixture.js';
 export const state = {};
 export const sampleText = '【合成演示资料，不对应真实人员或交易】\n样例甲，插画组，报名费 29.90 元，2026-10-26。\n样例乙，摄影组，报名费 59.00 元，2026-10-27。\n样例丙，插画组，报名费待确认，2026-10-27。';
 let schema = {
@@ -35,7 +36,7 @@ const registration={schema,records,issue,evidence};
 const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
  state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
-  const fixture=scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
+  const fixture=scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=copy(fixture));
   for (const key of Object.keys(state)) delete state[key];
   const unit = __P07_PROVIDER__ === 'ALIPAY' ? 'CNY_FEN' : 'DOUYIN_DIAMOND';
@@ -44,7 +45,7 @@ export function reset(stage = 'empty',scenario='registration') {
     task: { task_id: 'demo-task', agent_session_id: 'demo-session', version: 1, source_set_version: 1, goal_version: 1,
       mode: 'DISCOVER', goal: '汇总活动报名信息，一位报名者对应一行', sources: [], latest_preflight: { processing_units: 3 } },
     proposal: { proposal_id: 'demo-proposal', version: 1, schema, coverage: { read_units: 3, confirmed_units: 3 },
-      preview_records: records, unmapped_important: [] },
+      preview_records: records, unmapped_important: [],change_preview:fixture.change_preview??null },
     plan: { plan_id: 'demo-plan', version: 1, plan_hash: 'documentation-plan-hash', status: 'PROPOSED', estimated_records: 3,
       strategy_summary: '逐条归并活动报名资料，统一字段与日期，缺失费用留待确认。',
       limitations: ['报名费缺少依据时不填猜测值；示例报价仅用于文档演示。'] },
@@ -59,6 +60,7 @@ export function reset(stage = 'empty',scenario='registration') {
     state.session = copy(database.session);
     if (stage !== 'ready') {
       database.task.sources = fixture.sources?copy(fixture.sources):[{ source_id: 'demo-source', name: '活动报名文字资料', role: 'SOURCE', status: 'RECEIVED', bytes: new TextEncoder().encode(sampleText).length }];
+      if(scenario.startsWith('change-')){database.task.goal=fixture.change_preview.schema_change.after_goal;database.task.goal_version=2;database.proposal.version=2;}
       if(scenario==='quotation'){database.task.goal='汇总供应商报价，一件商品一行';database.proposal.preview_records=copy(records.slice(0,2));}
       state.task = copy(database.task); state.consent = 'demo-consent';
       database.session.status = 'WAITING_CONFIRMATION';
@@ -111,7 +113,7 @@ export async function api(path, method = 'GET', body) {
   if(method==='DELETE'&&route.includes('/sources/')){database.task.sources=database.task.sources.filter(s=>s.source_id!==route.split('/').at(-1));database.task.version++;return {};}
   if (route.endsWith('/preflight')) { analysis = Date.now(); database.session.status = 'ANALYZING'; return { status: 'QUEUED' }; }
   if (route.endsWith('/schema-proposal')) return copy(database.proposal);
-  if (route.endsWith('/schema-adoptions')) { database.binding = 'demo-binding'; database.session.status = 'QUOTABLE'; return { binding_id: database.binding }; }
+  if (route.endsWith('/schema-adoptions')) { if(database.proposal.change_preview&&body.expected_change_sha256!==database.proposal.change_preview.schema_change.sha256)throw new Error('文档夹具：缺少当前差异确认。');database.binding = 'demo-binding'; database.session.status = 'QUOTABLE'; return { binding_id: database.binding }; }
   if (route.endsWith('/confirmations')) { database.contract = 'demo-contract'; database.plan.status = 'CONFIRMED'; return { contract_id: database.contract, contract_hash: 'documentation-contract-hash' }; }
   if (route.endsWith('/quotes')) return copy(database.quote);
   if (route === '/orders' && method === 'POST') { database.session.status = 'AWAITING_PAYMENT'; return copy(database.order); }

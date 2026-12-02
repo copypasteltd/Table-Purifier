@@ -10,6 +10,8 @@ import { assertPaidPermit } from '../shared/lifecycle.js';
 import {RepairFiles,type RepairIntent} from './repair-intents.js';
 import {assertRepairConservation,inspectCandidate,repairFeedback,type RepairFeedback} from '../validation/repair.js';
 import type { AgentOutput,AgentRuntime } from '../agent/runner.js';
+import {schemaChange} from '../validation/schema-change.js';
+import {loadSchemaRevision,type SchemaRevision} from '../validation/schema-revision.js';
 import { validateAnalysis } from '../agent/protocol.js';
 import type { SourceUnit } from '../validation/result.js';
 import { validateResult } from '../validation/result.js';
@@ -29,7 +31,7 @@ import {Checkpoints,type Checkpoint,type CheckpointRef,type CheckpointScope} fro
 import {assertHostBudget,reserveHostBudget,settleHostBudget,settleLostHostBudgets,type HostBudget} from './host-budget.js';
 
 interface Context {session:SessionRow;task:TaskRow|null;sources:SourceRow[];set:SourceSetRow|null;run:RunRow|null;
- contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;turnOrdinal:number;hostBudget?:HostBudget;repair?:RepairIntent;checkpoint?:Checkpoint;checkpointRef?:CheckpointRef;control:Record<string,unknown>;computeMs?:number;
+ contract:ContractRow|null;plan:PlanRow|null;binding:BindingRow|null;executionSnapshot:ExecutionSnapshot;attemptId:string;turnId:string;turnOrdinal:number;hostBudget?:HostBudget;repair?:RepairIntent;checkpoint?:Checkpoint;checkpointRef?:CheckpointRef;control:Record<string,unknown>;computeMs?:number;revision?:SchemaRevision;
  permit?:{kind:'PAID';payment_status:'CONFIRMED';order_id:string;contract_id:string;plan_sha256:string;amount_minor:number;amount_unit:string;revoked:boolean};}
 interface SavedPlan {protocol:'P07-SAVED-PLAN-1';analysis:unknown;units:SourceUnit[];}
 
@@ -80,7 +82,7 @@ export class WorkerEngine {
       const loadedRepair=context.repair?await this.repairs.load(context.repair,{owner_id:job.owner_id,session_id:sessionId,run_id:context.run!.id,
         binding_sha256:context.binding!.content_sha256,contract_sha256:context.contract!.contract_sha256,runtime_sha256:contentHash(context.executionSnapshot)}):null;
        const control={...context.control,previous_analysis:saved?.analysis??null,...(loadedRepair?{repair:loadedRepair.control}:{}),
-       ...(job.kind==='ADJUST'?{adjustment:JSON.parse((await this.store.read(`sessions/${sessionId}/control/adjust-${job.operation_id}.json`)).toString('utf8'))}:{}),
+       ...(context.revision?{adjustment:{...(context.revision.request as object),requested_schema:context.revision.requested_schema}}:{}),
        ...(context.permit?{paid_permit:context.permit,schema:context.binding!.content,schema_sha256:context.binding!.content_sha256,
         confirmed_plan:context.plan!.summary}:{}),};
       if(context.checkpointRef){
@@ -169,6 +171,7 @@ export class WorkerEngine {
   if(['CLOSED','RELEASING_RUNTIME','CANCELED','FAILED','INITIALIZATION_FAILED'].includes(prior.session.status)){
    await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);await tx.query("UPDATE p07.jobs SET status='DONE',lease_owner=NULL,lease_until=NULL WHERE id=$1",[job.id]);});return null;
   }
+  const revision=job.kind==='ADJUST'?await loadSchemaRevision(this.store,this.contracts,job,prior.session.id):undefined;
   let previous:Checkpoint|undefined;
   if(prior.session.codex_thread_id){
    invariant(prior.ref,'CHECKPOINT_UNAVAILABLE','原线程缺少可靠文件检查点，不能自动重跑或恢复。',503);
@@ -195,6 +198,7 @@ export class WorkerEngine {
    const contract=run?await get<ContractRow>(tx,'processing_contracts',run.contract_id):null;
    const plan=contract?await get<PlanRow>(tx,'execution_plans',contract.confirmed_plan_id):task&&set?
     await one<PlanRow>(tx,'SELECT * FROM p07.execution_plans WHERE task_id=$1 AND source_set_id=$2 ORDER BY version DESC LIMIT 1',[task.id,set.id])??null:null;
+   if(revision){const base=await one<{content_sha256:string;plan_id:string}>(tx,'SELECT content_sha256,plan_id FROM p07.schema_proposals WHERE id=$1 AND task_id=$2',[revision.base_proposal.proposal_id,task?.id]);invariant(base?.content_sha256===revision.base_content_sha256&&base.plan_id===plan?.id&&task?.goal===revision.after_goal&&task.goal_version===revision.after_goal_version&&set?.id===revision.source_set_id&&set.content_sha256===revision.source_set_sha256,'ADJUSTMENT_RECEIPT_MISMATCH','原调整与任务、目标或资料版本不符。',409);}
    const binding=contract?await get<BindingRow>(tx,'schema_bindings',contract.schema_binding_id):null;
     let repair:RepairIntent|undefined;
     if(job.kind==='REPAIR'){
@@ -264,7 +268,7 @@ export class WorkerEngine {
     action:'AGENT_TURN_STARTED',resource_kind:'SESSION',resource_id:session.id,request_id:job.operation_id??job.id,
     details:{turn_id:turnId,job_id:job.id,run_id:run?.id??null,phase:job.kind,fence:job.fence,runtime_sha256:contentHash(executionSnapshot)}});
    await tx.query('UPDATE p07.agent_sessions SET active_job_id=$2,last_turn_ordinal=$3 WHERE id=$1',[session.id,job.id,ordinal]);
-   return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,turnOrdinal:ordinal,control,computeMs,...(repair?{repair}:{}),...(replay?{checkpoint:replay,checkpointRef:prior.ref!}:{}),...(permit?{permit}:{})};
+   return {session,task,sources,set,run,contract,plan,binding,executionSnapshot,attemptId,turnId,turnOrdinal:ordinal,control,computeMs,...(revision?{revision}:{}),...(repair?{repair}:{}),...(replay?{checkpoint:replay,checkpointRef:prior.ref!}:{}),...(permit?{permit}:{})};
   }));
  }
  private async bootstrap(job:Job,ctx:Context,out:AgentOutput){await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async session=>{
@@ -275,26 +279,31 @@ export class WorkerEngine {
  }));}
  private async analysis(job:Job,ctx:Context,out:AgentOutput){
   const factIds=new Set(ctx.sources.filter(s=>s.role==='SOURCE').map(s=>s.id));const units=out.units.filter(u=>factIds.has(u.source_id));
-  const requested=job.kind==='ADJUST'?JSON.parse((await this.store.read(`sessions/${ctx.session.id}/control/adjust-${job.operation_id}.json`)).toString('utf8')).requested_schema as Schema['SchemaDefinition']|undefined:undefined;
+  const requested=ctx.revision?.requested_schema;
   const analysis=validateAnalysis(this.contracts,out.data,units,requested??(job.kind==='ADJUST'?null:ctx.task!.standard_definition));
   const contentRef=`sessions/${ctx.session.id}/control/plan-${job.id}-${job.fence}.json`;
   const saved:SavedPlan={protocol:'P07-SAVED-PLAN-1',analysis,units:out.units};await this.store.write(contentRef,Buffer.from(JSON.stringify(saved)));
   await this.db.withOwner(job.owner_id,tx=>this.locked(tx,job,async(session,task)=>{
    invariant(session.status==='ANALYZING'&&task?.current_source_set_id===ctx.set!.id&&task.goal_version===ctx.task!.goal_version,'ANALYSIS_STALE','资料或目标已改变。',409);
    if(job.kind==='ADJUST'&&task.mode==='PROVIDED')await tx.query('UPDATE p07.tasks SET standard_definition=$2 WHERE id=$1',[task.id,analysis.schema]);
+   const previous=ctx.revision?{content:ctx.revision.base_proposal,source_set_id:ctx.revision.source_set_id,plan_id:ctx.plan!.id}:await one<{content:Schema['Proposal'];source_set_id:string;plan_id:string}>(tx,'SELECT content,source_set_id,plan_id FROM p07.schema_proposals WHERE task_id=$1 ORDER BY version DESC LIMIT 1',[task.id]);
+   let changePreview:Schema['ChangePreview']|null=null;
+   if(previous){const beforeSet=await get<SourceSetRow>(tx,'source_sets',previous.source_set_id),beforePlan=await get<PlanRow>(tx,'execution_plans',previous.plan_id);
+    changePreview=schemaChange(previous.content,analysis.schema,analysis.preview_records,{before_goal:ctx.revision?ctx.revision.before_goal:task.goal,after_goal:task.goal,before_goal_version:ctx.revision?.before_goal_version??previous.content.goal_version,after_goal_version:task.goal_version,before_source_set_sha256:beforeSet.content_sha256,after_source_set_sha256:ctx.set!.content_sha256,before_estimated_records:beforePlan.estimated_records,after_estimated_records:analysis.estimated_records});this.contracts.validate('ChangePreview',changePreview,true);
+   }
    const version=(await one<{n:number}>(tx,'SELECT coalesce(max(version),0)+1 n FROM p07.execution_plans WHERE session_id=$1',[session.id]))!.n;
    const proposalVersion=(await one<{n:number}>(tx,'SELECT coalesce(max(version),0)+1 n FROM p07.schema_proposals WHERE task_id=$1',[task.id]))!.n;
    const planId=newId(),proposalId=newId();const summary={strategy_summary:analysis.strategy_summary,limitations:analysis.limitations,preview_record_count:analysis.preview_records.length};
    const planHash=contentHash({source_set_sha256:ctx.set!.content_sha256,schema:analysis.schema,skill_sha256:session.skill_manifest_sha256,
-    summary,estimated_records:analysis.estimated_records,coverage:analysis.coverage});
+    summary,goal_version:task.goal_version,goal:task.goal,change_sha256:changePreview?.schema_change?.sha256??null,estimated_records:analysis.estimated_records,coverage:analysis.coverage});
    await insertRow(tx,'execution_plans',{id:planId,owner_id:job.owner_id,session_id:session.id,task_id:task.id,version,status:'DRAFT',plan_sha256:planHash,
     source_set_sha256:ctx.set!.content_sha256,skill_manifest_sha256:session.skill_manifest_sha256,content_ref:contentRef,summary,
     estimated_records:analysis.estimated_records,measured_units:units.length,source_set_id:ctx.set!.id,goal_version:task.goal_version});
    const proposal:Schema['Proposal']={proposal_id:proposalId,version:proposalVersion,status:'FULL_DRAFT',source_set_version:ctx.set!.version,goal_version:task.goal_version,
     schema:analysis.schema,suggestions:analysis.suggestions,coverage:analysis.coverage,preview_is_sample:true,preview_records:analysis.preview_records,
-    unmapped_important:analysis.unmapped_important,change_preview:null};this.contracts.validate('Proposal',proposal,true);
+    unmapped_important:analysis.unmapped_important,change_preview:changePreview};this.contracts.validate('Proposal',proposal,true);
    await insertRow(tx,'schema_proposals',{id:proposalId,owner_id:job.owner_id,task_id:task.id,source_set_id:ctx.set!.id,goal_version:task.goal_version,
-    version:proposalVersion,status:'FULL_DRAFT',content:proposal,coverage:analysis.coverage,unmapped:JSON.stringify(analysis.unmapped_important),content_sha256:contentHash(proposal),plan_id:planId});
+    version:proposalVersion,status:'FULL_DRAFT',content:proposal,coverage:analysis.coverage,unmapped:JSON.stringify(analysis.unmapped_important),content_sha256:contentHash(proposal),plan_id:planId,base_proposal_id:changePreview?.schema_change?.base_proposal_id??null,change_sha256:changePreview?.schema_change?.sha256??null});
    const preflight=await one<{id:string}>(tx,'SELECT id FROM p07.preflights WHERE task_id=$1 AND operation_id=$2',[task.id,job.operation_id]);
    const report:Schema['PreflightReport']={preflight_id:preflight?.id??newId(),status:'SUCCEEDED',source_set_version:ctx.set!.version,goal_version:task.goal_version,
     processing_units:units.length,readability:ctx.sources.map(s=>{const scoped=out.units.filter(u=>u.source_id===s.id);return {source_id:s.id,

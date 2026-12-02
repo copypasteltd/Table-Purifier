@@ -4,6 +4,7 @@ import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
 import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm,calculationModes,calculationOps,valueDependencies,valueRuleFromForm } from './schema-editor.js';
+import {changeView} from './schema-change-view.js';
 import {describeCalculation} from './value-rule-editor.js';
 import { sourceView,fieldExamples,tableView,issueView } from './presentation.js';
 import { brand } from './brand.js';
@@ -18,7 +19,7 @@ export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
   uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
-  draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
+  change:null,changeAcknowledged:false,expandedChange:'',revisionGoal:'',revisionGoalDirty:false,draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
  onShow(){this.visible=true;this.perform(async()=>{if(!state.session&&page!=='MP17'&&page!=='MP18')await restore();await this.refresh();});},
  onHide(){this.visible=false;clearTimeout(this.poller);},
@@ -30,7 +31,7 @@ export function createPage(page){return {
  key(action){return this.pendingKeys[action]??(this.pendingKeys[action]=uuid());},
  done(action){delete this.pendingKeys[action];},
  async write(action,path,body){const r=await api(path,'POST',body,this.key(action));this.done(action);return r;},
- onInput(e){const field=e.currentTarget.dataset.field;if(field==='goal'&&writable()&&!state.task)state.draftGoal=e.detail.value;this.setData({[field]:e.detail.value});},
+ onInput(e){const field=e.currentTarget.dataset.field;if(field==='revisionGoal')this.setData({revisionGoalDirty:true});if(field==='goal'&&writable()&&!state.task)state.draftGoal=e.detail.value;this.setData({[field]:e.detail.value});},
  onChoice(e){if(page==='MP10'&&!this.data.reworkReady)return;this.setData({selectedAction:e.currentTarget.dataset.action,selectedEvidence:e.currentTarget.dataset.id??'',decisionPreview:null});},
  onMode(e){if(state.task)return;this.setData({mode:e.currentTarget.dataset.mode});},
  loadEditor(schema,key){if(this.editorKey===key){this.setData(editorView(clone(this.data.draft)));return;}this.editorKey=key;this.setData({expandedField:schema.fields[0]?.field_id??''});this.originalSchema=clone(schema);this.setData(editorView(clone(schema)));},
@@ -67,7 +68,7 @@ export function createPage(page){return {
   if(['MP03','MP06','MP07'].includes(page)&&state.task){
    if(page==='MP03'&&state.selectedTemplate)this.setData({fields:state.selectedTemplate.schema.fields,name:state.selectedTemplate.name});
    else if(state.session?.status==='WAITING_CONFIRMATION'||state.session?.status==='QUOTABLE'){
-    state.proposal=await api('/tasks/'+state.task.task_id+'/schema-proposal');this.setData({proposal:state.proposal,fields:state.proposal.schema.fields,fieldCards:fieldExamples(state.proposal.schema.fields),calculationViews:state.proposal.schema.fields.filter(f=>f.value_rule).map(f=>({field_id:f.field_id,label:f.label,summary:describeCalculation(f.value_rule,state.proposal.schema.fields),reason:f.value_rule.reason,mode:f.value_rule.mode})),roundingSummary:{NONE:'不允许舍入',HALF_UP:'中点远离零',HALF_EVEN:'中点取偶'}[state.proposal.schema.rounding],
+    state.proposal=await api('/tasks/'+state.task.task_id+'/schema-proposal');const diff=changeView(state.proposal),sameChange=this.data.change?.sha256===diff?.sha256;this.setData({change:diff,changeAcknowledged:sameChange?this.data.changeAcknowledged:false,expandedChange:sameChange?this.data.expandedChange:''});if(!this.data.revisionGoalDirty)this.setData({revisionGoal:state.task.goal??''});this.setData({proposal:state.proposal,fields:state.proposal.schema.fields,fieldCards:fieldExamples(state.proposal.schema.fields),calculationViews:state.proposal.schema.fields.filter(f=>f.value_rule).map(f=>({field_id:f.field_id,label:f.label,summary:describeCalculation(f.value_rule,state.proposal.schema.fields),reason:f.value_rule.reason,mode:f.value_rule.mode})),roundingSummary:{NONE:'不允许舍入',HALF_UP:'中点远离零',HALF_EVEN:'中点取偶'}[state.proposal.schema.rounding],
      ...tableView(state.proposal.preview_records,state.proposal.schema),records:state.proposal.preview_records.map(r=>({...r,values:values(r,state.proposal.schema)}))});}
    if(page==='MP07'&&state.proposal)this.loadEditor(state.proposal.schema,'proposal:'+state.proposal.proposal_id+':'+state.proposal.version);
   }
@@ -213,18 +214,25 @@ export function createPage(page){return {
    state.selectedTemplate=await api('/private-templates/'+id);if(!writable()){await navigate('MP01');this.setData({notice:'已选择规范。请先新建会话。'});return;}
    const task=await this.ensureTask();await this.write('use-template','/tasks/'+task.task_id+'/standard',{fields_schema:state.selectedTemplate.schema,expected_task_version:task.version});await navigate('MP03');return;
   }
+  if(action==='toggle-change'){this.setData({expandedChange:this.data.expandedChange===id?'':id});return;}
+  if(action==='acknowledge-change'){if(!this.data.change)throw new Error('请先读取当前完整差异。');this.setData({changeAcknowledged:!this.data.changeAcknowledged});return;}
   if(action==='adopt'){
    const p=state.proposal,t=await refreshTask();if(!p)throw new Error('规范草案尚未准备好。');
-   await this.write('adopt','/tasks/'+t.task_id+'/schema-adoptions',{session_id:state.session.session_id,expected_proposal_version:p.version,expected_source_set_version:t.source_set_version,expected_goal_version:t.goal_version});
+   const change=p.change_preview?.schema_change;if(change&&(!this.data.changeAcknowledged||this.data.change?.sha256!==change.sha256))throw new Error('请展开审阅完整差异，核对样本与未知范围后明确确认。');
+   await this.write('adopt','/tasks/'+t.task_id+'/schema-adoptions',{...(change?{expected_change_sha256:change.sha256}:{}),session_id:state.session.session_id,expected_proposal_version:p.version,expected_source_set_version:t.source_set_version,expected_goal_version:t.goal_version});
    await navigate('MP04');return;
   }
-  if(action==='revise-schema'){
-   if(!this.data.instruction.trim())throw new Error('请说明需要调整的字段、规则或一行代表的对象。');
-   await this.write('revise-schema','/tasks/'+state.task.task_id+'/schema-proposal/revisions',{expected_proposal_version:state.proposal.version,instruction:this.data.instruction});this.setData({notice:'调整要求已提交，完成后请重新审阅。'});await navigate('MP05');return;
+  if(action==='revise-schema'||action==='save-schema-edit'||action==='revise-goal'){
+   const p=state.proposal,t=state.task;if(!p||!t)throw new Error('请先载入当前草案。');
+   let request={expected_proposal_version:p.version,expected_task_version:t.version,expected_source_set_version:t.source_set_version,expected_goal_version:t.goal_version};
+   if(action==='save-schema-edit'){const patch=schemaPatch(this.originalSchema,this.data.draft);if(!patch.length)throw new Error('还没有修改字段、规则或行对象。');request={...request,patch};}
+   else if(action==='revise-goal'){if(!this.data.revisionGoalDirty||this.data.revisionGoal===(t.goal??''))throw new Error('用途尚未改变。');request={...request,new_goal:this.data.revisionGoal,instruction:'按用户明确的新用途重新分析全部已提交资料，并提交完整差异供确认。'};}
+   else {if(!this.data.instruction.trim())throw new Error('请说明需要调整的字段、规则或一行代表的对象。');request={...request,instruction:this.data.instruction};}
+   if(!await confirm('重新分析并使旧确认失效','此修改使用本会话剩余调整额度。旧方案、采用和未付报价不能继续使用；重新分析后需明确审阅差异、采用规范并确认新费用。','提交调整'))return;
+   await this.write(action,'/tasks/'+t.task_id+'/schema-proposal/revisions',request);state.quote=null;state.confirmation=null;state.plan=null;state.proposal=null;this.setData({change:null,changeAcknowledged:false,revisionGoalDirty:false,notice:'调整已提交，请等待全部资料重新分析，再审阅差异。'});
+   await navigate('MP05');return;
   }
-  if(action==='save-schema-edit'){const patch=schemaPatch(this.originalSchema,this.data.draft);if(!patch.length)throw new Error('还没有修改字段、规则或行对象。');
-   await this.write('structured-schema-edit','/tasks/'+state.task.task_id+'/schema-proposal/revisions',{expected_proposal_version:state.proposal.version,patch});state.quote=null;state.confirmation=null;
-   await navigate('MP05');return;}
+
   if(action==='confirm-plan'){
    if(!state.consent)throw new Error('请先在隐私与数据管理中确认资料处理用途。');const t=await refreshTask(),p=await readPlan();
    if(!p.binding_id)throw new Error('请先采用本次推荐规范。');

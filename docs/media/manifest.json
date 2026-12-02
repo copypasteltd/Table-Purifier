@@ -1,6 +1,6 @@
 {
   "protocol": "P07-MEDIA-MANIFEST-1",
-  "captured_at": "2026-12-02T06:26:52.375Z",
+  "captured_at": "2026-12-02T07:45:00.321Z",
   "scope": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "verification": {
     "live_codex": "NOT_RUN",
@@ -8,7 +8,7 @@
     "real_payments": "NOT_RUN",
     "ubuntu_cleanup": "NOT_RUN"
   },
-  "capture_receipt_sha256": "d5e58bed56f91d61e3a81eb67203366ca1bfd5e5cde1e0caaea7e07640f614c6",
+  "capture_receipt_sha256": "9acd7f116b581e7f8d0143e4ffb1f3a5cac1bac82dc0793ae69e9d61366a2620",
   "ffmpeg": "ffmpeg version 8.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers\r",
   "timeline": [
     {
@@ -18,95 +18,101 @@
       "en": "Session + full Skill before any user input"
     },
     {
-      "seconds": 6.53,
+      "seconds": 6.43,
       "step": 2,
       "zh": "粘贴资料，说明表格用途",
       "en": "Only user-submitted data enters the session"
     },
     {
-      "seconds": 12.6,
+      "seconds": 12.17,
       "step": 3,
       "zh": "先分析全部资料，再提出规范",
       "en": "Synthetic Agent states · No live model call"
     },
     {
-      "seconds": 18.19,
+      "seconds": 17.64,
       "step": 4,
       "zh": "你确认一行是什么、字段是什么",
       "en": "Review the schema and a small preview before quoting"
     },
     {
-      "seconds": 22.91,
+      "seconds": 22.39,
       "step": 5,
       "zh": "确认方案，查看原单位封顶报价",
       "en": "199 CNY fen is a fixture amount, not a service price"
     },
     {
-      "seconds": 25.83,
+      "seconds": 25.25,
       "step": 6,
       "zh": "模拟实付确认后，才进入批量",
       "en": "Mock order verification · No checkout or money transfer"
     },
     {
-      "seconds": 34.51,
+      "seconds": 33.77,
       "step": 7,
       "zh": "保留结果，把不确定的事实留给你",
       "en": "2 accepted + 1 needs review · Missing does not become zero"
     },
     {
-      "seconds": 41.94,
+      "seconds": 40.94,
       "step": 7,
       "zh": "每个疑问，都能回到保留的依据",
       "en": "Evidence excerpt and locator remain with the result"
     },
     {
-      "seconds": 44.23,
+      "seconds": 43.17,
       "step": 7,
       "zh": "九文件持续保留，任务环境整体清理",
       "en": "Simulated CLOSED state · Native Ubuntu cleanup is NOT_RUN"
     },
     {
-      "seconds": 47.87,
+      "seconds": 46.8,
       "step": 7,
       "zh": "提交未知先查原动作，不重复提交",
       "en": "Recovery is synthetic · No automatic replay or payment"
     },
     {
-      "seconds": 54.5,
+      "seconds": 53.14,
       "step": 7,
       "zh": "登录失效后明确授权，再核对账号",
       "en": "Explicit authorization only · No original write is repeated"
     },
     {
-      "seconds": 58.72,
+      "seconds": 57.35,
       "step": 7,
       "zh": "上传响应未知先核对原文件，不重复计量",
       "en": "Synthetic upload receipt · No actual file is transferred"
     },
     {
-      "seconds": 65.18,
+      "seconds": 63.65,
       "step": 7,
       "zh": "新交易停止，仍可核对原单与售后",
       "en": "Revoked admission is synthetic · No actual checkout, payment or refund"
     },
     {
-      "seconds": 70.21,
+      "seconds": 68.59,
       "step": 4,
       "zh": "格式约束保留原值，不自动补零改写",
       "en": "Versioned full-value format · Bounded syntax · Host validation required"
     },
     {
-      "seconds": 74.6,
+      "seconds": 72.83,
       "step": 4,
       "zh": "采用前明确审阅派生、默认与舍入",
       "en": "Approved same-record rules · No inferred defaults · Synthetic demonstration only"
+    },
+    {
+      "seconds": 79.35,
+      "step": 4,
+      "zh": "完整差异与样本影响分开核对",
+      "en": "Full schema diff · Sample-only impact · No guessed full-record count"
     }
   ],
   "files": [
     {
       "path": "docs/media/alipay-pages.png",
-      "bytes": 913767,
-      "sha256": "b2901a224d8871c089dd4119fa288784f282496c41f4203c46459279b04479e8",
+      "bytes": 915020,
+      "sha256": "7fd95d2a701c37783fb8752cf899a9531472f7e63d0c84a0573004842daeb51c",
       "width": 924,
       "height": 4170,
       "codec": "png",
@@ -334,6 +340,16 @@
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     },
     {
+      "path": "docs/media/design-review/MP06-alipay-schema-change.png",
+      "bytes": 26865,
+      "sha256": "df631c3e81339b0656436b716db919d78000b5594b967c6fcebf5f18f6e0bb80",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
       "path": "docs/media/design-review/MP06-douyin-calculation-approval.png",
       "bytes": 54828,
       "sha256": "7362699b94b83d65602ce26b0ae02592aeaf833bcdaf3414c62374db34e8c269",
@@ -344,9 +360,19 @@
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     },
     {
+      "path": "docs/media/design-review/MP06-douyin-schema-change.png",
+      "bytes": 26765,
+      "sha256": "883b862f57e812dec5427a771c7caefaab51c54cb8a3d557ecad5d73542a3c20",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
       "path": "docs/media/design-review/MP07-alipay-calculation-default.png",
       "bytes": 27829,
-      "sha256": "0115f925580e5f6e828a4288d06aaa2522cc28d1189be0649a9003bae4e1515d",
+      "sha256": "0e502d69a4c12d38f23ff2ede445bcdca739687cd5bbe946760883a118a25406",
       "width": 320,
       "height": 700,
       "codec": "png",
@@ -355,8 +381,8 @@
     },
     {
       "path": "docs/media/design-review/MP07-alipay-calculation-derive.png",
-      "bytes": 30174,
-      "sha256": "fd2da40cbb154d99388dc8d27e887320ca360d25caaf0ab39c2b4cb1af669ea4",
+      "bytes": 30169,
+      "sha256": "ab216f5884e9774f9b0be159bd57f7c79e33c96a31b67afd34de8a304e4fd5ff",
       "width": 320,
       "height": 700,
       "codec": "png",
@@ -376,7 +402,7 @@
     {
       "path": "docs/media/design-review/MP07-douyin-calculation-default.png",
       "bytes": 27717,
-      "sha256": "04e4f8117b88a488d59c3d350b77c18a7cc4cdf824465c5b8378f0ddb044b2f6",
+      "sha256": "cb5459504b633f37166b7004a4d7ac4e54dccf65a6107c90fb43d05f64fe65ce",
       "width": 320,
       "height": 700,
       "codec": "png",
@@ -385,8 +411,8 @@
     },
     {
       "path": "docs/media/design-review/MP07-douyin-calculation-derive.png",
-      "bytes": 30061,
-      "sha256": "2fe9154c83fc640490a980c183946a2bb39c8f40ae4a3a6235eb5ac2b1e6362b",
+      "bytes": 30055,
+      "sha256": "014aef746f44ba9981ae641a7cdc102a5584acc1a5e65f4c2fe5f909383f964f",
       "width": 320,
       "height": 700,
       "codec": "png",
@@ -425,8 +451,8 @@
     },
     {
       "path": "docs/media/douyin-pages.png",
-      "bytes": 914015,
-      "sha256": "ead56de3b8311faec237d0ac7d362e91f70d033299ff54c01cbc45c15dcd73e5",
+      "bytes": 915263,
+      "sha256": "bee93ffb6e06a35ec66084849ff9e88ec3290f15e02a0e2ae9d0def32d317ef0",
       "width": 924,
       "height": 4170,
       "codec": "png",
@@ -435,8 +461,8 @@
     },
     {
       "path": "docs/media/evidence.gif",
-      "bytes": 1337619,
-      "sha256": "807b64dc592279cfe61695fe402e44487d663a6336a464e75b90f844d39924ef",
+      "bytes": 1415151,
+      "sha256": "0cc17f4ab08824ddc88fb67bf2a49c6675d65304598bfdf444b460556d69f046",
       "width": 430,
       "height": 920,
       "codec": "gif",
@@ -456,8 +482,8 @@
     },
     {
       "path": "docs/media/schema-desktop.png",
-      "bytes": 121021,
-      "sha256": "802dc0d0d573e18fdd78c936f00167be866e61ee9703fc807499071719eba2a0",
+      "bytes": 121016,
+      "sha256": "0d50a73cd8b5a36c5e03848f5a0175e9cafc52bd90d553a12a152a5ae57d69f5",
       "width": 1600,
       "height": 1060,
       "codec": "png",
@@ -526,8 +552,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP07.png",
-      "bytes": 40647,
-      "sha256": "8397079ac73bdf26710cc1c2603884fb9ca97e178969ca51986412fa7dcf494e",
+      "bytes": 41778,
+      "sha256": "b107084f107203a41932a2da408ac88b252f0e2dd04a03717465e1d864d92eb3",
       "width": 430,
       "height": 920,
       "codec": "png",
@@ -706,8 +732,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP07.png",
-      "bytes": 40525,
-      "sha256": "39f593849a54f90d0579ef01c8a5aa877a0c40188412b7b75a8e7ebce6e243e4",
+      "bytes": 41661,
+      "sha256": "9479bb535870448d03e5a293ab019ed880cb68d2e508f5a995af746e7da4bd6b",
       "width": 430,
       "height": 920,
       "codec": "png",
@@ -826,24 +852,24 @@
     },
     {
       "path": "docs/media/walkthrough.gif",
-      "bytes": 7166234,
-      "sha256": "226e6ee03c32b69c617b502a3d04a2c26f8574e975d2c4c0b008cf9845ed85bf",
+      "bytes": 7791292,
+      "sha256": "9c1240b066607c52a76ef47c52993bf7c024e9fbd0a423e5e15cb6100055837e",
       "width": 880,
       "height": 748,
       "codec": "gif",
       "pixel_format": "bgra",
-      "duration_seconds": 46.2,
+      "duration_seconds": 49.6,
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     },
     {
       "path": "docs/media/walkthrough.mp4",
-      "bytes": 1997958,
-      "sha256": "cc09eed447520586d5cefb1a9552b912667744a1282114bda9af52c163e88e90",
+      "bytes": 2127513,
+      "sha256": "b81766a9fa11d36f3c9eaf09daf1d158ee8c123b753f5e79a7458ff8a9a03259",
       "width": 1440,
       "height": 954,
       "codec": "h264",
       "pixel_format": "yuv420p",
-      "duration_seconds": 84.16,
+      "duration_seconds": 90.2,
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     }
   ]

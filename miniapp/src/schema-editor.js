@@ -18,6 +18,7 @@ export function schemaPatch(original,draft){const patches=[];
  for(const field of original.fields)if(!draft.fields.some(f=>f.field_id===field.field_id))patches.push({op:'REMOVE_FIELD',field_id:field.field_id});
  for(const field of draft.fields){const old=original.fields.find(f=>f.field_id===field.field_id);
   if(!old)patches.push({op:'ADD_FIELD',field});else if(JSON.stringify(old)!==JSON.stringify(field))patches.push({op:'UPDATE_FIELD',field_id:field.field_id,field});}
+ for(const [property,op]of [['purpose','SET_PURPOSE'],['identity_keys','SET_IDENTITY_KEYS'],['locale','SET_LOCALE'],['timezone','SET_TIMEZONE'],['export_policy','SET_EXPORT_POLICY']])if(JSON.stringify(original[property])!==JSON.stringify(draft[property]))patches.push({op,[property]:clone(draft[property])});
  if(original.row_kind!==draft.row_kind)patches.push({op:'SET_ROW_KIND',row_kind:draft.row_kind});
  if(original.rounding!==draft.rounding)patches.push({op:'SET_ROUNDING',rounding:draft.rounding});
  if(JSON.stringify(original.rules)!==JSON.stringify(draft.rules))patches.push({op:'SET_RULES',rules:draft.rules});return patches;

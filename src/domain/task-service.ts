@@ -3,6 +3,8 @@ import { insertRow,one } from '../db/database.js';
 import { cleanup,enqueue,operation } from '../db/queue.js';
 import type { Config } from '../shared/config.js';
 import { validateSchema } from '../validation/schema.js';
+import {schemaChange,assertSchemaChange} from '../validation/schema-change.js';
+import type {SchemaRevision} from '../validation/schema-revision.js';
 import { applySchemaPatch } from '../validation/schema-patch.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,hmac,newId,opaquePayload,sha256 } from '../shared/crypto.js';
@@ -177,23 +179,44 @@ export class TaskService {
     return {operation_id:op,session_id:session.id,analysis_scope:'FULL_SUBMITTED_SCOPE' as const,batch_allowed:false as const};
   }
   async proposal(tx:Transaction,id:string){const task=await get<TaskRow>(tx,'tasks',id);if(task.deleted_at)notFound();
-    const row=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND source_set_id=$2 ORDER BY version DESC LIMIT 1',[id,task.current_source_set_id]);
+    invariant(task.current_plan_id,'PROPOSAL_NOT_READY','本次资料或目标修改尚未完成分析，请等待新草案。',409);
+    const row=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND source_set_id=$2 AND goal_version=$3 AND plan_id=$4 ORDER BY version DESC LIMIT 1',[id,task.current_source_set_id,task.goal_version,task.current_plan_id]);
     if(!row)notFound();return row.content;}
   async revise(tx:Transaction,actor:Actor,id:string,body:Body<'19'>){
     const {task,session}=await this.editable(tx,id);
     await this.processingConsent(tx);
     invariant(['WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','请先等待资料分析完成。');
-    const current=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 ORDER BY version DESC LIMIT 1',[id]);
+    invariant(task.current_plan_id,'PROPOSAL_NOT_READY','请先完成当前资料和目标的分析。',409);
+    const current=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND plan_id=$2 AND source_set_id=$3 AND goal_version=$4 ORDER BY version DESC LIMIT 1',[id,task.current_plan_id,task.current_source_set_id,task.goal_version]);
     if(!current)notFound();assertVersion(current.version,body.expected_proposal_version,'proposal_version');
+    if(body.expected_task_version!==undefined)assertVersion(task.version,body.expected_task_version,'task_version');
+    const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);
+    if(body.expected_source_set_version!==undefined)assertVersion(set.version,body.expected_source_set_version,'source_set_version');
+    if(body.expected_goal_version!==undefined)assertVersion(task.goal_version,body.expected_goal_version,'goal_version');
+    const goalChanged=Object.hasOwn(body,'new_goal')&&body.new_goal!==task.goal;
+    invariant(!Object.hasOwn(body,'new_goal')||(body.expected_task_version!==undefined&&body.expected_source_set_version!==undefined&&body.expected_goal_version!==undefined),'REVISION_VERSIONS_REQUIRED','修改用途须明确核对原任务、资料和目标版本。',409);
     invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
-    const op=await operation(tx,actor.owner,'ADJUST',id);
+    invariant(contentHash(current.content)===current.content_sha256,'PROPOSAL_HASH_MISMATCH','原草案内容摘要不符，请重新分析。',422);
     const requested=body.patch?applySchemaPatch(current.content.schema,body.patch):null;
-    await this.store.write(`sessions/${session.id}/control/adjust-${op}.json`,Buffer.from(JSON.stringify({...body,...(requested?{requested_schema:requested}:{})})));
+    invariant(!requested||contentHash(requested)!==contentHash(current.content.schema)||goalChanged,'SCHEMA_REVISION_NO_CHANGE','规范与用途没有实际变化。',422);
+    const nextGoal=goalChanged?body.new_goal!:task.goal,nextGoalVersion=task.goal_version+(goalChanged?1:0);
+    invariant(Number.isSafeInteger(nextGoalVersion),'VERSION_LIMIT','目标版本已超出范围。',409);
+    const op=await operation(tx,actor.owner,'ADJUST',id);
+    const snapshot:SchemaRevision={protocol:'P07-SCHEMA-REVISION-1',base_proposal:current.content,base_content_sha256:current.content_sha256,before_goal:task.goal,after_goal:nextGoal,before_goal_version:task.goal_version,after_goal_version:nextGoalVersion,source_set_id:set.id,source_set_sha256:set.content_sha256,requested_schema:requested,request:body};
+    const bytes=Buffer.from(JSON.stringify(snapshot));await this.store.write('sessions/'+session.id+'/control/adjust-'+op+'.json',bytes,8_000_000);
     await tx.query("UPDATE p07.execution_plans SET status='SUPERSEDED' WHERE task_id=$1 AND status<>'SUPERSEDED'",[id]);
-    await tx.query('UPDATE p07.tasks SET current_plan_id=NULL,version=version+1,updated_at=now() WHERE id=$1',[id]);
-    await tx.query("UPDATE p07.agent_sessions SET status='ANALYZING',adjustment_rounds=adjustment_rounds+1 WHERE id=$1",[session.id]);
-    await enqueue(tx,actor.owner,'ADJUST','adjust:'+op,{session_id:session.id},op);
+    await tx.query('UPDATE p07.tasks SET goal=$2,goal_version=$3,current_plan_id=NULL,version=version+1,updated_at=now() WHERE id=$1',[id,nextGoal,nextGoalVersion]);
+    await tx.query("UPDATE p07.agent_sessions SET status='ANALYZING',contract_sha256=NULL,binding_sha256=NULL,adjustment_rounds=adjustment_rounds+1 WHERE id=$1",[session.id]);
+    await enqueue(tx,actor.owner,'ADJUST','adjust:'+op,{session_id:session.id,adjustment_sha256:sha256(bytes)},op);
     return {operation:operationView(await get<OperationRow>(tx,'operations',op)),proposal_id:current.id};
+  }
+  private async verifyChange(tx:Transaction,proposal:ProposalRow,task:TaskRow,set:SourceSetRow):Promise<string>{
+    const preview=proposal.content.change_preview;invariant(preview,'SCHEMA_CHANGE_REQUIRED','本次修改缺少完整差异。',409);const hash=assertSchemaChange(preview,proposal.content.schema),details=preview.schema_change!;
+    invariant(proposal.base_proposal_id===details.base_proposal_id&&proposal.change_sha256===hash&&details.after_goal===task.goal&&details.after_goal_version===task.goal_version,'SCHEMA_CHANGE_MISMATCH','差异不属于当前目标或草案。',409);
+    const base=await get<ProposalRow>(tx,'schema_proposals',details.base_proposal_id),oldSet=await get<SourceSetRow>(tx,'source_sets',base.source_set_id),oldPlan=await get<PlanRow>(tx,'execution_plans',base.plan_id),plan=await get<PlanRow>(tx,'execution_plans',proposal.plan_id);
+    invariant(base.task_id===task.id&&base.version<proposal.version&&contentHash(base.content)===base.content_sha256,'SCHEMA_CHANGE_MISMATCH','原差异基线不可核验。',409);
+    const expected=schemaChange(base.content,proposal.content.schema,proposal.content.preview_records,{before_goal:details.before_goal,after_goal:task.goal,before_goal_version:base.goal_version,after_goal_version:task.goal_version,before_source_set_sha256:oldSet.content_sha256,after_source_set_sha256:set.content_sha256,before_estimated_records:oldPlan.estimated_records,after_estimated_records:plan.estimated_records});
+    invariant(contentHash(expected)===contentHash(preview),'SCHEMA_CHANGE_MISMATCH','完整差异与Host独立重算不符，请重新分析。',409);return hash;
   }
   async adopt(tx:Transaction,actor:Actor,id:string,body:Body<'20'>){
     const {task,session}=await this.editable(tx,id);invariant(session.id===body.session_id&&session.status==='WAITING_CONFIRMATION','INVALID_SESSION_PHASE','请先完成本次资料分析。');
@@ -201,9 +224,17 @@ export class TaskService {
     assertVersion(task.goal_version,body.expected_goal_version,'goal_version');
     const proposal=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND plan_id=$2 ORDER BY version DESC LIMIT 1',[id,task.current_plan_id]);
     if(!proposal)notFound();assertVersion(proposal.version,body.expected_proposal_version,'proposal_version');
-    const schema=proposal.content.schema;validateSchema(schema);const binding=newId(),hash=contentHash(schema);
+    invariant(proposal.goal_version===task.goal_version&&proposal.source_set_id===set.id&&contentHash(proposal.content)===proposal.content_sha256,'PROPOSAL_HASH_MISMATCH','当前草案版本或摘要不符。',409);
+    const schema=proposal.content.schema;validateSchema(schema);let acceptedChange:string|null=null;
+    if(proposal.base_proposal_id||proposal.change_sha256||proposal.content.change_preview){
+      invariant(proposal.content.change_preview,'SCHEMA_CHANGE_REQUIRED','本次修改缺少差异预览。',409);acceptedChange=await this.verifyChange(tx,proposal,task,set);
+      invariant(proposal.base_proposal_id===proposal.content.change_preview.schema_change!.base_proposal_id&&proposal.change_sha256===acceptedChange&&body.expected_change_sha256===acceptedChange,'SCHEMA_CHANGE_NOT_ACCEPTED','请审阅完整规范差异和影响范围后再明确采用。',409);
+    }else invariant(body.expected_change_sha256===undefined,'SCHEMA_CHANGE_MISMATCH','该草案没有对应差异，不能沿用其他版本确认。',409);
+    const existing=await one<BindingRow>(tx,'SELECT * FROM p07.schema_bindings WHERE task_id=$1 AND proposal_id=$2 AND accepted_change_sha256 IS NOT DISTINCT FROM $3',[id,proposal.id,acceptedChange]);
+    if(existing)return {binding_id:existing.id,schema_version:schema.version,session_id:session.id,batch_started:false as const};
+    const binding=newId(),hash=contentHash(schema);
     await insertRow(tx,'schema_bindings',{id:binding,owner_id:actor.owner,task_id:id,source_set_id:set.id,proposal_id:proposal.id,
-      proposal_version:proposal.version,goal_version:task.goal_version,content:schema,content_sha256:hash,adopted_at:new Date()});
+      proposal_version:proposal.version,goal_version:task.goal_version,content:schema,content_sha256:hash,accepted_change_sha256:acceptedChange,adopted_at:new Date()});
     await tx.query('UPDATE p07.execution_plans SET binding_id=$2 WHERE id=$1 AND status=\'DRAFT\'',[task.current_plan_id,binding]);
     return {binding_id:binding,schema_version:schema.version,session_id:session.id,batch_started:false as const};
   }
@@ -219,6 +250,8 @@ export class TaskService {
       WHERE c.id=$1 AND c.action='GRANT' AND c.scope='PROCESS_DATA' AND p.policy_version=$2
       AND NOT EXISTS(SELECT 1 FROM p07.consents newer WHERE newer.owner_id=c.owner_id AND newer.scope=c.scope AND newer.effective_at>c.effective_at AND newer.action='WITHDRAW')`,
     [body.policy_consent_id,this.config.P07_POLICY_VERSION]);invariant(consent,'CONSENT_REQUIRED','请先确认资料处理说明。',403);
+    const adopted=await get<ProposalRow>(tx,'schema_proposals',binding.proposal_id!);
+    if(adopted.change_sha256)invariant(adopted.content.change_preview&&binding.accepted_change_sha256===adopted.change_sha256&&await this.verifyChange(tx,adopted,task,set)===adopted.change_sha256,'SCHEMA_CHANGE_NOT_ACCEPTED','规范差异尚未明确采用。',409);
     validateSchema(binding.content);invariant(contentHash(binding.content)===binding.content_sha256,'BINDING_HASH_MISMATCH','已采用规范摘要不符。',422);
     await tx.query("UPDATE p07.execution_plans SET status='CONFIRMED',confirmed_at=now() WHERE id=$1",[plan.id]);
     const policy=this.policy(),contractId=newId();
@@ -252,7 +285,7 @@ export class TaskService {
   async view(tx:Transaction,id:string):Promise<Schema['Task']>{
     const task=await get<TaskRow>(tx,'tasks',id);if(task.deleted_at)notFound();const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id);
     const set=task.current_source_set_id?await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id):null;
-    const report=await one<{report:Schema['PreflightReport']}>(tx,"SELECT report FROM p07.preflights WHERE task_id=$1 AND status='SUCCEEDED' AND source_set_id=$2 AND report ? 'preflight_id' ORDER BY created_at DESC LIMIT 1",[id,set?.id]);
+    const report=await one<{report:Schema['PreflightReport']}>(tx,"SELECT report FROM p07.preflights WHERE task_id=$1 AND status='SUCCEEDED' AND source_set_id=$2 AND goal_version=$3 AND report ? 'preflight_id' ORDER BY created_at DESC LIMIT 1",[id,set?.id,task.goal_version]);
     const result=task.current_result_id?await one<{version:number}>(tx,'SELECT version FROM p07.result_versions WHERE id=$1',[task.current_result_id]):null;
     const editable=['INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE'].includes(session.status);
     return {task_id:id,version:task.version,mode:task.mode,goal:task.goal,goal_version:task.goal_version,source_set_version:set?.version??1,

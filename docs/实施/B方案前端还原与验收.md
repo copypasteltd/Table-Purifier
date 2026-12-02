@@ -28,6 +28,10 @@ MP07在原字段B组件中增加整值格式和长度预算，未设/已有/长�
 
 MP06在采用前完整展示派生／条件默认、批准说明与舍入；MP07折叠表单明确选择依赖、运算、条件、常量、完整缺失摘录和理由，收起保留草稿；替换／移除需确认，删除被依赖字段或切换已有规则目标类型不静默丢定义。[R011设计收据](<验证记录/ui-design-fidelity-2026-12-02-R011.json>)覆盖210布局场景／70交互，新增[支付宝批准](<../media/design-review/MP06-alipay-calculation-approval.png>)、[支付宝派生](<../media/design-review/MP07-alipay-calculation-derive.png>)、[抖音默认](<../media/design-review/MP07-douyin-calculation-default.png>)与录屏/GIF，媒体总计74项。首次启动导航超时未测到场景，保留失败；后续截图复查发现未注册规则组件，原210／70仅检查内存投影不足以证明实际展示。现改用已注册B组件，构建／预览拒绝未知组件，原生模板回归检查每个组件注册，最终设计回归核对DOM中的两条完整规则正文与批准说明后复验通过。合成预览不作模型、真机、键盘或最大规模性能证据，旧收据不改。
 
+## 2026-12-02 R012规范差异 / Full definition comparisons
+
+MP06用原B组件展示完整字段／全局前后定义，明确原／新用途、样本／预计条数和未知全量影响；默认禁用采用，主动确认当前差异后才可提交，刷新新摘要重置确认。MP07明确用途调整与字段草稿分开，取消／版本冲突保留输入。新[设计收据](<验证记录/ui-design-fidelity-2026-12-02-R012.json>)含222布局／86交互，覆盖标准／长字段／空样本和展开定义；检查实际DOM完整文字，不只检查内存。新增[支付宝差异](<../media/design-review/MP06-alipay-schema-change.png>)／[抖音差异](<../media/design-review/MP06-douyin-schema-change.png>)、录屏/GIF／76项媒体保持合成边界。不是原生输入法、最大规模或真实业务验收，旧收据和冻结原稿保留。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

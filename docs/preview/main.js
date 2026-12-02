@@ -143,6 +143,12 @@ window.__preview = {
     if(id==='MP07')instance.setData({calculationOpen:true,expandedField:'',calcMode:mode,calcTarget:mode==='DEFAULT'?'fee':'sum',calcLeft:mode==='DEFAULT'?'raw_fee':'price',calcRight:'tax',calcOp:'DECIMAL_ADD',calcGuard:'eligible',calcGuardValue:'true',calcConstant:'0.00',calcMissingText:'原附加费：明确空白',calcReason:mode==='DEFAULT'?'仅明确缺失且批准条件成立时默认':'明确批准原金额与原税费同单位求和'});
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async schemaChange(variant='standard'){
+    dispose();reset('analysis','change-'+variant);await navigate('MP06');const instance=current,start=performance.now();
+    while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(current!==instance||instance.data.loading||instance.data.error||!instance.data.change)throw new Error('Schema change fixture needs completed native MP06 load.');
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

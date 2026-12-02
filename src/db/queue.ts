@@ -3,7 +3,7 @@ import { invariant } from '../shared/errors.js';
 import { type Transaction,one,insertRow } from './database.js';
 
 export interface Job {id:string;owner_id:string;run_id:string|null;operation_id:string|null;kind:string;
-  payload:{session_id?:string;refund_id?:string;deletion_id?:string;order_id?:string};fence:number;lease_owner:string;attempts:number;}
+  payload:{session_id?:string;refund_id?:string;deletion_id?:string;order_id?:string;adjustment_sha256?:string};fence:number;lease_owner:string;attempts:number;}
 export async function enqueue(tx:Transaction,owner:string,kind:string,dedupe:string,payload:Job['payload'],operationId?:string,runId?:string):Promise<string>{
   const id=newId();const row=await one<{id:string}>(tx,`INSERT INTO p07.jobs(id,owner_id,kind,status,dedupe_key,payload,operation_id,run_id,priority)
     VALUES($1,$2,$3,'READY',$4,$5,$6,$7,$8) ON CONFLICT(owner_id,dedupe_key) DO NOTHING RETURNING id`,

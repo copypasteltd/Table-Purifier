@@ -1240,6 +1240,7 @@ export interface components {
             unmapped_important: string[];
             new_issues: string[];
             requires_recompute: boolean;
+            schema_change?: components["schemas"]["SchemaChange"];
         };
         Proposal: {
             /** Format: uuid */
@@ -1746,14 +1747,30 @@ export interface components {
             instruction?: string;
             patch?: {
                 /** @enum {string} */
-                op: "ADD_FIELD" | "UPDATE_FIELD" | "REMOVE_FIELD" | "SET_ROW_KIND" | "SET_RULES" | "SET_ROUNDING";
+                op: "ADD_FIELD" | "UPDATE_FIELD" | "REMOVE_FIELD" | "SET_ROW_KIND" | "SET_RULES" | "SET_ROUNDING" | "SET_PURPOSE" | "SET_IDENTITY_KEYS" | "SET_LOCALE" | "SET_TIMEZONE" | "SET_EXPORT_POLICY";
                 field_id?: string;
                 field?: components["schemas"]["SchemaField"];
                 row_kind?: string;
                 rules?: components["schemas"]["RuleNode"][];
                 /** @enum {unknown} */
                 rounding?: "NONE" | "HALF_UP" | "HALF_EVEN";
+                purpose?: string;
+                identity_keys?: string[];
+                locale?: string;
+                timezone?: string;
+                export_policy?: {
+                    version: string;
+                    formula_protection: boolean;
+                    /** @enum {string} */
+                    csv_encoding: "UTF-8-BOM";
+                    /** @enum {string} */
+                    csv_separator: "," | ";" | "\t";
+                };
             }[];
+            new_goal?: string | null;
+            expected_task_version?: number;
+            expected_source_set_version?: number;
+            expected_goal_version?: number;
         } & (unknown | unknown);
         Data19: {
             operation: components["schemas"]["Operation"];
@@ -1770,6 +1787,7 @@ export interface components {
             expected_goal_version: number;
             /** Format: uuid */
             session_id: string;
+            expected_change_sha256?: string;
         };
         Data20: {
             /** Format: uuid */
@@ -2319,6 +2337,51 @@ export interface components {
                 field_id: string;
                 equals: string | number | boolean;
             };
+        };
+        SchemaChange: {
+            /** @constant */
+            protocol: "P07-SCHEMA-CHANGE-1";
+            sha256: string;
+            /** Format: uuid */
+            base_proposal_id: string;
+            base_proposal_version: number;
+            before_schema_sha256: string;
+            after_schema_sha256: string;
+            before_goal: string | null;
+            after_goal: string | null;
+            before_goal_version: number;
+            after_goal_version: number;
+            before_source_set_sha256: string;
+            after_source_set_sha256: string;
+            field_changes: {
+                field_id: string;
+                /** @enum {unknown} */
+                kind: "ADDED" | "REMOVED" | "UPDATED";
+                properties: string[];
+                before: components["schemas"]["SchemaField"] | null;
+                after: components["schemas"]["SchemaField"] | null;
+            }[];
+            global_changes: {
+                property: string;
+                before_json: string;
+                after_json: string;
+            }[];
+            /** @constant */
+            impact_scope: "BEFORE_PREVIEW_SAMPLE_ONLY";
+            before_preview_count: number;
+            after_preview_count: number;
+            before_estimated_records: number | null;
+            after_estimated_records: number | null;
+            sample_impacts: {
+                /** Format: uuid */
+                record_id: string;
+                changed_field_ids: string[];
+                removed_non_null_field_ids: string[];
+                invalid_under_new_schema: string[];
+            }[];
+            unknowns: ("ALL_RECORD_IMPACT_NOT_ESTABLISHED" | "SAMPLE_IDENTITIES_NOT_ALIGNED" | "SEMANTIC_MEMBERSHIP_NOT_ASSESSED" | "AGENT_UNMAPPED_IMPORTANCE_NOT_INDEPENDENTLY_ASSESSED" | "SOURCE_SCOPE_CHANGED")[];
+            /** @constant */
+            requires_recompute: true;
         };
     };
     responses: never;

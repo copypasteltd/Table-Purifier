@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R011",
+  "round": "R012",
   "full_goal_complete": false,
-  "code_baseline": "1c0ec1fceb664850a3d3c97c7d07ebd8479290ef",
+  "code_baseline": "652d028f7e250fd8e16221e8fd7cdc52a1039b43",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R011-verification.json",
+  "last_evidence": "R012-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -202,11 +202,12 @@
     {
       "id": "G22",
       "title": "目标修改和规范变更差异预览不足",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_EXPLICIT_RULE_PATCH_SUBSET",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_COMPLETE_DEFINITION_DIFF_SAMPLE_IMPACT_SUBSET",
       "evidence": [
-        "R011-verification.json"
+        "R011-verification.json",
+        "R012-verification.json"
       ],
-      "remaining": "Exact value-rule and rounding patches, dependency preservation and pre-adoption full calculation display implemented; complete field/purpose/granularity/deletion/record impact comparison and explicit adoption/repricing tests remain open."
+      "remaining": "Complete field/global schema before/after differences, explicit sample-only impacts/unknown full scope, job-digest-bound revision snapshots, goal/version invalidation, Host re-computed diff acknowledgement before adoption/confirmation and native full rendering verified locally. Full-record semantic membership/merge/split/important-information impact, live model/device/accessibility/large-scale and comprehensive fault acceptance remain open; paid/issued checkout and expiry policy remain G37."
     },
     {
       "id": "G23",
@@ -214,9 +215,10 @@
       "status": "IN_PROGRESS_LOCAL_VERIFIED_CLIENT_AND_BACKEND_SUBSET",
       "evidence": [
         "R004-verification.json",
-        "R007-verification.json"
+        "R007-verification.json",
+        "R012-verification.json"
       ],
-      "remaining": "Safe partial current versions reach both native clients and in-page drafts are preserved; original-action journal and lookup are implemented. Full field-level comparison/explicit adoption remains G22; device acceptance remains open."
+      "remaining": "Safe partial versions reach native clients and drafts survive conflicts; R012 full definition comparison/current digest acknowledgement now implemented. Complete user conflict-resolution policy and device/fault acceptance remain open."
     },
     {
       "id": "G24",
@@ -284,7 +286,8 @@
         "R008-verification.json",
         "R009-verification.json",
         "R010-verification.json",
-        "R011-verification.json"
+        "R011-verification.json",
+        "R012-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -504,6 +507,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -808,6 +814,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -844,6 +853,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -908,6 +920,9 @@
       "verification_ids": [
         "V06",
         "V11"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1080,6 +1095,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1363,6 +1381,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1396,6 +1417,9 @@
       "verification_ids": [
         "V01",
         "V09"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1455,6 +1479,9 @@
       "verification_ids": [
         "V06",
         "V11"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1609,6 +1636,9 @@
       "verification_ids": [
         "V06",
         "V11"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1741,6 +1771,9 @@
       "verification_ids": [
         "V01",
         "V02"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
@@ -1812,6 +1845,9 @@
       "verification_ids": [
         "V01",
         "V02"
+      ],
+      "local_evidence": [
+        "R012-verification.json"
       ]
     },
     {
