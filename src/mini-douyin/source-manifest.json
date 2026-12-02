@@ -226,13 +226,13 @@
     },
     {
       "path": "miniapp/src/controller.js",
-      "bytes": 50668,
-      "sha256": "b4980c04be35d5e42ce4b681fc974591d403331950b96c82b8078a0d4f0e686e"
+      "bytes": 53444,
+      "sha256": "f1604dded352331ef76ef1bfe7258695d1834e320f97ecf8efe15e6dcb5cc8dc"
     },
     {
       "path": "miniapp/src/journal.js",
-      "bytes": 5360,
-      "sha256": "7c985453436b6ed5f16804733b647d47c63666432566a81fdfdd5ae5e8d07cf4"
+      "bytes": 5372,
+      "sha256": "7ade1f269639e5022809e80c458a53c9e5e95838e4b666af4138f6b475a4c83f"
     },
     {
       "path": "miniapp/src/navigation.d.ts",
@@ -243,6 +243,11 @@
       "path": "miniapp/src/navigation.js",
       "bytes": 1125,
       "sha256": "39a7e7b5467c23c56044ef69220dd4d8fce7357a605862b3dfa847c65d2f3224"
+    },
+    {
+      "path": "miniapp/src/order-recovery-view.js",
+      "bytes": 2497,
+      "sha256": "413b353e5f02ed5825fe45061df212f1944f7c605123659bfef7715a8ad87f1e"
     },
     {
       "path": "miniapp/src/pages/MP01.xml",
@@ -261,8 +266,8 @@
     },
     {
       "path": "miniapp/src/pages/MP04.xml",
-      "bytes": 3536,
-      "sha256": "4e560e6b68f72aa8a8df71a232256b52d3969010f417cf2918aa232f8e2242d9"
+      "bytes": 4126,
+      "sha256": "db8410d122d66f80e274392dbefb6a7885854317b6b67857db82e757554b5e8f"
     },
     {
       "path": "miniapp/src/pages/MP05.xml",
@@ -321,8 +326,8 @@
     },
     {
       "path": "miniapp/src/pages/MP16.xml",
-      "bytes": 1751,
-      "sha256": "cf04aa493b0956c2a85b40295a5ac9dfb60286b01a240ab9928270a017f325a7"
+      "bytes": 2300,
+      "sha256": "6eb2d6e2735b8fe3743943856b510e05dca60398c1bde331e8c08ef43818d0b6"
     },
     {
       "path": "miniapp/src/pages/MP17.xml",
@@ -1133,8 +1138,8 @@
     },
     {
       "path": "pages/MP04/index.ttml",
-      "bytes": 5170,
-      "sha256": "fd7155764207512d03b7f39e3c182e1bbe3c4c40b28d28b1c681a74da07cd49f"
+      "bytes": 5764,
+      "sha256": "51808d7d918cfa0a47f565770572ed813acd030cd2d241959c02751b768b51bc"
     },
     {
       "path": "pages/MP04/index.ttss",
@@ -1373,8 +1378,8 @@
     },
     {
       "path": "pages/MP16/index.ttml",
-      "bytes": 3371,
-      "sha256": "1c5ce581a32b1d77bcef541d3cd32fc8c09f70a4e03aa730e8a32599a3663511"
+      "bytes": 3924,
+      "sha256": "2e702dc6ad536c816c4c87f285a6ad4cfc2dfdf8caac1ce789a44fcda63b369a"
     },
     {
       "path": "pages/MP16/index.ttss",
@@ -1423,8 +1428,8 @@
     },
     {
       "path": "common/controller.js",
-      "bytes": 149934,
-      "sha256": "306594a29bccd00c30b0008b5bf63ac755ca856f099af2f38c4a93c51ab38bd7"
+      "bytes": 157852,
+      "sha256": "0b122b36b742b6654cced014199b7dd9de56547ec3a357ea7fa2830e529c3890"
     },
     {
       "path": "app.js",

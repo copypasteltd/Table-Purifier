@@ -2,7 +2,7 @@ import type { Schema } from '../shared/contracts.js';
 import type { OrderRow } from '../domain/models.js';
 
 export interface PaymentFact {provider:Schema['Provider'];appAlias:string;merchantReference:string;providerReference:string;
-  status:'CONFIRMED'|'PENDING'|'FAILED'|'CLOSED'|'UNKNOWN';amountMinor:number;amountUnit:string;factKey:string;paidAt:string|null;}
+  status:'CONFIRMED'|'PENDING'|'FAILED'|'CLOSED'|'UNKNOWN';amountMinor:number;amountUnit:string;factKey:string;paidAt:string|null;unpaidClosure?:true;}
 export interface RefundFact {status:'PROCESSING'|'SUCCEEDED'|'FAILED'|'UNKNOWN';providerReference:string|null;amountMinor:number;amountUnit:string;factKey:string;}
 export interface PlatformAdapter {
   provider:Schema['Provider'];appAlias:string;configured:boolean;

@@ -2,6 +2,7 @@
 import {quotationFixture} from './quotation-fixture.js';
 import {calculationFixture} from './calculation-fixture.js';
 import {schemaChangeFixture} from './schema-change-fixture.js';
+import {orderRecoveryFixture} from './order-recovery-fixture.js';
 export const state = {};
 export const sampleText = '【合成演示资料，不对应真实人员或交易】\n样例甲，插画组，报名费 29.90 元，2026-10-26。\n样例乙，摄影组，报名费 59.00 元，2026-10-27。\n样例丙，插画组，报名费待确认，2026-10-27。';
 let schema = {
@@ -135,9 +136,17 @@ export async function api(path, method = 'GET', body) {
   if (route.startsWith('/tasks/')) return copy(database.task);
   throw new Error(`Unimplemented documentation fixture: ${method} ${route}`);
 }
-export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; }
+export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; database.order.allowed_actions=[{action:'CHECKOUT',enabled:false,reason_code:'PAYMENT_CONFIRMED'},{action:'RUN',enabled:true,reason_code:null}]; }
 export async function readPlan() { await wait(); return { plan: copy(database.plan), binding_id: database.binding, contract_id: database.contract, contract_hash: database.contract ? 'documentation-contract-hash' : null }; }
-export async function businessTransport() { return { is_correction: false, authorization: { status: 'NOT_REQUESTED' } }; }
+export async function businessTransport(path,method='GET',body) {
+ if(path?.endsWith('/recovery'))return copy(orderRecoveryFixture(state.orderRecoveryStatus??(database.order.payment_status==='CONFIRMED'?'PAID_OR_REFUND':'ACTIVE'),database.order.order_id));
+ if(path?.endsWith('/reconfirm')&&method==='POST'){
+  if(state.orderRecoveryStatus!=='RECONFIRM_AVAILABLE'||body.confirm!==true||body.expected_order_version!==3||body.expected_task_version!==2||body.expected_session_version!==4)throw new Error('Synthetic receipt does not permit reconfirmation');
+  state.orderRecoveryStatus='RETIRED';database.order.allowed_actions=[{action:'CHECKOUT',enabled:false},{action:'RUN',enabled:false}];database.session.status='ANALYZING';analysis=Date.now();database.binding=null;database.contract=null;
+  return {order_id:database.order.order_id,task_id:database.task.task_id,session_id:database.session.session_id,operation_id:'00000000-0000-4000-8000-000000000013',old_order_reused:false,batch_started:false};
+ }
+ return { is_correction: false, authorization: { status: 'NOT_REQUESTED' } };
+}
 export async function refreshTask() { if (state.task) state.task = copy(database.task); return state.task; }
 export async function resultSchema() { state.resultSchema = copy(schema); return state.resultSchema; }
 export async function orderContext() { return { task_id: database.task.task_id, session_id: database.session.session_id }; }

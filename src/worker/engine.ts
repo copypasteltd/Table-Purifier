@@ -21,6 +21,7 @@ import type { Scalar } from '../validation/schema.js';
 import type { LocalStore } from '../storage/local-store.js';
 import { BUDGET,get,type BindingRow,type ContractRow,type PlanRow,type RunRow,type SessionRow,type SourceRow,type SourceSetRow,type TaskRow } from '../domain/models.js';
 import type { CommerceService } from '../domain/commerce-service.js';
+import {expireIdleSession,settleUnfulfilledOrder} from '../domain/order-expiry.js';
 import { Publisher } from './publication.js';
 import { RuntimeCleaner } from './cleanup.js';
 import type { PaymentService } from '../platforms/payments.js';
@@ -457,12 +458,10 @@ export class WorkerEngine {
   await this.refundUndelivered(job);
  }
  private async refundUndelivered(job:Job){await this.db.withOwner(job.owner_id,async tx=>{
-  const session=await get<SessionRow>(tx,'agent_sessions',job.payload.session_id!);if(session.result_id||!session.task_id)return;
-  const orders=(await tx.query<{id:string;provider:'ALIPAY'|'DOUYIN';app_alias:string}>(`SELECT o.id,o.provider,o.app_alias FROM p07.orders o JOIN p07.processing_contracts c ON c.id=o.contract_id AND c.owner_id=o.owner_id
-   WHERE c.task_id=$1 AND o.payment_status='CONFIRMED' AND o.refunded_minor+o.refund_reserved_minor<o.amount_minor
-   AND NOT EXISTS(SELECT 1 FROM p07.runs r WHERE r.contract_id=c.id AND r.execution_status IN('QUEUED','RUNNING'))`,[session.task_id])).rows;
-  for(const order of orders)await this.commerce.requestRefund(tx,{owner:job.owner_id,identity:'',provider:order.provider,appAlias:order.app_alias},order.id,
-   {reason:'本次会话未产出可领取的完整结果，退回原订单剩余金额。',operation_reference:newId()});
+  const initial=await get<SessionRow>(tx,'agent_sessions',job.payload.session_id!);if(!initial.task_id)return;
+  await get<TaskRow>(tx,'tasks',initial.task_id,true);await get<SessionRow>(tx,'agent_sessions',initial.id,true);
+  const orders=(await tx.query<{id:string;provider:'ALIPAY'|'DOUYIN';app_alias:string}>('SELECT o.id,o.provider,o.app_alias FROM p07.orders o JOIN p07.processing_contracts c ON c.id=o.contract_id AND c.owner_id=o.owner_id WHERE c.task_id=$1 AND o.payment_status=\'CONFIRMED\' ORDER BY o.id',[initial.task_id])).rows;
+  for(const order of orders)await settleUnfulfilledOrder(this.commerce,tx,{owner:job.owner_id,identity:'',provider:order.provider,appAlias:order.app_alias},order.id,'本次会话未产出可领取的完整结果，退回原订单剩余金额。');
  });}
  async run(signal:AbortSignal,worker='worker-'+newId()):Promise<void>{
   let maintained=0;
@@ -478,13 +477,7 @@ export class WorkerEngine {
     candidate.kind==='PAYMENT_QUERY'?{order_id:candidate.resource_id}:{refund_id:candidate.resource_id});
   });
   const expired=(await this.db.pool.query<{owner_id:string;session_id:string}>('SELECT * FROM p07.expired_sessions(20)')).rows;
-  for(const item of expired)await this.db.withOwner(item.owner_id,async tx=>{
-   const initial=await get<SessionRow>(tx,'agent_sessions',item.session_id);if(initial.task_id)await get<TaskRow>(tx,'tasks',initial.task_id,true);
-   const session=await get<SessionRow>(tx,'agent_sessions',item.session_id,true);
-   if(!['READY_FOR_INPUT','INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE','AWAITING_PAYMENT'].includes(session.status)
-    ||!session.idle_expires_at||session.idle_expires_at.getTime()>Date.now())return;
-   await tx.query("UPDATE p07.agent_sessions SET status='CANCELED' WHERE id=$1",[session.id]);await cleanup(tx,item.owner_id,session);
-  });
+  for(const item of expired)await this.db.withOwner(item.owner_id,tx=>expireIdleSession(this.commerce,tx,item.owner_id,item.session_id));
   const dead=(await this.db.pool.query<Job>('SELECT * FROM p07.reap_exhausted_jobs()')).rows;
   for(const job of dead){if(!job.payload.session_id)continue;await this.db.withOwner(job.owner_id,async tx=>{
    const initial=await get<SessionRow>(tx,'agent_sessions',job.payload.session_id!);if(initial.task_id)await get<TaskRow>(tx,'tasks',initial.task_id,true);

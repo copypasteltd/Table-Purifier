@@ -24,7 +24,7 @@ export class PaymentService {
  private async assertCheckout(tx:Transaction,actor:Actor,context:Awaited<ReturnType<PaymentService['lockOrder']>>){
   const {order,session,contract,task}=context;
   invariant(bodyOrigin(actor,order),'ORIGIN_MISMATCH','请在原平台打开收银。',403);
-  invariant(!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'
+  invariant(!order.retired_at&&!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'
    &&(session.idle_expires_at?.getTime()??Infinity)>Date.now()&&!['CONFIRMED','CLOSED','FAILED'].includes(order.payment_status)
    &&!order.reconciliation_required&&order.refunded_minor+order.refund_reserved_minor===0,'CHECKOUT_UNAVAILABLE','本次原订单只可核对，不能继续打开收银。',409);
   const quote=await get<QuoteRow>(tx,'quotes',order.quote_id);
@@ -40,6 +40,7 @@ export class PaymentService {
    const context=await this.lockOrder(tx,id),{order}=context;
    invariant(body.expected_channel===actor.provider&&bodyOrigin(actor,order),'ORIGIN_MISMATCH','请在原平台打开收银。',403);
    const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','当前账号不能打开收银。',403);
+   invariant(!order.retired_at,'ORIGINAL_ORDER_RETIRED','原单已停止新收银，请仅查询原付款和退款事实。',409);
    const old=await one<Attempt>(tx,'SELECT * FROM p07.payment_attempts WHERE order_id=$1 ORDER BY created_at DESC LIMIT 1',[id]);
    // Unknown original creates remain query-only, even if new-trade capability was disabled.
    if(old&&!old.checkout_payload)return {kind:'QUERY' as const,attempt:old};

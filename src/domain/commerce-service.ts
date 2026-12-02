@@ -5,6 +5,7 @@ import {assertSameExecution,frozenComputeLimit} from '../shared/execution.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,newId } from '../shared/crypto.js';
 import { invariant,notFound,AppError } from '../shared/errors.js';
+import {settleUnfulfilledOrder} from './order-expiry.js';
 import { calculateQuote } from '../shared/pricing.js';
 import type { PaymentFact,Platforms } from '../platforms/types.js';
 import { merchantReference } from '../platforms/http.js';
@@ -102,7 +103,7 @@ export class CommerceService {
   /** Action projection is a hint only; checkout always repeats its final transactional gate. Reads survive revocation. */
   async currentOrderView(tx:Transaction,actor:Actor,row:OrderRow):Promise<Schema['Order']>{
     let checkout=false;
-    if(['NOT_CREATED','PENDING'].includes(row.payment_status)&&!row.reconciliation_required&&row.refunded_minor+row.refund_reserved_minor===0){
+    if(['NOT_CREATED','PENDING'].includes(row.payment_status)&&!row.retired_at&&!row.reconciliation_required&&row.refunded_minor+row.refund_reserved_minor===0){
       try{
         const quote=await get<QuoteRow>(tx,'quotes',row.quote_id),contract=await get<ContractRow>(tx,'processing_contracts',row.contract_id);
         const task=await get<TaskRow>(tx,'tasks',contract.task_id),session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id);
@@ -113,35 +114,35 @@ export class CommerceService {
           &&task.current_source_set_id===contract.source_set_id&&task.goal_version===contract.goal_version){await this.assertTradeAdmission(tx,actor,quote);checkout=true;}
       }catch(error){if(!(error instanceof AppError))throw error;}
     }
-    return this.orderView(row,checkout);
+    const original=await get<ContractRow>(tx,'processing_contracts',row.contract_id),task=await get<TaskRow>(tx,'tasks',original.task_id),session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id),plan=await get<PlanRow>(tx,'execution_plans',original.confirmed_plan_id);
+    const canRun=!row.retired_at&&!row.reconciliation_required&&row.payment_status==='CONFIRMED'&&row.refund_status==='NONE'&&row.refunded_minor+row.refund_reserved_minor===0&&!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'&&(session.idle_expires_at?.getTime()??0)>Date.now()&&task.current_plan_id===plan.id&&plan.status==='CONFIRMED'&&task.current_source_set_id===original.source_set_id&&task.goal_version===original.goal_version;
+    return this.orderView(row,checkout,canRun);
   }
-  orderView(row:OrderRow,checkoutAllowed=false):Schema['Order']{return {order_id:row.id,contract_id:row.contract_id,version:row.version,
+  orderView(row:OrderRow,checkoutAllowed=false,runAllowed=false):Schema['Order']{return {order_id:row.id,contract_id:row.contract_id,version:row.version,
     amount:{amount_minor:row.amount_minor,amount_unit:row.amount_unit,provider:row.provider,sku_id:row.sku_id},payment_status:row.payment_status,
     refund_status:row.refund_status,fulfillment_status:row.fulfillment_status,refunded_minor:row.refunded_minor,updated_at:row.updated_at.toISOString(),
     allowed_actions:[action('CHECKOUT','去付款',checkoutAllowed&&['NOT_CREATED','PENDING'].includes(row.payment_status),'PAYMENT_UNAVAILABLE'),
-      action('QUERY_PAYMENT','查询付款',true),action('RUN','开始整理',!row.reconciliation_required&&row.payment_status==='CONFIRMED'&&row.refund_status==='NONE','PAYMENT_REQUIRED'),
+      action('QUERY_PAYMENT','查询付款',true),action('RUN','开始整理',runAllowed,'PAYMENT_REQUIRED'),
       action('REFUND','申请退款',!row.reconciliation_required&&row.payment_status==='CONFIRMED'&&row.refunded_minor+row.refund_reserved_minor<row.amount_minor,'REFUND_UNAVAILABLE')]};}
-  async applyPayment(tx:Transaction,actor:Actor,order:OrderRow,fact:PaymentFact):Promise<void>{
+  async applyPayment(tx:Transaction,actor:Actor,input:OrderRow,fact:PaymentFact):Promise<void>{
+    const contract=await get<ContractRow>(tx,'processing_contracts',input.contract_id),task=await get<TaskRow>(tx,'tasks',contract.task_id,true),session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true),order=await get<OrderRow>(tx,'orders',input.id,true);
     invariant(fact.provider===order.provider&&fact.appAlias===order.app_alias&&fact.merchantReference===merchantReference(order.id)
       &&fact.amountMinor===order.amount_minor&&fact.amountUnit===order.amount_unit,'PAYMENT_FACT_MISMATCH','原支付平台的订单信息不匹配。',409);
     if(fact.status==='CONFIRMED'){
-      const ledger=await tx.query(`INSERT INTO p07.payment_ledger(id,owner_id,order_id,provider,provider_fact_key,kind,amount_minor,amount_unit,fact_at)
-        VALUES($1,$2,$3,$4,$5,'PAYMENT',$6,$7,$8) ON CONFLICT(provider,provider_fact_key,kind) DO NOTHING RETURNING id`,
-      [newId(),actor.owner,order.id,order.provider,fact.factKey,order.amount_minor,order.amount_unit,fact.paidAt??new Date().toISOString()]);
+      const ledger=await tx.query("INSERT INTO p07.payment_ledger(id,owner_id,order_id,provider,provider_fact_key,kind,amount_minor,amount_unit,fact_at) VALUES($1,$2,$3,$4,$5,'PAYMENT',$6,$7,$8) ON CONFLICT(provider,provider_fact_key,kind) DO NOTHING RETURNING id",
+        [newId(),actor.owner,order.id,order.provider,fact.factKey,order.amount_minor,order.amount_unit,fact.paidAt??new Date().toISOString()]);
       if(!ledger.rowCount)invariant(await one(tx,"SELECT id FROM p07.payment_ledger WHERE provider=$1 AND provider_fact_key=$2 AND kind='PAYMENT' AND order_id=$3 AND amount_minor=$4 AND amount_unit=$5",
         [order.provider,fact.factKey,order.id,order.amount_minor,order.amount_unit]),'PAYMENT_FACT_REUSED','原平台支付凭据已关联其他订单。',409);
       await tx.query("UPDATE p07.orders SET payment_status='CONFIRMED',version=version+1,updated_at=now() WHERE id=$1 AND payment_status<>'CONFIRMED'",[order.id]);
       const grant=await one(tx,'SELECT id FROM p07.entitlement_grants WHERE order_id=$1',[order.id]);
-      if(!grant)await insertRow(tx,'entitlement_grants',{id:newId(),owner_id:actor.owner,contract_id:order.contract_id,order_id:order.id,
-        kind:'PAID',policy_snapshot:this.tasks.policy(),revision_limit:3});
-      const contract=await get<ContractRow>(tx,'processing_contracts',order.contract_id),task=await get<TaskRow>(tx,'tasks',contract.task_id);
-      const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id);
-      if(!['AWAITING_PAYMENT','BATCH_QUEUED','BATCH_RUNNING','PERSISTING_RESULTS','RELEASING_RUNTIME','CLOSED'].includes(session.status)
-        ||['RELEASING_RUNTIME','CLOSED'].includes(session.status)&&!session.result_id){
-        // A late payment cannot resurrect a canceled/expired runtime. Reserve refund through the ordinary verified path.
-        await this.requestRefund(tx,actor,order.id,{reason:'会话已关闭，原订单晚到付款退回',operation_reference:newId()});
-      }
-    }else if(order.payment_status!=='CONFIRMED')await tx.query('UPDATE p07.orders SET payment_status=$2,version=version+1,updated_at=now() WHERE id=$1',[order.id,fact.status]);
+      if(!grant)await insertRow(tx,'entitlement_grants',{id:newId(),owner_id:actor.owner,contract_id:order.contract_id,order_id:order.id,kind:'PAID',policy_snapshot:contract.policy_snapshot,revision_limit:3});
+      const ownResult=await one(tx,'SELECT v.id FROM p07.result_versions v JOIN p07.runs r ON r.id=v.run_id AND r.owner_id=v.owner_id WHERE r.contract_id=$1 LIMIT 1',[contract.id]);
+      const active=await one(tx,"SELECT id FROM p07.runs WHERE contract_id=$1 AND execution_status IN('QUEUED','RUNNING') LIMIT 1",[contract.id]);
+      const liveScope=!order.retired_at&&!task.deleted_at&&session.cleanup_status==='NOT_REQUESTED'&&session.status==='AWAITING_PAYMENT'&&(session.idle_expires_at?.getTime()??0)>Date.now()&&task.current_plan_id===contract.confirmed_plan_id&&task.current_source_set_id===contract.source_set_id&&task.goal_version===contract.goal_version;
+      if(!ownResult&&!active&&!liveScope)await settleUnfulfilledOrder(this,tx,{...actor,provider:order.provider,appAlias:order.app_alias},order.id);
+    }else if(order.payment_status!=='CONFIRMED'){
+      await tx.query('UPDATE p07.orders SET payment_status=$2,closure_observed_at=$3,closure_fact_sha256=$4,version=version+1,updated_at=now() WHERE id=$1',[order.id,fact.status,fact.status==='CLOSED'&&fact.unpaidClosure===true?new Date():null,fact.status==='CLOSED'&&fact.unpaidClosure===true?contentHash(fact):null]);
+    }
   }
   async requestRefund(tx:Transaction,actor:Actor,id:string,body:Body<'15'>){
     const order=await get<OrderRow>(tx,'orders',id,true);invariant(order.provider===actor.provider&&order.app_alias===actor.appAlias,'ORIGIN_MISMATCH','请在原支付平台申请退款。',403);
@@ -170,9 +171,9 @@ export class CommerceService {
     const existing=await one<RunRow>(tx,'SELECT * FROM p07.runs WHERE contract_id=$1 ORDER BY created_at LIMIT 1',[contract.id]);
     if(existing){invariant(await one(tx,'SELECT id FROM p07.entitlement_grants WHERE id=$1 AND order_id=$2',[existing.grant_id,order.id]),'ORDER_SCOPE_MISMATCH','该任务的原订单不匹配。',409);return this.runView(tx,existing.id);}
     invariant(contract.task_id===id&&task.current_plan_id===plan.id&&plan.status==='CONFIRMED'&&plan.plan_sha256===body.confirmed_plan_hash
-      &&session.status==='AWAITING_PAYMENT','PLAN_STALE','方案或会话阶段已变化。');
+      &&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'&&(session.idle_expires_at?.getTime()??0)>Date.now(),'PLAN_STALE','方案或会话阶段已变化。');
     const correction=order.contract_id!==contract.id?await one(tx,"SELECT id FROM p07.correction_authorizations WHERE contract_id=$1 AND original_order_id=$2 AND status='APPROVED' AND expires_at>now() AND plan_sha256=$3",[contract.id,order.id,plan.plan_sha256]):null;
-    invariant(!order.reconciliation_required&&(order.contract_id===contract.id||!!correction)&&order.payment_status==='CONFIRMED'&&order.amount_minor>0&&order.refunded_minor+order.refund_reserved_minor===0,
+    invariant(!order.retired_at&&!order.reconciliation_required&&(order.contract_id===contract.id||!!correction)&&order.payment_status==='CONFIRMED'&&order.amount_minor>0&&order.refunded_minor+order.refund_reserved_minor===0,
       'PAYMENT_REQUIRED','只有原平台服务端确认实付后才可批量产出。',403);
     const grant=await one<{id:string}>(tx,"SELECT id FROM p07.entitlement_grants WHERE contract_id=$1 AND order_id=$2 AND kind='PAID' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())",[contract.id,order.id]);
     invariant(grant,'PAYMENT_REQUIRED','实付生产权益尚未确认。',403);

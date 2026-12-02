@@ -46,6 +46,21 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R013原单过期恢复与晚付处置 / Original-order expiry recovery and late-money settlement
+
+- 新增版本化原单恢复凭据及明确重确认，严格核owner／原平台／原版本；报价到期不当未付，仅从未提交或近期明确未付关单才允许旧单永久停止新收银、原额度内重新分析／采用／确认新费用。当前真实适配器不声明明确未付关单，也不自动远程关单。
+  Versioned original-order receipts and deliberate reconfirmation verify owner/origin/versions. Expiry never proves nonpayment: only never-submitted or explicitly verified recent unpaid closure permits permanent old-cashier retirement and reanalysis/adoption/repricing within original limits. Current adapters assert neither unpaid-closure proof nor automatic remote close.
+- 正向晚付保留原金额／原单位ledger，不复活已清环境或穿透新合同；清理／闲置／重复通知共用一次原退款引用。响应未知只查原退款，成功／失败均不自动另建退款；活动Run／已交付结果受保护。
+  Verified late money remains in its original-unit ledger without reviving destroyed runtimes or crossing contracts. Cleanup/idle expiry/repeated observations share one original refund reference; unknown acknowledgements query it, and success/failure never silently creates another refund. Active production and durable results are protected.
+- 历史UNKNOWN原单不因超过24小时消失，按成功查询退避；双端只依据服务端恢复／RUN许可，取消／冲突／丢ACK不重付，收银返回查单后刷新动作。非冻结恢复路由纳入精确原请求journal白名单和owner隔离，0019增加不可撤收银／退款围栏。
+  Old unresolved orders retain bounded backoff polling. Native recovery/production actions read server permissions; cancellation/conflict/lost acknowledgements never repay, and cashier-return queries refresh controls. Exact recovery/journal routes preserve owner isolation; forward migration 0019 adds immutable retirement/refund fences.
+- 17项原生数据库退款／并发／恢复API专项、9项规则与4608条件组合、45项双端journal回归已通过，250布局／114交互及更新媒体是合成源码预览。保留原状态转移、缺路由白名单、夹具队列串扰和媒体动作刷新失败历史；最终全量验证见R013机器记录。
+  Local evidence includes 17 native-PostgreSQL refund/concurrency/recovery-API cases, 9 rule tests/4,608 eligibility combinations and 45 native-client journal cases; 250-layout/114-interaction media is synthetic source preview only. Failed transitions, route allowlists, queue fixtures and action refresh remain recorded; final full checks are in the R013 receipt.
+- 实际Node22.14 Windows环境暴露路径lstat.dev=0与文件句柄卷号不一致，首轮32项失败保留；检查点改为BigInt精确身份，并在dev缺失时用独立第二句柄／非链接路径核验，不移除卷号、链接或篡改检查，专项复验通过。
+  The active Node22.14 Windows runtime reports path dev=0 but a real volume for fstat. The 32-failure run is preserved; checkpoints now use exact BigInt identities plus an independent second handle/non-link path check when path volume is unavailable, retaining volume/link/tamper gates.
+- 冻结API／Skill／旧迁移与历史证据不改；真实关单／付款退款、完整运营对账、真机／规模故障和完整产品准入仍未关闭，无部署或启售。
+  Frozen API/Skill/migrations and prior evidence remain intact; live close/pay/refund, complete operational reconciliation, native/scale/fault and product admission remain open, with no deployment or sales.
+
 ### 2026-12-02 — R012完整规范差异与明确采用 / Complete schema differences and explicit adoption
 
 - Host以版本化SchemaChange比较全部字段／全局定义，保留前后值、缺属性／null／0／false差异和字段顺序；样本影响固定BEFORE_PREVIEW_SAMPLE_ONLY，预计条数与未知全量范围单列，不推断语义身份或拆合。

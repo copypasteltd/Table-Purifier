@@ -21,6 +21,7 @@ function resolveRoute(a:Application,method:string,path:string):{route:string;che
   return {route:op.operationId+':'+op.path};
  }
  const custom:[string,string,string][]=[
+   ['/transport/v1/orders/','/reconfirm','transport:order-reconfirm:'],
   ['/transport/v1/runs/','/rework-sessions','transport:prepare-rework:'],
   ['/transport/v1/runs/','/correction-sessions','transport:correction-session:'],
   ['/transport/v1/corrections/','/runs','transport:correction-run:'],

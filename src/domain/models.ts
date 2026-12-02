@@ -29,7 +29,7 @@ export interface QuoteRow {id:string;contract_id:string;provider:Schema['Provide
   amount_unit:string;expires_at:Date;capability_version:string;policy_snapshot:Schema['PolicySnapshot'];quote_sha256:string;origin_environment?:unknown;admission_snapshot?:unknown;admission_sha256?:string|null;}
 export interface OrderRow {id:string;owner_id:string;contract_id:string;quote_id:string;provider:Schema['Provider'];app_alias:string;sku_id:string;
   amount_minor:number;amount_unit:string;payment_status:Schema['PaymentStatus'];refund_status:Schema['RefundStatus'];fulfillment_status:Schema['FulfillmentStatus'];
-  refunded_minor:number;refund_reserved_minor:number;version:number;updated_at:Date;reconciliation_required?:boolean;}
+  refunded_minor:number;refund_reserved_minor:number;version:number;updated_at:Date;reconciliation_required?:boolean;closure_observed_at?:Date|null;closure_fact_sha256?:string|null;retired_at?:Date|null;retirement_operation_id?:string|null;late_refund_reference?:string|null;}
 export interface RunRow {id:string;owner_id:string;task_id:string;contract_id:string;grant_id:string;parent_run_id:string|null;parent_result_id:string|null;
   execution_status:Schema['ExecutionStatus'];schema_status:Schema['SchemaStatus'];quality_status:Schema['QualityStatus'];version:number;epoch:number;
   schema_binding_id:string|null;current_stage:string|null;cancel_requested_at:Date|null;finished_at:Date|null;}

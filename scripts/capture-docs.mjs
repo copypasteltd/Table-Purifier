@@ -114,13 +114,17 @@ try {
     await page.evaluate(()=>window.__preview.calculation('DEFAULT','MP07'));await ready(page,'MP07');await page.locator('[data-field="calcMissingText"]').scrollIntoViewIfNeeded();await pause(2200);await page.locator('[data-action="apply-calculation"]').scrollIntoViewIfNeeded();await pause(1600);
     await caption(4, '完整差异与样本影响分开核对', 'Full schema diff · Sample-only impact · No guessed full-record count');
     await page.evaluate(()=>window.__preview.schemaChange('standard'));await ready(page,'MP06');await page.locator('[data-schema-change]').scrollIntoViewIfNeeded();await pause(1800);await click('toggle-change');await page.locator('[data-change-after="code"]').scrollIntoViewIfNeeded();await pause(2000);await page.locator('[data-action="acknowledge-change"]').scrollIntoViewIfNeeded();await pause(1500);await click('acknowledge-change');await pause(1200);
+    await caption(5, '原单过期不等于未付，未知先查原单', 'Expired quote is not unpaid proof · Never automatically reopen cashier');
+    await page.evaluate(()=>window.__preview.orderExpiry('QUERY_ORIGINAL','MP16'));await ready(page,'MP16');await page.locator('[data-order-recovery]').scrollIntoViewIfNeeded();await pause(1800);
+    await page.evaluate(()=>window.__preview.orderExpiry('RECONFIRM_AVAILABLE','MP16'));await ready(page,'MP16');await page.locator('[data-action="reconfirm-original-order"]').scrollIntoViewIfNeeded();await pause(2000);
+    await page.evaluate(()=>window.__preview.orderExpiry('RETIRED','MP16'));await ready(page,'MP16');await page.locator('[data-order-recovery]').scrollIntoViewIfNeeded();await pause(1800);
     await writeFile(path.join(root, 'runtime/docs-recording/timeline.json'), JSON.stringify(timing, null, 2) + '\n');
   } finally { await context.close(); }
   if (video) await copyFile(await video.path(), path.join(root, 'runtime/docs-recording/walkthrough.webm'));
   if (problems.length) throw new Error(problems.join('\n'));
-  const sourceFiles = ['miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js', 'miniapp/src/components.js', 'miniapp/src/theme.css','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/schema-editor.js','miniapp/src/value-rule-editor.js','miniapp/src/schema-change-view.js',
+  const sourceFiles = ['miniapp/src/controller.js','miniapp/src/client.js','miniapp/src/platform.js','miniapp/src/journal.js','miniapp/src/recovery-view.js','miniapp/src/upload-queue.js','miniapp/src/upload-view.js', 'miniapp/src/components.js', 'miniapp/src/theme.css','miniapp/src/presentation.js','miniapp/src/navigation.js','miniapp/src/schema-editor.js','miniapp/src/value-rule-editor.js','miniapp/src/schema-change-view.js','miniapp/src/order-recovery-view.js',
     'miniapp/src/brand.js','miniapp/src/assets/brand/logo.png','assets/brand/current.json',
-    'docs/preview/main.js','docs/preview/client.js','docs/preview/platform.js','docs/preview/quotation-fixture.js','docs/preview/calculation-fixture.js','docs/preview/schema-change-fixture.js','docs/preview/build.mjs','docs/preview/server.mjs','docs/preview/index.html','docs/preview/preview.css',
+    'docs/preview/main.js','docs/preview/client.js','docs/preview/platform.js','docs/preview/quotation-fixture.js','docs/preview/calculation-fixture.js','docs/preview/schema-change-fixture.js','docs/preview/order-recovery-fixture.js','docs/preview/build.mjs','docs/preview/server.mjs','docs/preview/index.html','docs/preview/preview.css',
     ...Array.from({ length: 18 }, (_, i) => `miniapp/src/pages/MP${String(i + 1).padStart(2, '0')}.xml`)];
   const sources = [];
   for (const file of sourceFiles) sources.push({ path: file, sha256: digest(await readFile(path.join(root, file))) });

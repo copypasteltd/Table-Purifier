@@ -1,0 +1,8 @@
+const states={ACTIVE:['原报价仍有效','请按原确认范围核对费用，是否付款以原平台服务端事实为准。'],QUERY_ORIGINAL:['报价已过期，先核对原订单','状态未知、付款处理中、失败或普通交易关闭都不能当作确定未付。不要重复付款；请继续查询此原订单或联系售后。'],RECONFIRM_AVAILABLE:['可明确停止旧单收银并重新确认','服务端已核对原单从未提交，或取得近期明确未付关单证明。继续后会永久停止旧单的新收银，重新分析、审阅差异、采用规范和确认新费用；不会自动扣款。'],RUNTIME_CLOSED:['原任务环境已停止或到期','不会复活已清理的任务。继续核对原付款与退款；确需重新整理时请明确新建会话并重新提交资料。'],RETIRED:['原单已停止新收银','原订单继续保留查询和售后，不能重新打开旧收银。之后若核实晚到付款，将按原单事实处理，不能用于新合同。'],PAID_OR_REFUND:['按原实付与退款事实处理','本地报价到期不抹除付款。是否仍可生产由服务端当前权益决定；旧环境不能继续时核对原路退款，未知不代表已退款。'],UNAVAILABLE:['当前范围不支持原单恢复','确认范围或生产状态已改变。请查询原订单与售后，不要重开旧收银或自行重复付款。']};
+/** Strict read-only receipt, never client-clock payment/closure inference. */
+export function originalOrderRecovery(value,orderId){
+ if(!value||value.protocol!=='P07-ORDER-RECOVERY-1'||value.order_id!==orderId||!Object.prototype.hasOwnProperty.call(states,value.status)||value.unknown_is_unpaid!==false||value.remote_close_supported!==false||typeof value.can_reconfirm!=='boolean'||[value.order_version,value.task_version,value.session_version].some(v=>!Number.isSafeInteger(v)||v<1)||!Number.isFinite(Date.parse(value.quote_expires_at))||value.idle_expires_at!==null&&!Number.isFinite(Date.parse(value.idle_expires_at)))throw new Error('原单恢复凭据不可核对，已停止新操作。');
+ const allowed=value.status==='RECONFIRM_AVAILABLE'&&['NEVER_SUBMITTED','VERIFIED_CLOSED'].includes(value.reason_code);
+ if(value.can_reconfirm!==allowed)throw new Error('原单恢复许可不一致，已停止新操作。');
+ return {...value,title:states[value.status][0],message:states[value.status][1],canReconfirm:allowed,quoteExpiry:value.quote_expires_at,idleExpiry:value.idle_expires_at??'未提供'};
+}

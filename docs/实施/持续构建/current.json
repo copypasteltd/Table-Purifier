@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R012",
+  "round": "R013",
   "full_goal_complete": false,
-  "code_baseline": "652d028f7e250fd8e16221e8fd7cdc52a1039b43",
+  "code_baseline": "3655f6a644d49302b966b8493b25a1b985448c99",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R012-verification.json",
+  "last_evidence": "R013-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -118,7 +118,8 @@
       "status": "IN_PROGRESS_LOCAL_VERIFIED_COMPLETED_TURN_SUBSET",
       "evidence": [
         "R005-verification.json",
-        "R006-verification.json"
+        "R006-verification.json",
+        "R013-verification.json"
       ],
       "remaining": "Completed-turn thread/file/source/scope/runtime checkpoints and original-job result reuse implemented; live CLI thread layout, Linux durability/cgroup/hard-stop, mid-model interruption recovery and orphan reconciliation remain open."
     },
@@ -225,16 +226,19 @@
       "title": "当前能力撤销/到期的交易入口复核不足",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_CURRENT_TRADE_ADMISSION_SUBSET",
       "evidence": [
-        "R009-verification.json"
+        "R009-verification.json",
+        "R013-verification.json"
       ],
       "remaining": "Immutable original-environment admission snapshots, current-evidence/effective-price checks at new-order and checkout/replay entrypoints, query-only uncertain creates, stale-negative-query fencing and native checkout hints verified locally. Real qualification/revocation, host-origin attestation against client-reported environments, platform-side cancellation of already issued parameters, lock/performance/crash acceptance and live funds/devices remain open."
     },
     {
       "id": "G25",
       "title": "每日通道对账及未决运营处理未接通",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "获准账单适配、按原单位日对账、超时未决列表、受审计补偿和历史未知查询；未知不当0。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_ORIGINAL_QUERY_AND_LATE_SETTLEMENT_SUBSET",
+      "evidence": [
+        "R013-verification.json"
+      ],
+      "remaining": "Historical PENDING/UNKNOWN original-reference polling survives the 24-hour age boundary with success backoff; duplicate late-money and idle-cleanup refund processing use one original-unit reference locally. Authorized bill adapters, daily per-channel/per-unit reconciliation, unresolved operator queues/audited compensation, polling fairness/failure backoff, duplicate external charges and live money remain open."
     },
     {
       "id": "G26",
@@ -287,7 +291,8 @@
         "R009-verification.json",
         "R010-verification.json",
         "R011-verification.json",
-        "R012-verification.json"
+        "R012-verification.json",
+        "R013-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -329,9 +334,11 @@
     {
       "id": "G37",
       "title": "未付报价过期后的原单恢复路径不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "明确原单查询/关单及晚付政策；安全回到确认/报价或显式新合同，旧UNKNOWN不可当未付，新单须用户确认。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_SAFE_ORIGINAL_ORDER_RECOVERY_SUBSET",
+      "evidence": [
+        "R013-verification.json"
+      ],
+      "remaining": "Versioned owner/original-platform receipt, never-submitted or recent explicit unpaid-closure eligibility, permanent old-checkout fence, exact-version deliberate reanalysis/new adoption/pricing, late positive-payment conservation and one original-unit refund reference, idle expiry settlement and native actions verified locally. Current platform adapters do not assert unpaidClosure or remote close. Live closure/late funds/refund/devices, provider-issued checkout revocation, comprehensive crash/scale and operational unresolved-payment policies remain open."
     }
   ],
   "external": [
@@ -509,7 +516,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R013-verification.json"
       ]
     },
     {
@@ -642,6 +650,9 @@
         "V04",
         "V05",
         "V15"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {
@@ -658,6 +669,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {
@@ -855,7 +869,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R013-verification.json"
       ]
     },
     {
@@ -1097,7 +1112,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R013-verification.json"
       ]
     },
     {
@@ -1221,6 +1237,9 @@
         "V04",
         "V05",
         "V15"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {
@@ -1236,6 +1255,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {
@@ -1419,7 +1441,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R013-verification.json"
       ]
     },
     {
@@ -1683,6 +1706,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {
@@ -1862,6 +1888,9 @@
         "V04",
         "V05",
         "V15"
+      ],
+      "local_evidence": [
+        "R013-verification.json"
       ]
     },
     {

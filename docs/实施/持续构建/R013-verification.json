@@ -1,0 +1,458 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R013",
+  "date": "2026-12-02",
+  "baseline": "3655f6a644d49302b966b8493b25a1b985448c99",
+  "phase": "IN_PROGRESS",
+  "scope": "SAFE_ORIGINAL_ORDER_EXPIRY_RECOVERY_AND_IDEMPOTENT_LATE_PAYMENT_SETTLEMENT_SUBSET",
+  "checks": [
+    {
+      "command": "initial original-order expiry fixture strict typecheck",
+      "status": "FAILED_TEST_FIXTURE_VARIABLE_COLLISION",
+      "exit_code": 2,
+      "reason": "The synthetic fixture reused unit for settlement currency and SourceUnit. Renamed only its source variable; production types and settings unchanged."
+    },
+    {
+      "command": "original expiry/native trade/predicate suites before transition correction",
+      "status": "FAILED_INVALID_RECOVERY_TRANSITION",
+      "exit_code": 1,
+      "test_files": 3,
+      "tests_passed": 41,
+      "tests_failed": 4,
+      "reason": "Recovery tried AWAITING_PAYMENT to WAITING_CONFIRMATION, forbidden by the unchanged DB state machine. Corrected to permanently retire the original order under lock then call a scoped internal revision entry with the allowed AWAITING_PAYMENT to ANALYZING transition. Ordinary editable states were not widened."
+    },
+    {
+      "command": "corrected original-order expiry and decision invariant suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 21,
+      "native_cases": 12,
+      "rule_cases": 9,
+      "eligibility_combinations": 4608
+    },
+    {
+      "command": "first native original-reconfirmation client tests",
+      "status": "FAILED_MISSING_EXACT_JOURNAL_ROUTE",
+      "exit_code": 1,
+      "tests_passed": 44,
+      "tests_failed": 4,
+      "reason": "The new reconfirm route was absent from the explicit client request-journal allowlist, so writes were refused before network. Added only its exact segment/path to client and Host original-action recovery routes; no unrestricted route replay."
+    },
+    {
+      "command": "refund execution and original paid workflow suites during fixture extension",
+      "status": "FAILED_SYNTHETIC_QUEUE_OWNERSHIP",
+      "exit_code": 1,
+      "reason": "Fixture claims encountered earlier ADJUST or stale cross-test refund/cleanup work. Tests now process the original adjustment and retire only their own synthetic account jobs after each test, with explicit owner assertions. Production priorities/fences/refund assertions/timeouts remain unchanged."
+    },
+    {
+      "command": "isolated native original-order expiry/refund/API lifecycle",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 17,
+      "facts": [
+        "Expired never-submitted original is permanently retired before full reanalysis and new adoption/contract/quote/checkout.",
+        "UNKNOWN/PENDING/FAILED/generic CLOSED cannot authorize another charge; only explicit recent unpaid-closure proof can qualify.",
+        "Late positive facts retain original units, share one refund reservation, never revive destroyed runtime.",
+        "Original refund success/unknown/failed processing, active Run protection, owner isolation, exact idempotent replay and original-request read recovery are exercised."
+      ]
+    },
+    {
+      "command": "initial full media capture after server RUN projection added",
+      "status": "FAILED_POST_CASHIER_ACTION_REFRESH",
+      "exit_code": 1,
+      "reason": "After native cashier returned, the client queried the updated order but did not refresh canRun/canCheckout, so capture could not reach start-run. Fixed the actual controller projection and added server-authorized RUN/pending/denied cases; native success alone never enables production."
+    },
+    {
+      "command": "final client original request/cashier plus eligibility rule suites",
+      "status": "PASS_FINAL_NATIVE_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 54,
+      "native_client_cases": 45,
+      "rule_cases": 9,
+      "eligibility_combinations": 4608
+    },
+    {
+      "command": "final typecheck/native build/design audit",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 250,
+      "interaction_regressions": 114,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "final docs:capture && docs:media after cashier action fix",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 82,
+      "total_bytes": 19074934,
+      "video_seconds": 93.64,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "previous pre-resume final check job",
+      "status": "FINAL_RESULT_NOT_RETRIEVABLE_NOT_ACCEPTED_AS_PASS",
+      "previous_job_id": "bash-0b23bdb6af9943a1",
+      "reason": "Session host resumed with no retained job handle. Only partial in-session output existed; no final success inferred. Final source is rerun with project-local durable logs/results."
+    },
+    {
+      "command": "shell pipeline verification wrapper",
+      "status": "STOPPED_NO_TEST_PROGRESS_NOT_ACCEPTED_AS_PASS",
+      "job_id": "bash-e6a1456ace534699",
+      "exit_code": 1,
+      "reason": "Wrapper reported running but no test processes/output/log existed. Cancelled that exact wrapper and replaced it with a direct Node-to-npm recorder without changing check commands or tests."
+    },
+    {
+      "command": "frozen full check on resumed actual Node runtime",
+      "status": "FAILED_WINDOWS_CHECKPOINT_FILE_IDENTITY",
+      "job_id": "bash-8bf4fd07a76a4853",
+      "exit_code": 1,
+      "test_files": 33,
+      "test_files_failed": 6,
+      "test_files_passed": 27,
+      "tests_failed": 32,
+      "tests_passed": 437,
+      "log": "runtime/build-progress/R013/final-check.log",
+      "reason": "On actual Windows Node v22.14.0, path lstat.dev is 0 and file-handle stat.dev is the real volume. Original strict dev equality rejected unchanged checkpoint files. Integration failures after the initial refusal include queue fallout; all failures remain failures."
+    },
+    {
+      "check": "measured Windows checkpoint identity compatibility",
+      "status": "DEFECT_FIXED_AND_TARGETED_REVALIDATED",
+      "node": "v22.14.0",
+      "platform": "win32",
+      "observed": {
+        "path_dev": "0",
+        "handle_dev": "2946856942"
+      },
+      "facts": [
+        "All stat variants for the same synthetic path reproduced zero path dev while opened handle dev reported volume.",
+        "Checkpoint stats now use bigint inode/dev/link counts/size and nanosecond mtime, avoiding unsafe Number rounding of 64-bit file identity.",
+        "Only when win32 path dev is zero, canonical non-link path plus an independently opened second handle must match exact file/volume identity.",
+        "Other path dev values still require exact equality; symlinks, hardlinks, content/time/identity changes, scope/thread mismatch and budgets still reject."
+      ],
+      "targeted_tests_passed": 10,
+      "targeted_exit_code": 0
+    },
+    {
+      "command": "frozen full regression and native builds after exact checkpoint compatibility correction",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-570cae285d2d49a5",
+      "durable_result": "runtime/build-progress/R013/after-checkpoint-result.json",
+      "durable_check_log": "runtime/build-progress/R013/after-checkpoint-check.log",
+      "durable_native_log": "runtime/build-progress/R013/after-checkpoint-native-build.log",
+      "exit_code": 0,
+      "test_files": 33,
+      "tests_passed": 469,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "checkpoint_cases": 10,
+      "order_expiry_native_cases": 17,
+      "order_expiry_rule_cases": 9,
+      "eligibility_combinations": 4608,
+      "native_client_cases": 45,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1020099,
+      "douyin_bytes": 1026759,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T12:15:36.536Z",
+          "finished_at": "2026-12-02T12:28:42.123Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T12:28:42.125Z",
+          "finished_at": "2026-12-02T12:29:02.943Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "command": "python document tools and frozen repository baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "python_tests": 11,
+      "static_checks_passed": 2382,
+      "static_checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_FINAL_DOCUMENT_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2409,
+      "checks_failed": 0,
+      "links_checked": 344
+    },
+    {
+      "check": "final compiled Host fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "2535a5e5f8d05a426f72345fdf4a0dafbed2019c929ae97f2bd99f18d931a54a",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned process inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "numbered inventory and final source/generated/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 36
+    }
+  ],
+  "implementation": {
+    "order_recovery_protocol": "P07-ORDER-RECOVERY-1",
+    "frozen_api_operations": 56,
+    "transport_routes_added": 2,
+    "closure_fresh_ms": 60000,
+    "remote_close_supported": false,
+    "unknown_is_unpaid": false,
+    "actual_platform_unpaid_closure_qualification": "NOT_IMPLEMENTED_OR_ACCEPTED",
+    "retired_order_checkout_and_new_run_allowed": false,
+    "reanalysis_resets_original_idle_or_adjustment_budget": false,
+    "reconfirmation_requires_original_versions_and_explicit_confirm": true,
+    "positive_payment_survives_local_expiry": true,
+    "late_payment_revives_destroyed_runtime": false,
+    "original_unit_refund_reference": "ONE_IMMUTABLE_AUTOMATIC_REFERENCE_PER_ORDER",
+    "uncertain_refund_submission": "QUERY_ORIGINAL_REFERENCE_ONLY",
+    "failed_automatic_refund_silently_recreated": false,
+    "active_run_and_original_result_protected": true,
+    "old_unresolved_payment_polling": {
+      "recent_success_interval_seconds": 30,
+      "old_success_interval_seconds": 3600,
+      "candidates_per_kind": 20,
+      "cutoff_after_24_hours": false
+    },
+    "new_migrations": 1,
+    "forward_migration": "0019_original_order_expiry_recovery.sql",
+    "old_migrations_changed": false,
+    "frozen_contracts_changed": false
+  },
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_PLATFORM_PAYMENT_DEVICE_OR_PERFORMANCE_PROOF",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R013.json",
+    "layout_cases": 250,
+    "interaction_regressions": 114,
+    "media_files": 82,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 93.64,
+    "older_round_receipts_preserved": true
+  },
+  "remaining": [
+    "Current platform adapters do not claim explicit unpaidClosure qualification or remote-close support; submitted unresolved originals remain query-only.",
+    "Actual late-payment/refund/closure, provider-issued checkout revocation and native-device acceptance remain open.",
+    "Daily per-channel/per-unit bills, duplicate external charges, unresolved operator queues, polling failure/fairness and comprehensive crash/scale policies remain G25/G26/G31.",
+    "Windows compatibility tests do not establish native Linux production isolation/durability or universal filesystem guarantees.",
+    "Other numbered gaps and V01-V15 remain open as stated in current.json."
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform login/payment/refund/remote close",
+    "native devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "migrations/0019_original_order_expiry_recovery.sql",
+      "bytes": 4093,
+      "sha256": "fbea59061943a7b71b2163a9e4d80fd105ef82196a70d2ecdba27c0f4d79b0cf"
+    },
+    {
+      "path": "src/shared/order-recovery.ts",
+      "bytes": 2637,
+      "sha256": "0e0bf218013d7e2672e71b33fb8bd993ca8417018744d37a83c81810611e1bd9"
+    },
+    {
+      "path": "src/domain/order-expiry.ts",
+      "bytes": 7611,
+      "sha256": "ca5a9330933953cf2b7cc4636e50dcc07212f1424f1b424303e99128ef1156ca"
+    },
+    {
+      "path": "src/domain/commerce-service.ts",
+      "bytes": 26360,
+      "sha256": "b2a64ce78b6c4065175411353449bc516a6dd4c03f179351a8f00bd373656248"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 7791,
+      "sha256": "a127139ef492274719d192b5bff2cc2793eb36aec9e6f9d1d33b4574f441347e"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 36313,
+      "sha256": "a4473f4e5fefe8473c1c509ba880c0442867f6781c915ef6a0827c63f9b7494f"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 16459,
+      "sha256": "14b0c65ed9876af0dd422a3905067d9f1cb4aa081e923ba53ebd71bae076a5f2"
+    },
+    {
+      "path": "src/platforms/types.ts",
+      "bytes": 1392,
+      "sha256": "8d53eb88b766b9b289819c40a23c846c0d0474637ba9bb6d30da8bbf329b4fb5"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 54105,
+      "sha256": "0247d78aab60923f069a5f0f2090692be6b25a6da305a6bf6f904d60df24aa1d"
+    },
+    {
+      "path": "src/worker/checkpoints.ts",
+      "bytes": 12855,
+      "sha256": "5462cfa8b44322421225e9f1d4a00bd5b7e97282c0486636f1036efcbedfdc06"
+    },
+    {
+      "path": "tests/unit/checkpoints.test.ts",
+      "bytes": 7276,
+      "sha256": "6020f12b8dcab8b650875781efc54bc1dc08e6626f23ff9c9d0b0bb341301a63"
+    },
+    {
+      "path": "src/api/order-recovery-routes.ts",
+      "bytes": 2500,
+      "sha256": "7120e7b921c0f42b6d7cccc1c5ed0bf6ba05e90e9302c3365714a0e072003bbe"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 23089,
+      "sha256": "071e4f3ad00f1cb1b2ab8aa5bffdf954177d406a3d2fd403624006825bf3d83b"
+    },
+    {
+      "path": "src/api/recovery-routes.ts",
+      "bytes": 6944,
+      "sha256": "82222158f36e722876e8ab6b934d18acc1f13ee044524a3dd93da7429725c376"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6295,
+      "sha256": "6c23f1fd9886ed3c4ec488c4eaa0a960afb4842e1574a58b0bee0b7df274774e"
+    },
+    {
+      "path": "src/shared/request-recovery.ts",
+      "bytes": 2927,
+      "sha256": "4a81040d6ecd0a0fa2db60d268f5d3f4c7019a654df403de1c19b5561f7ee095"
+    },
+    {
+      "path": "src/db/idempotency.ts",
+      "bytes": 2296,
+      "sha256": "447f16223ed53748cce0cd9c38b76ca353a7981105bb4edf9afde7100a7948b9"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 53444,
+      "sha256": "f1604dded352331ef76ef1bfe7258695d1834e320f97ecf8efe15e6dcb5cc8dc"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "bytes": 5372,
+      "sha256": "7ade1f269639e5022809e80c458a53c9e5e95838e4b666af4138f6b475a4c83f"
+    },
+    {
+      "path": "miniapp/src/order-recovery-view.js",
+      "bytes": 2497,
+      "sha256": "413b353e5f02ed5825fe45061df212f1944f7c605123659bfef7715a8ad87f1e"
+    },
+    {
+      "path": "miniapp/src/pages/MP04.xml",
+      "bytes": 4126,
+      "sha256": "db8410d122d66f80e274392dbefb6a7885854317b6b67857db82e757554b5e8f"
+    },
+    {
+      "path": "miniapp/src/pages/MP16.xml",
+      "bytes": 2300,
+      "sha256": "6eb2d6e2735b8fe3743943856b510e05dca60398c1bde331e8c08ef43818d0b6"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 16796,
+      "sha256": "07ebaa8689e56910da87a8558b5ef1fbf7a559c0b5dfe12d73178ef541245e3f"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 14123,
+      "sha256": "339ca853a9332b1b8dc7a610ab723888ed3aa688d3da978ba866e9610a512e6c"
+    },
+    {
+      "path": "docs/preview/order-recovery-fixture.js",
+      "bytes": 853,
+      "sha256": "01441969d198669f7f2086761c588e4f152b8453362c83007ff5b4d157fb6fe2"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 27356,
+      "sha256": "5772acc9626832de9e987ccd6b650560deb8c0fcdc6adb3137d33a65ad27d5e3"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 14128,
+      "sha256": "dc4ab08ef6dad874969b98e303d08e4e23d396b71d5359ea5703cc6d95277892"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 19267,
+      "sha256": "e49a101977693311668be79979c2ab1ff92c7280bfff38d6d66e46772d3aa6dc"
+    },
+    {
+      "path": "tests/integration/order-expiry.test.ts",
+      "bytes": 34091,
+      "sha256": "fa75b3191ee9516467842c9f746b360906932ab52d7fc6a7f6cc0b1386f39ec4"
+    },
+    {
+      "path": "tests/unit/order-expiry.test.ts",
+      "bytes": 2377,
+      "sha256": "904b1d2a9a512632e074bbd90a1ab8e4292155e150f165fcffaff02153874020"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 30170,
+      "sha256": "d4a67f4bd985a0cf0049590ffce8e4df234518f05d00cfabdf34916fd4330999"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 53273,
+      "sha256": "81f189847f55f1c92ad5c1f05cc70d22394d6e754f91fbb6134202e017d37e31"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 53276,
+      "sha256": "0acf473040607fff8309f316645bab45c7ac6bc841e32b3f347b642468692b36"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 20896,
+      "sha256": "cb2cb2413ad38a3cf3763ceb6b259322af57b71593ce2bdf14508c2559dc3260"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 35609,
+      "sha256": "8cf017d00086239e29c39848519a45f234860bc5d667c014338408ce57759eea"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R013.json",
+      "bytes": 152069,
+      "sha256": "b50af76e0dfca4da58b739e15a1781f9bf2339488c25b7e169d1f127526ad6ea"
+    }
+  ]
+}

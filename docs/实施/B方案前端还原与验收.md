@@ -32,6 +32,10 @@ MP06在采用前完整展示派生／条件默认、批准说明与舍入；MP07
 
 MP06用原B组件展示完整字段／全局前后定义，明确原／新用途、样本／预计条数和未知全量影响；默认禁用采用，主动确认当前差异后才可提交，刷新新摘要重置确认。MP07明确用途调整与字段草稿分开，取消／版本冲突保留输入。新[设计收据](<验证记录/ui-design-fidelity-2026-12-02-R012.json>)含222布局／86交互，覆盖标准／长字段／空样本和展开定义；检查实际DOM完整文字，不只检查内存。新增[支付宝差异](<../media/design-review/MP06-alipay-schema-change.png>)／[抖音差异](<../media/design-review/MP06-douyin-schema-change.png>)、录屏/GIF／76项媒体保持合成边界。不是原生输入法、最大规模或真实业务验收，旧收据和冻结原稿保留。
 
+## 2026-12-02 R013原单过期 / Original-order expiry
+
+MP04／MP16分别展示7类原单恢复状态、报价／环境期限、未知只查与晚付解释；只有服务端当前许可显示明确重确认入口，取消／冲突不丢原确认。支付返回后只按原查单RUN动作刷新生产入口，客户端success不授权。新[设计收据](<验证记录/ui-design-fidelity-2026-12-02-R013.json>)250布局／114交互核验实际正文、控件和无新收银；[支付宝可恢复](<../media/design-review/MP16-alipay-order-expiry-reconfirm_available.png>)／[抖音只查原单](<../media/design-review/MP16-douyin-order-expiry-query_original.png>)等6张新状态图与录屏为合成源码预览。初次媒体因canRun刷新缺口未完成，修复并补实际动作回归后重新采集；不将合成平台状态当真实付款／退款、关单或真机验收，旧收据不改。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

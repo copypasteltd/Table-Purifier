@@ -149,6 +149,12 @@ window.__preview = {
     if(current!==instance||instance.data.loading||instance.data.error||!instance.data.change)throw new Error('Schema change fixture needs completed native MP06 load.');
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async orderExpiry(status='QUERY_ORIGINAL',id='MP16'){
+    dispose();reset('quoted');state.order=await (await import('./client.js')).api('/orders/DEMO-NOT-A-REAL-ORDER');state.orderRecoveryStatus=status;state.session.status='AWAITING_PAYMENT';state.tradeBlocked=status!=='ACTIVE';
+    await navigate(id);const instance=current,start=performance.now();while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(current!==instance||instance.data.loading||instance.data.error||instance.data.orderRecovery?.status!==status)throw new Error('Order expiry fixture needs completed native page and matching original receipt');
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

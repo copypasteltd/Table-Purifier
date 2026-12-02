@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import {registerRecoveryRoutes} from './recovery-routes.js';
+import {registerOrderRecoveryRoutes} from './order-recovery-routes.js';
 import {registerUploadRecoveryRoutes} from './upload-recovery-routes.js';
 import {intentDigest} from '../shared/request-recovery.js';
 import { join } from 'node:path';
@@ -68,7 +69,7 @@ export async function buildServer(a:Application){
     const data=await a.payments.checkout(actor,id,body as Body<'13'>);return reply.code(op.status).send(a.contracts.validate('Response13',{request_id:req.id,data},true));}
    if(n==='14'){
     const current=await a.db.withOwner(actor.owner,tx=>get<OrderRow>(tx,'orders',id));
-    const data=['PENDING','UNKNOWN'].includes(current.payment_status)?await a.payments.reconcile(actor.owner,id):await a.db.withOwner(actor.owner,tx=>a.commerce.currentOrderView(tx,actor,current));
+    const data=['PENDING','UNKNOWN','CLOSED','FAILED'].includes(current.payment_status)?await a.payments.reconcile(actor.owner,id):await a.db.withOwner(actor.owner,tx=>a.commerce.currentOrderView(tx,actor,current));
     return reply.code(op.status).send(a.contracts.validate('Response14',{request_id:req.id,data},true));
    }
    const data=await a.db.withOwner(actor.owner,async tx=>{
@@ -157,6 +158,7 @@ export async function buildServer(a:Application){
  });
  registerRecoveryRoutes(app,a,bearer);
  registerUploadRecoveryRoutes(app,a,bearer);
+ registerOrderRecoveryRoutes(app,a,bearer);
  registerCorrectionRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);

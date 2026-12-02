@@ -31,9 +31,9 @@ export async function checkpointInventory(store:LocalStore,sessionId:string){
  const files:z.infer<typeof fileSchema>[]=[],threadHeaders=new Map<string,string>();let total=0;
  const walk=async(path:string,depth:number):Promise<void>=>{
   invariant(depth<=BUDGET.depth&&files.length<BUDGET.entries,'CHECKPOINT_BUDGET_EXCEEDED','检查点文件范围超过预算，不能截断后恢复。',413);
-  const key=relative(base,path).split(sep).join('/');safePath.parse(key);const before=await lstat(path);
+  const key=relative(base,path).split(sep).join('/');safePath.parse(key);const before=await lstat(path,{bigint:true});
   invariant(!before.isSymbolicLink()&&(before.isDirectory()||before.isFile()),'CHECKPOINT_PATH_UNSAFE','检查点不能包含链接或特殊文件。',503);
-  const mode=before.mode&0o777;
+  const mode=Number(before.mode&0o777n);
   if(before.isDirectory()){
    files.push({path:key,kind:'DIRECTORY',bytes:0,sha256:null,mode});
    const names:string[]=[],dir=await opendir(path);
@@ -42,16 +42,26 @@ export async function checkpointInventory(store:LocalStore,sessionId:string){
    for(const name of names.sort())await walk(join(path,name),depth+1);
    if(process.platform!=='win32'){const handle=await open(path,'r');try{await handle.sync();}finally{await handle.close();}}return;
   }
-  invariant(before.nlink===1&&before.size<=50_000_000&&total+before.size<=BUDGET.bytes,'CHECKPOINT_BUDGET_EXCEEDED','检查点文件超限或存在不受控硬链接。',413);
+  invariant(before.nlink===1n&&before.size<=50_000_000n&&BigInt(total)+before.size<=BigInt(BUDGET.bytes),'CHECKPOINT_BUDGET_EXCEEDED','检查点文件超限或存在不受控硬链接。',413);
   const handle=await open(path,constants.O_RDWR|(process.platform==='win32'?0:constants.O_NOFOLLOW));let bytes=0,header=Buffer.alloc(0);const digest=createHash('sha256');
   try{
-   const opened=await handle.stat();invariant(opened.isFile()&&opened.nlink===1&&opened.ino===before.ino&&opened.dev===before.dev,'CHECKPOINT_CHANGED','检查点文件在封存时改变。',503);
+   const opened=await handle.stat({bigint:true});
+   invariant(opened.isFile()&&opened.nlink===1n&&opened.ino===before.ino,'CHECKPOINT_CHANGED','检查点文件在封存时改变。',503);
+   if(process.platform==='win32'&&before.dev===0n){
+    // Node 22 Windows path stats may omit the volume (dev=0), while fstat reports it.
+    // Compare two independently opened handles with exact bigint volume/file IDs;
+    // also recheck the non-link pathname. Never drop volume identity or round a 64-bit inode.
+    invariant(await realpath(path)===path,'CHECKPOINT_PATH_UNSAFE','检查点路径不能替换为链接。',503);
+    const second=await open(path,constants.O_RDONLY);try{const observed=await second.stat({bigint:true}),named=await lstat(path,{bigint:true});
+     invariant(!named.isSymbolicLink()&&named.isFile()&&named.nlink===1n&&named.ino===before.ino&&observed.isFile()&&observed.nlink===1n&&observed.dev===opened.dev&&observed.ino===opened.ino,'CHECKPOINT_CHANGED','检查点文件在封存时改变。',503);
+    }finally{await second.close();}
+   }else invariant(opened.dev===before.dev,'CHECKPOINT_CHANGED','检查点文件在封存时改变。',503);
    for await(const raw of handle.createReadStream({autoClose:false})){const chunk=Buffer.from(raw);bytes+=chunk.length;
     invariant(bytes<=50_000_000&&total+bytes<=BUDGET.bytes,'CHECKPOINT_BUDGET_EXCEEDED','检查点文件读取超过预算。',413);digest.update(chunk);
     if(key.startsWith('session/codex/sessions/')&&key.endsWith('.jsonl')&&header.length<65536)header=Buffer.concat([header,chunk.subarray(0,65536-header.length)]);
    }
    await handle.sync();
-   const after=await handle.stat();invariant(after.size===bytes&&after.size===before.size&&after.mtimeMs===before.mtimeMs,'CHECKPOINT_CHANGED','检查点封存期间文件变化。',503);
+   const after=await handle.stat({bigint:true});invariant(after.nlink===1n&&after.ino===opened.ino&&after.dev===opened.dev&&after.size===BigInt(bytes)&&after.size===before.size&&after.mtimeNs===before.mtimeNs,'CHECKPOINT_CHANGED','检查点封存期间文件变化。',503);
   }finally{await handle.close();}
   total+=bytes;files.push({path:key,kind:'FILE',bytes,sha256:digest.digest('hex'),mode});
   if(header.length)threadHeaders.set(key,header.toString('utf8').split('\n',1)[0]!);

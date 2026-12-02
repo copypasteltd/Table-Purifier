@@ -184,8 +184,19 @@ export class TaskService {
     if(!row)notFound();return row.content;}
   async revise(tx:Transaction,actor:Actor,id:string,body:Body<'19'>){
     const {task,session}=await this.editable(tx,id);
-    await this.processingConsent(tx);
     invariant(['WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','请先等待资料分析完成。');
+    return this.reviseCurrent(tx,actor,id,body,{task,session});
+  }
+  /** Internal recovery entry: the original order must already be permanently retired in this same locked transaction. */
+  async reviseRetiredOrder(tx:Transaction,actor:Actor,id:string,orderId:string,operationId:string){
+    const task=await get<TaskRow>(tx,'tasks',id,true),session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true),order=await get<{contract_id:string;retired_at:Date|null;retirement_operation_id:string|null;payment_status:string}>(tx,'orders',orderId,true);
+    const contract=await get<ContractRow>(tx,'processing_contracts',order.contract_id),op=await get<OperationRow>(tx,'operations',operationId);
+    invariant(!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'&&(session.idle_expires_at?.getTime()??0)>Date.now()&&order.retired_at&&order.retirement_operation_id===operationId&&order.payment_status!=='CONFIRMED'&&op.status==='PENDING'&&contract.source_set_id===task.current_source_set_id&&contract.goal_version===task.goal_version&&contract.task_id===id&&task.current_plan_id===contract.confirmed_plan_id&&op.kind==='ADJUST','ORIGINAL_ORDER_QUERY_REQUIRED','原单尚未安全停止收银，不能重新分析。',409);
+    assertReadyInput('QUOTABLE',session.preload_receipt,session.skill_manifest_sha256);const proposal=await this.proposal(tx,id);
+    return this.reviseCurrent(tx,actor,id,{expected_proposal_version:proposal.version,expected_task_version:task.version,expected_source_set_version:proposal.source_set_version,expected_goal_version:task.goal_version,instruction:'用户明确停止过期原单的新收银；保留原单查询及晚付退款。按原用途和全部资料重新分析，必须审阅差异并重新采用、确认费用；不复用原订单或自动扣款。'},{task,session},operationId);
+  }
+  private async reviseCurrent(tx:Transaction,actor:Actor,id:string,body:Body<'19'>,{task,session}:{task:TaskRow;session:SessionRow},existingOperation?:string){
+    await this.processingConsent(tx);
     invariant(task.current_plan_id,'PROPOSAL_NOT_READY','请先完成当前资料和目标的分析。',409);
     const current=await one<ProposalRow>(tx,'SELECT * FROM p07.schema_proposals WHERE task_id=$1 AND plan_id=$2 AND source_set_id=$3 AND goal_version=$4 ORDER BY version DESC LIMIT 1',[id,task.current_plan_id,task.current_source_set_id,task.goal_version]);
     if(!current)notFound();assertVersion(current.version,body.expected_proposal_version,'proposal_version');
@@ -201,7 +212,7 @@ export class TaskService {
     invariant(!requested||contentHash(requested)!==contentHash(current.content.schema)||goalChanged,'SCHEMA_REVISION_NO_CHANGE','规范与用途没有实际变化。',422);
     const nextGoal=goalChanged?body.new_goal!:task.goal,nextGoalVersion=task.goal_version+(goalChanged?1:0);
     invariant(Number.isSafeInteger(nextGoalVersion),'VERSION_LIMIT','目标版本已超出范围。',409);
-    const op=await operation(tx,actor.owner,'ADJUST',id);
+    const op=existingOperation??await operation(tx,actor.owner,'ADJUST',id);
     const snapshot:SchemaRevision={protocol:'P07-SCHEMA-REVISION-1',base_proposal:current.content,base_content_sha256:current.content_sha256,before_goal:task.goal,after_goal:nextGoal,before_goal_version:task.goal_version,after_goal_version:nextGoalVersion,source_set_id:set.id,source_set_sha256:set.content_sha256,requested_schema:requested,request:body};
     const bytes=Buffer.from(JSON.stringify(snapshot));await this.store.write('sessions/'+session.id+'/control/adjust-'+op+'.json',bytes,8_000_000);
     await tx.query("UPDATE p07.execution_plans SET status='SUPERSEDED' WHERE task_id=$1 AND status<>'SUPERSEDED'",[id]);
