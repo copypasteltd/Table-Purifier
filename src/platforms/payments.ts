@@ -1,3 +1,4 @@
+import {latestPaymentPoll,pollClock,paymentQueryDelayMs,PAYMENT_POLL,paymentPollError,DurablePaymentQueryFailure,type PaymentPollToken} from './payment-polling.js';
 import type { Database,Transaction } from '../db/database.js';
 import { one,insertRow } from '../db/database.js';
 import { assertFence,cleanup,enqueue,type Job } from '../db/queue.js';
@@ -85,14 +86,41 @@ export class PaymentService {
   }
  }
  async reconcile(owner:string,id:string,job?:Job):Promise<Schema['Order']>{
-  const order=await this.db.withOwner(owner,tx=>get<OrderRow>(tx,'orders',id));
-  const fact=await this.adapter(order).queryPayment(id);
-  return this.db.withOwner(owner,async tx=>{const {order:current}=await this.lockOrder(tx,id);if(job)await assertFence(tx,job);
-   // Ignore negative observations started before a later create/update; positive verified payment facts are never lost.
-   if(fact.status!=='CONFIRMED'&&(current.version!==order.version||current.payment_status==='CONFIRMED'))return this.commerce.currentOrderView(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},current);
-   await this.commerce.applyPayment(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},current,fact);
-   await tx.query('UPDATE p07.payment_attempts SET state=$2,provider_order_ref=$3,last_checked_at=now() WHERE order_id=$1',[id,fact.status,fact.providerReference]);
-   return this.commerce.currentOrderView(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},await get<OrderRow>(tx,'orders',id));});
+  const prepared=await this.db.withOwner(owner,async tx=>{
+   if(job)await assertFence(tx,job);const order=await get<OrderRow&{created_at:Date}>(tx,'orders',id),attempt=await latestPaymentPoll(tx,id),now=await pollClock(tx);
+   if(job&&(order.payment_status==='CONFIRMED'||!attempt)){await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL WHERE id=$1",[job.id]);return {order,skip:true,token:null};}
+   const running=attempt?.query_inflight&&attempt.query_started_at&&attempt.query_started_at.getTime()+PAYMENT_POLL.inflight_ms>now;
+   if(running){if(job)await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL WHERE id=$1",[job.id]);return {order,skip:true,token:null};}
+   if(!attempt)return {order,skip:false,token:null};
+   invariant(attempt.query_generation<Number.MAX_SAFE_INTEGER,'PAYMENT_POLL_INVALID','原单查询代次已超出范围。',503);const token:PaymentPollToken={attempt_id:attempt.id,generation:attempt.query_generation+1};
+   await tx.query('UPDATE p07.payment_attempts SET query_generation=$2,query_inflight=true,query_started_at=$3,query_next_at=$4 WHERE id=$1',[attempt.id,token.generation,new Date(now),new Date(now+PAYMENT_POLL.inflight_ms)]);return {order,skip:false,token};
+  });
+  if(prepared.skip){if(job)return this.commerce.orderView(prepared.order);return this.db.withOwner(owner,async tx=>this.commerce.currentOrderView(tx,{owner,identity:'',provider:prepared.order.provider,appAlias:prepared.order.app_alias},await get<OrderRow>(tx,'orders',id)));}
+  try{
+   const fact=await this.adapter(prepared.order).queryPayment(id);
+   return await this.db.withOwner(owner,async tx=>{const {order:current}=await this.lockOrder(tx,id);if(job)await assertFence(tx,job);
+    const attempt=prepared.token?await latestPaymentPoll(tx,id):undefined,owns=!prepared.token||attempt?.id===prepared.token.attempt_id&&attempt.query_generation===prepared.token.generation;
+    // Older negative observations never overwrite a newer query, create, callback or confirmed payment.
+    const ignore=fact.status!=='CONFIRMED'&&(!owns||current.version!==prepared.order.version||current.payment_status==='CONFIRMED');
+    if(!ignore)await this.commerce.applyPayment(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},current,fact);
+    if(attempt&&owns){const now=await pollClock(tx),next=new Date(now+paymentQueryDelayMs(prepared.order.created_at.getTime(),0,now));
+     if(!ignore)await tx.query('UPDATE p07.payment_attempts SET state=$2,provider_order_ref=$3,last_checked_at=$4 WHERE id=$1',[attempt.id,fact.status,fact.providerReference,new Date(now)]);
+     await tx.query('UPDATE p07.payment_attempts SET query_inflight=false,query_finished_at=$2,query_next_at=$3,query_failures=0,query_error_code=NULL WHERE id=$1',[attempt.id,new Date(now),next]);
+    }
+    const view=await this.commerce.currentOrderView(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},await get<OrderRow>(tx,'orders',id));
+    if(job)await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL,last_error_code=NULL WHERE id=$1",[job.id]);return view;
+   });
+  }catch(error){
+   if(!prepared.token||error instanceof AppError&&error.code==='WORKER_FENCE_LOST')throw error;
+   const saved=await this.db.withOwner(owner,async tx=>{const {order}=await this.lockOrder(tx,id);if(job)await assertFence(tx,job);const attempt=await latestPaymentPoll(tx,id);if(!attempt||attempt.id!==prepared.token!.attempt_id||attempt.query_generation!==prepared.token!.generation||order.payment_status==='CONFIRMED'){
+    if(attempt?.id===prepared.token!.attempt_id&&attempt.query_generation===prepared.token!.generation)await tx.query('UPDATE p07.payment_attempts SET query_inflight=false,query_finished_at=clock_timestamp() WHERE id=$1',[attempt.id]);
+    if(job)await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL,last_error_code='PAYMENT_QUERY_SUPERSEDED' WHERE id=$1",[job.id]);return {deferred:false,order};}
+    const now=await pollClock(tx),failures=Math.min(PAYMENT_POLL.max_failures,attempt.query_failures+1),next=new Date(now+paymentQueryDelayMs(prepared.order.created_at.getTime(),failures,now));
+    await tx.query('UPDATE p07.payment_attempts SET query_inflight=false,query_finished_at=$2,query_next_at=$3,query_failures=$4,query_error_code=$5 WHERE id=$1',[attempt.id,new Date(now),next,failures,paymentPollError(error)]);
+    if(job)await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL,last_error_code='PAYMENT_QUERY_DEFERRED' WHERE id=$1",[job.id]);return {deferred:true,order};
+   });
+   if(saved.deferred)throw new DurablePaymentQueryFailure(error);if(job)return this.commerce.orderView(saved.order);return this.db.withOwner(owner,async tx=>{const current=await get<OrderRow>(tx,'orders',id);return this.commerce.currentOrderView(tx,{owner,identity:'',provider:current.provider,appAlias:current.app_alias},current);});
+  }
  }
  async notify(provider:Schema['Provider'],raw:Buffer,headers:Record<string,string|undefined>):Promise<void>{
   const adapter=this.platforms.get(provider);invariant(adapter,'PAYMENT_NOT_CONFIGURED','回调通道未配置。',503);
@@ -157,7 +185,7 @@ export class PaymentService {
   });
  }
  async process(job:Job):Promise<void>{
-  if(job.kind==='PAYMENT_QUERY')await this.reconcile(job.owner_id,job.payload.order_id!,job);
+  if(job.kind==='PAYMENT_QUERY'){try{await this.reconcile(job.owner_id,job.payload.order_id!,job);}catch(error){if(!(error instanceof DurablePaymentQueryFailure))throw error;}return;}
   else if(job.kind==='REFUND'||job.kind==='REFUND_QUERY')await this.refund(job,job.kind==='REFUND_QUERY');
   else invariant(false,'PAYMENT_JOB_INVALID','资金任务类型无效。',503);
   await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL WHERE id=$1",[job.id]);});

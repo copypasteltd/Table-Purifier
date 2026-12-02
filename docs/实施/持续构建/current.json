@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R018",
+  "round": "R019",
   "full_goal_complete": false,
-  "code_baseline": "06f37ed30c25690c074a725c17c18ed51d948be5",
+  "code_baseline": "de68424732b9d0a3829d95c4c7cc4f7427209e85",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R018-verification.json",
+  "last_evidence": "R019-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -240,11 +240,12 @@
     {
       "id": "G25",
       "title": "每日通道对账及未决运营处理未接通",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_ORIGINAL_QUERY_AND_LATE_SETTLEMENT_SUBSET",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_FAIR_ORIGINAL_QUERY_BACKOFF_SUBSET",
       "evidence": [
-        "R013-verification.json"
+        "R013-verification.json",
+        "R019-verification.json"
       ],
-      "remaining": "Historical PENDING/UNKNOWN original-reference polling survives the 24-hour age boundary with success backoff; duplicate late-money and idle-cleanup refund processing use one original-unit reference locally. Authorized bill adapters, daily per-channel/per-unit reconciliation, unresolved operator queues/audited compensation, polling fairness/failure backoff, duplicate external charges and live money remain open."
+      "remaining": "Original PENDING/UNKNOWN payment lookup now has bounded earliest-due discovery, latest-attempt scope, transactional scheduling dedupe, durable finite failure backoff, explicit in-flight generations, atomic fact/backoff plus job completion, superseded-result and job-fence protection. Refund discovery orders by last observation and skips active original REFUND/REFUND_QUERY jobs. Authorized bill adapters, daily per-channel/per-unit reconciliation, full refund-query failure backoff/fairness, unresolved operator queues/audited compensation, continuous-load fairness/performance, comprehensive crash acceptance, duplicate external charges and live money remain open."
     },
     {
       "id": "G26",
@@ -306,7 +307,8 @@
         "R015-verification.json",
         "R016-verification.json",
         "R017-verification.json",
-        "R018-verification.json"
+        "R018-verification.json",
+        "R019-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -685,7 +687,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R013-verification.json"
+        "R013-verification.json",
+        "R019-verification.json"
       ]
     },
     {
@@ -734,6 +737,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R019-verification.json"
       ]
     },
     {
@@ -1063,6 +1069,9 @@
         "V06",
         "V13",
         "V14"
+      ],
+      "local_evidence": [
+        "R019-verification.json"
       ]
     },
     {
@@ -1297,7 +1306,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R013-verification.json"
+        "R013-verification.json",
+        "R019-verification.json"
       ]
     },
     {
@@ -1343,6 +1353,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R019-verification.json"
       ]
     },
     {
@@ -1650,6 +1663,9 @@
         "V06",
         "V13",
         "V14"
+      ],
+      "local_evidence": [
+        "R019-verification.json"
       ]
     },
     {
@@ -1780,7 +1796,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R013-verification.json"
+        "R013-verification.json",
+        "R019-verification.json"
       ]
     },
     {
@@ -1987,6 +2004,9 @@
         "V04",
         "V05",
         "V09"
+      ],
+      "local_evidence": [
+        "R019-verification.json"
       ]
     },
     {

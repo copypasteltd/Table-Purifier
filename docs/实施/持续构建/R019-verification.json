@@ -1,0 +1,345 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R019",
+  "date": "2026-12-03",
+  "baseline": "de68424732b9d0a3829d95c4c7cc4f7427209e85",
+  "phase": "IN_PROGRESS",
+  "scope": "FAIR_ORIGINAL_PAYMENT_QUERY_AND_DURABLE_BACKOFF_LOCAL_SUBSET_NOT_DAILY_BILL_RECONCILIATION",
+  "checks": [
+    {
+      "command": "initial typecheck/backend build plus original order expiry and trade admission suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 41,
+      "tests_failed": 0
+    },
+    {
+      "command": "initial native original-query and independent policy suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 12,
+      "native_cases": 8,
+      "policy_cases": 4
+    },
+    {
+      "command": "extended original-query and prior expiry/admission suites",
+      "status": "FAILED_SYNTHETIC_GLOBAL_CANDIDATE_AND_CLAIM_ISOLATION",
+      "exit_code": 1,
+      "test_files": 4,
+      "tests_failed": 2,
+      "tests_passed": 54,
+      "reason": "Earlier fixture owners left UNKNOWN originals eligible for the global worker candidate/claim functions. A later fixture observed 19 own candidates instead of 20 and claimed another original job. Deferred only prior synthetic attempts and retired their jobs in afterEach; production ordering, roles, assertions and timeouts were not weakened."
+    },
+    {
+      "command": "corrected original-query fairness, refund discovery, lease recovery and independent policy suites",
+      "status": "PASS_SOURCE_BEFORE_FINAL_POSTCOMMIT_COMPLETION_REFINEMENT",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 17,
+      "tests_failed": 0,
+      "native_cases": 13,
+      "policy_cases": 4,
+      "facts": [
+        "47 original unresolved payments rotate through bounded 20/20/7 discovery after failures; metadata contains only fixed codes and no provider text.",
+        "Concurrent maintenance/scheduling deduplicates exact original jobs under owner-scoped locks and excludes active work; worker discovery is content-free and inaccessible to the application role.",
+        "Historical/recent intervals, finite backoff and failure cap, successful reset, explicit same-timestamp in-flight state, generation recovery and atomic job completion preserve monetary axes.",
+        "Pre/post-lookup fence loss, older negative results or errors, mismatched units and late original confirmed payment are tested without opening new checkout.",
+        "Expired exhausted original leases can recover; refund candidate ordering and active REFUND/REFUND_QUERY exclusions create no refund submits."
+      ]
+    },
+    {
+      "command": "final typecheck and backend build after returning committed superseded-job outcome without another database read",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "scope": "TYPE_AND_BACKEND_BUILD_ONLY"
+    },
+    {
+      "command": "source/generated/retained-design/media identities",
+      "status": "PASS",
+      "exit_code": 0,
+      "source_files": 12,
+      "errors": []
+    },
+    {
+      "command": "documentation, Python document tools and preserved frozen baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "docs_checks_passed": 2808,
+      "docs_checks_failed": 0,
+      "links_checked": 360,
+      "python_tests": 11,
+      "frozen_checks_passed": 2382,
+      "frozen_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_SOURCE_RETAINED_MEDIA_AND_FROZEN_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-68022e408f22419e",
+      "durable_result": "runtime/build-progress/R019/final-result.json",
+      "durable_check_log": "runtime/build-progress/R019/final-check.log",
+      "durable_native_log": "runtime/build-progress/R019/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 43,
+      "tests_passed": 601,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T20:45:25.628Z",
+          "finished_at": "2026-12-02T20:58:39.102Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T20:58:39.103Z",
+          "finished_at": "2026-12-02T20:58:42.031Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "native_polling_cases": 13,
+      "policy_cases": 4,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1106634,
+      "douyin_bytes": 1113438
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "2a6404afc56f836c8fef0920573d7068996f125f82d3aaf643dfd06f309cdae5",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-project resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "final numbered inventory/source/generated/retained-design/media identity proof",
+      "status": "PASS",
+      "source_files": 12,
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "errors": []
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-ORIGINAL-PAYMENT-POLL-1",
+    "new_migrations": [
+      "0024_original_payment_query_backoff.sql"
+    ],
+    "new_database_tables": 0,
+    "new_transport_routes": 0,
+    "new_scheduled_tasks": 0,
+    "frozen_business_operations": 56,
+    "candidate_discovery": {
+      "worker_only": true,
+      "fields": [
+        "kind",
+        "owner_id",
+        "resource_id"
+      ],
+      "payment_limit": 20,
+      "refund_limit": 20,
+      "payment_original_statuses": [
+        "PENDING",
+        "UNKNOWN"
+      ],
+      "latest_original_attempt": true,
+      "age_cutoff_drops_unresolved_originals": false,
+      "ordering": [
+        "effective next due",
+        "query_finished_at NULLS FIRST",
+        "original order UUID"
+      ],
+      "active_query_jobs_excluded": true,
+      "exhausted_expired_lease_not_permanent_blocker": true,
+      "refund_ordering": [
+        "last_checked_at or created_at",
+        "refund UUID"
+      ],
+      "active_refund_submit_or_query_excluded": true,
+      "arbitrary_continuous_load_or_per_tenant_fairness_certified": false
+    },
+    "payment_enqueue": {
+      "exact_owner_rls": true,
+      "original_attempt_lock": true,
+      "db_clock_due_recheck": true,
+      "active_original_job_recheck": true,
+      "job_and_inflight_reservation_same_transaction": true,
+      "reservation_ms": 90000,
+      "job_payload_fields": [
+        "order_id"
+      ],
+      "creates_new_checkout": false
+    },
+    "backoff": {
+      "recent_order_window_ms": 86400000,
+      "recent_base_ms": 30000,
+      "historical_base_ms": 3600000,
+      "failure_delay": "min(21600000, base * 2 ** max(0, consecutive_failures - 1))",
+      "max_delay_ms": 21600000,
+      "max_failure_count": 16,
+      "cap_stops_querying": false,
+      "success_resets_failures": true,
+      "manual_original_queries_blocked_by_background_backoff": false,
+      "explicit_query_inflight": true,
+      "monotonic_generation": true,
+      "started_finished_next_timestamps": true,
+      "fixed_error_categories": [
+        "QUERY_UNAVAILABLE",
+        "FACT_REJECTED",
+        "QUERY_FAILED"
+      ],
+      "provider_error_text_persisted": false
+    },
+    "concurrency": {
+      "fence_before_external_lookup": true,
+      "fence_recheck_before_write": true,
+      "positive_verified_original_fact_not_dropped_due_to_query_age": true,
+      "old_negative_cannot_overwrite_new_order_version_or_query_generation": true,
+      "stale_failure_cannot_rewrite_current_generation_schedule": true,
+      "old_job_fence_loss_does_not_update_new_lease": true,
+      "equal_start_finish_timestamp_not_used_as_inflight_truth": true,
+      "crashed_query_generation_recoverable_after_ms": 90000,
+      "original_job_done_atomic_with_fact_or_failure_schedule": true,
+      "durable_failure_does_not_enter_generic_30_second_retry": true,
+      "superseded_old_job_does_not_require_postcommit_view_read": true
+    },
+    "money": {
+      "query_failure_changes_payment_state": false,
+      "query_failure_changes_original_amount_or_unit": false,
+      "query_failure_creates_refund_or_grant": false,
+      "new_order_or_checkout_submitted": false,
+      "original_facts_still_require_channel_app_reference_amount_unit_validation": true,
+      "late_positive_uses_existing_original_unit_refund_policy": true
+    },
+    "refund_subset": {
+      "discovery_order_and_active_work_exclusion_only": true,
+      "new_refund_reference_created": false,
+      "refund_submit_retry_semantics_changed": false,
+      "complete_refund_failure_backoff": false,
+      "atomic_refund_schedule_and_full_live_acceptance": false
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0024_original_payment_query_backoff.sql",
+      "bytes": 2736,
+      "sha256": "93862bec26a9625a1655e561772e6d32403a9e7be8b8e2b9f9fa5dbbf8636e0c"
+    },
+    {
+      "path": "src/platforms/payment-polling.ts",
+      "bytes": 3861,
+      "sha256": "c68d261172d35852fb61aa4a13dcd79843c7ca1b2b1c92ed55bbc7c6b05ce207"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 20646,
+      "sha256": "587c72fc2b8a42bb467c8ac8590a485260847f84b0f1cd82e88d0ffe08b96eae"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 54954,
+      "sha256": "02aa64bc9cf10616afce0b29ef8969a6d798c1b540414dea5f1d27a6a46acdf3"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6686,
+      "sha256": "d8a983020ac7400122c1a3c8d11c75f62c310ae289116bba1b7e8ba0cd873265"
+    },
+    {
+      "path": "tests/integration/payment-polling.test.ts",
+      "bytes": 19948,
+      "sha256": "964b6ffc6272c10bd41b9830b36f40f72c5b1d3aa23d00637312e33f939fb4bc"
+    },
+    {
+      "path": "tests/unit/payment-polling.test.ts",
+      "bytes": 2578,
+      "sha256": "c963bbe60ef8bb8cd3bd37639f58ff0fc81464e9d14b69f31c82b3ab9d8250d4"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54629,
+      "sha256": "982e90cc7f832957a5c6545cceeb0a0b48affaddbb6dfd2de0dcd521fe7f33e8"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54632,
+      "sha256": "7202603447d08456affbc1af77452efc88470889147104ba2f957b25668f4a0c"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 22685,
+      "sha256": "e9a5a2d4ff9fb9cd8bce68cb615d9db29d662b777825342a1a07b30392909ce6"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 44490,
+      "sha256": "5ed914c0aa1313945600feace2c3d4ed12f1032228067cf36131f6c795c6e60e"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+      "bytes": 221642,
+      "sha256": "a13e4cea15a81bac0b08d42e5df5e3ae8479c81cfe972bc19a80969e35a1a213"
+    }
+  ],
+  "media": {
+    "scope": "R018_ACTUAL_NATIVE_SOURCE_SYNTHETIC_PREVIEW_BYTES_RETAINED_NO_NEW_CAPTURE",
+    "ui_changed": false,
+    "preview_changed": false,
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+    "retained_layout_cases": 344,
+    "retained_interaction_regressions": 242,
+    "retained_media_files": 102,
+    "retained_screenshots": 38,
+    "retained_video_seconds": 145.32,
+    "recaptured_this_round": false,
+    "old_receipts_preserved": true
+  },
+  "remaining": [
+    "G25 only locally verifies original-payment read-poll scheduling/backoff and limited refund discovery. Authorized daily per-channel/per-unit bill reconciliation, unresolved operator queues and audited compensation remain open.",
+    "Full refund-query persistent failure backoff, atomic refund scheduling under all races, duplicate external charges and real original-channel funds acceptance remain open.",
+    "Fairness means bounded earliest-due finite-backlog rotation; continuous arrival, per-tenant/provider quotas, maximum scale, long-running load and every crash boundary remain independently unverified.",
+    "Manual original queries bypass background next_at except the in-flight dedupe window under existing API access/rate guards; no production guarantee of provider-side throttling, outage recovery or absence of infrastructure logs is inferred.",
+    "Other numbered gaps and V01-V15 remain tracked; no deployment, platform submission, real payment, new scheduler or sales."
+  ],
+  "not_run": [
+    "live original payment/refund channels",
+    "daily bill adapters or complete financial reconciliation",
+    "native-device or new UI acceptance",
+    "maximum-load or continuous-arrival fairness/long-stability tests",
+    "exhaustive failure/privacy/financial-retention acceptance",
+    "deployment or platform submission",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_SUBSET_VERIFIED",
+    "test_files": 43,
+    "passed": 601,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 12,
+    "host_sha256": "2a6404afc56f836c8fef0920573d7068996f125f82d3aaf643dfd06f309cdae5",
+    "owned_processes_observed": 0,
+    "ui_or_media_changed": false
+  }
+}

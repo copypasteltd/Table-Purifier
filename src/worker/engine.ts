@@ -1,3 +1,4 @@
+import {scheduleOriginalPaymentQuery} from '../platforms/payment-polling.js';
 import {approvedIssueReview} from '../domain/issue-review-service.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Database,Transaction } from '../db/database.js';
@@ -54,7 +55,7 @@ export class WorkerEngine {
   if(['PAYMENT_QUERY','REFUND','REFUND_QUERY','DELETION'].includes(job.kind)){
    try{if(job.kind==='DELETION')await new DeletionWorker(this.db,this.store).execute(job);
     else{invariant(this.payments,'PAYMENT_NOT_CONFIGURED','资金处理服务尚未配置。',503);await this.payments.process(job);}}
-   catch(error){this.report(error);await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);
+   catch(error){if(error instanceof AppError&&error.code==='WORKER_FENCE_LOST')return;this.report(error);await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);
     if(job.kind==='DELETION'&&job.attempts>=3){
      await tx.query("UPDATE p07.deletion_requests SET status='PARTIAL_FAILED',remaining_categories='[\"REQUESTED_CONTENT\"]' WHERE id=$1",[job.payload.deletion_id]);
      await tx.query("UPDATE p07.operations SET status='FAILED',error_code='DELETION_PURGE_FAILED',finished_at=now() WHERE id=$1",[job.operation_id]);
@@ -477,6 +478,7 @@ export class WorkerEngine {
   try{await new StorageReclaimer(this.db,this.store,this.runtime).maintain(error=>this.report(error));}catch(error){this.report(error);}
   const candidates=(await this.db.pool.query<{kind:string;owner_id:string;resource_id:string}>('SELECT * FROM p07.maintenance_candidates()')).rows;
   for(const candidate of candidates)await this.db.withOwner(candidate.owner_id,async tx=>{
+   if(candidate.kind==='PAYMENT_QUERY'){await scheduleOriginalPaymentQuery(tx,candidate.owner_id,candidate.resource_id);return;}
    await enqueue(tx,candidate.owner_id,candidate.kind,`poll:${candidate.kind}:${candidate.resource_id}:${Math.floor(Date.now()/30_000)}`,
     candidate.kind==='PAYMENT_QUERY'?{order_id:candidate.resource_id}:{refund_id:candidate.resource_id});
   });

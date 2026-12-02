@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R019原单查询公平调度与持久退避 / Fair original-payment polling and durable backoff
+
+- 前向0024为原payment_attempt增加query代次、显式inflight、开始／完成／next_at、封顶失败数和固定错误code；付款事实、原金额／单位、权益与原商户引用不混入调度状态。
+  Forward migration 0024 adds query generations, explicit in-flight state, start/finish/next times, capped failures and fixed error categories to original attempts, separate from funds, units, sold rights and merchant references.
+- Worker-only候选按最新原attempt最早到期排序，支付／退款各最多20；支付owner事务锁重核due／同单活动job，入队与预约同提交，退款发现按last observation并排除既有原REFUND／QUERY。失败不再凭旧updated_at反复占额。
+  Worker-only discovery selects latest-attempt/earliest-due originals, at most 20 per payment/refund kind. Owner-scoped transactional due/active-job rechecks dedupe payment dispatch; refund discovery uses last observation and excludes active original refund work instead of repeatedly selecting old updated rows.
+- 原查询基础30秒／历史1小时，失败有界翻倍至6小时／计数16但不放弃未知款；query facts或失败调度与原job DONE原子。inflight避免同毫秒误判，代次／version拒旧负观察，fence在外查前及写回重核；晚到实付仍验证并保留，旧失败只结束自身。
+  Query intervals start at 30 seconds or one hour for historical orders; bounded exponential failures cap at six hours/count 16 without declaring unpaid. Facts or failure schedules commit with original-job completion. Explicit in-flight state prevents timestamp collisions, generations/versions fence stale negatives, and job fences guard external lookup/writeback. Verified late positives survive; old failures end only their own job.
+- 13项原生DB与4项有限域／独立策略表测试及原单／交易41项回归通过。一次2失败为跨用例合成未决单干扰全局candidate／claim，仅隔离夹具而不改生产排序／限时。最终整轮测试、构建、源码／保留媒体与资源身份见R019机器记录。
+  Local evidence covers 13 native-database and four finite-domain/independent policy-table cases plus 41 original expiry/admission regressions. Two earlier failures came from synthetic unresolved orders leaking across tests; only fixture isolation changed, not production ordering or deadlines. Full checks/builds and source/retained-media identities are in the R019 receipt.
+- 本轮后台改动不改双端UI或冻结接口／Skill／旧迁移，现有R018媒体与设计证据不重写。每日账单、完整退款查询退避、运营工作台、持续高负载及真实资金／平台／设备接受仍未完成，无部署、定时任务、提审或启售。
+  This backend round changes no native UI, frozen interfaces/Skill or old migrations; R018 media/design bytes remain intact. Daily bills, complete refund-query backoff, operations, continuous-load and live funds/platform/device acceptance remain open, with no deployment, scheduled task, submission or sales.
+
 ### 2026-12-03 — R018范围问题复核与新分析 / Fieldless issue recheck and original-schema reanalysis
 
 - 为无字段的跨字段规则、重复识别键和整批条数问题提供独立范围复核：Host重编原规则、枚举完整同键组／全批，最多5条样本不冒充范围，原问题继续OPEN。
