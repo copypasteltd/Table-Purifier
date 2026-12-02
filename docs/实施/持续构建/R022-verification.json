@@ -1,0 +1,352 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R022",
+  "date": "2026-12-03",
+  "baseline": "62c567704432cdbaaae50559ae61dee3a1cb25ee",
+  "phase": "IN_PROGRESS",
+  "scope": "OPERATOR_NORMALIZED_OWNER_APP_CHANNEL_UNIT_BUSINESS_DAY_READ_ONLY_STATEMENT_COMPARISON_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "initial exact comparison policy tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 12,
+      "tests_failed": 0
+    },
+    {
+      "command": "initial native statement fixture typecheck",
+      "status": "FAILED_NULLABLE_ARRAY_ASSERTION",
+      "exit_code": 2,
+      "reason": "A newly added fixture directly accessed a possibly absent statement-result array element. Replaced the cross-owner empty-result assertion with an explicit database-owner mismatch rejection and added the same-snapshot owner-context guard; did not weaken production isolation or TypeScript checks."
+    },
+    {
+      "command": "initial native original-unit comparison suite",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 12,
+      "tests_failed": 0
+    },
+    {
+      "command": "expanded final response schema and native statement suite",
+      "status": "FAILED_REFINED_SCHEMA_PICK_MODULE_LOAD",
+      "exit_code": 1,
+      "test_files": 2,
+      "suites_failed": 2,
+      "tests_executed": 0,
+      "reason": "Zod .pick() rejects an object schema containing superRefine at module load. Replaced only the response scope with an independent strict object. Request calendar/unit/reference superRefine checks remain intact; no skipped tests or relaxed deadlines."
+    },
+    {
+      "command": "final exact comparison policy and native statement suites",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 27,
+      "tests_failed": 0,
+      "native_database_cases": 14,
+      "policy_cases": 13,
+      "facts": [
+        "Only the independent configured operator token can access the comparison route; ordinary customer tokens, absent configuration, foreign database owner contexts and nonexistent accounts are rejected.",
+        "One bounded owner/app/provider/unit/Shanghai-day MVCC snapshot compares local ledger/original facts and linked cross-day original payment multiplicity; overflow rejects instead of returning partial matches.",
+        "Exact original-unit BigInt totals keep payment/refund separate and exclude wrong local units/providers without implicit conversion. Duplicate source lines remain counted and flagged.",
+        "Missing input/local rows, duplicate facts/original charges, original state/amount/unit/date drift and refund terminal contradictions are detected without settlement.",
+        "Boundary dates, leap days, equivalent offsets, 27 finite amount/status/day combinations, input permutations, safe-integer sum overflow and strict unverified response authority are tested.",
+        "Database READ ONLY transactions and before/after snapshots of nine financial/rights/queue/metadata tables show no writes; repeated requests do not create reconciliation_runs or cached financial acceptance."
+      ]
+    },
+    {
+      "command": "final targeted typecheck and backend build",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0
+    },
+    {
+      "command": "source/generated/retained-design/media identities and documentation checks",
+      "status": "PASS",
+      "exit_code": 0,
+      "source_files": 12,
+      "docs_checks_passed": 2897,
+      "docs_checks_failed": 0,
+      "links_checked": 373,
+      "errors": []
+    },
+    {
+      "command": "Python document tools and preserved frozen baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "python_tests": 11,
+      "frozen_checks_passed": 2382,
+      "frozen_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_TOOLS_AND_FROZEN_STATIC_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-1294265a45b448d5",
+      "durable_result": "runtime/build-progress/R022/final-result.json",
+      "durable_check_log": "runtime/build-progress/R022/final-check.log",
+      "durable_native_log": "runtime/build-progress/R022/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 50,
+      "tests_passed": 682,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T23:19:31.948Z",
+          "finished_at": "2026-12-02T23:37:11.976Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T23:37:11.978Z",
+          "finished_at": "2026-12-02T23:37:15.087Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "native_statement_cases": 14,
+      "policy_cases": 13,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1112907,
+      "douyin_bytes": 1119714
+    },
+    {
+      "check": "final documentation and generated/retained-media identity proof",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "source_files": 12,
+      "checks_passed": 2897,
+      "checks_failed": 0,
+      "links_checked": 373,
+      "media_files": 108,
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "80c0962550a83bdcd211f3f4aa42e5d5a8c8946b31a125aa04ae4b8118a2d41f",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-project resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-STATEMENT-COMPARISON-1",
+    "new_migrations": [],
+    "new_database_tables": 0,
+    "new_transport_routes": 1,
+    "new_scheduled_tasks": 0,
+    "frozen_business_operations": 56,
+    "route": "/transport/v1/operator/statement-comparisons",
+    "method": "POST",
+    "mode": "READ_ONLY_PREVIEW",
+    "authority": "OPERATOR_NORMALIZED_UNVERIFIED",
+    "authorization": {
+      "independent_operator_bearer_hash": true,
+      "configured_hash_lowercase_SHA256_required": true,
+      "ordinary_customer_token_cannot_authorize": true,
+      "owner_parameter_available_only_after_operator_check": true,
+      "rls_context_and_original_owner_rechecked_in_snapshot": true,
+      "nonexistent_account_rejected_not_empty_accepted": true,
+      "no_new_fine_grained_operator_roles_or_approval_claimed": true
+    },
+    "request": {
+      "strict_additional_properties_rejected": true,
+      "source_kind": "OPERATOR_NORMALIZED_OWNER_DAY",
+      "source_sha256_is_declaration_not_verified_source": true,
+      "declared_complete_and_confirm_readonly_required": true,
+      "settled_row_status": "SUCCEEDED",
+      "kinds": [
+        "PAYMENT",
+        "REFUND"
+      ],
+      "max_rows": 500,
+      "app_scope_explicit": true,
+      "original_unit_scope_explicit": true,
+      "alipay_only_CNY_FEN": true,
+      "timezone": "Asia/Shanghai",
+      "business_day_left_closed_right_open": true,
+      "calendar_years": [
+        2000,
+        2099
+      ],
+      "timezone_offsets_and_leap_days_validated": true,
+      "merchant_references_lowercase_p07_32hex": true,
+      "refund_rows_require_original_refund_reference": true,
+      "negative_fractional_unsafe_zero_money_rejected": true
+    },
+    "snapshot": {
+      "single_parameterized_SQL_MVCC_statement": true,
+      "transaction_read_only": true,
+      "account_exists_and_context_owner_same_snapshot": true,
+      "local_day_ledger_plus_referenced_keys": true,
+      "selected_originals_include_linked_cross_day_payments": true,
+      "cross_day_associations_not_in_day_totals": true,
+      "max_ledger_rows": 1000,
+      "max_original_orders": 1500,
+      "max_refund_requests": 2000,
+      "limits_use_plus_one_sentinels": true,
+      "overflow_rejects_413_without_partial_report": true,
+      "no_customer_task_source_analysis_or_refund_reason_read": true,
+      "whole_channel_daily_acceptance_claimed": false,
+      "all_owners_or_all_unledgered_orders_covered": false
+    },
+    "comparison": {
+      "exact_BigInt_separate_payment_refund_totals": true,
+      "total_projection": "DECIMAL_INTEGER_STRINGS",
+      "wrong_provider_or_unit_excluded_from_original_unit_totals": true,
+      "duplicate_statement_facts_and_original_references_preserved_and_flagged": true,
+      "local_original_payment_multiplicity_includes_selected_cross_day_facts": true,
+      "missing_rows_both_directions": true,
+      "original_channel_app_unit_state_amount_and_day_checked": true,
+      "refund_failed_or_unknown_versus_positive_statement_reported": true,
+      "provider_fact_keys_in_output": "SHA256_ONLY",
+      "row_order_independent_logical_hashes": true,
+      "comparison_hash_includes_observation_time": true,
+      "hashes_are_not_signatures_or_provenance": true,
+      "difference_count_is_statement_difference_rows_plus_local_difference_rows": true,
+      "strict_response_non_authority_constants": true
+    },
+    "non_mutation": {
+      "provider_calls": 0,
+      "external_bill_fetches": 0,
+      "filesystem_writes": 0,
+      "orders_ledger_refunds_rights_jobs_operations_events_or_audit_writes": 0,
+      "idempotency_or_recovery_journal": false,
+      "reconciliation_runs_persisted": false,
+      "reconciled_success_or_financial_acceptance_flag_created": false,
+      "no_financial_compensation_or_monetary_repair": true,
+      "no_checkout_refund_resubmission_or_grant_authorized": true,
+      "does_not_certify_infrastructure_logs_or_legal_retention": true
+    }
+  },
+  "source_files": [
+    {
+      "path": "src/api/server.ts",
+      "bytes": 24737,
+      "sha256": "e7bf91bf68856e4c8567f3bdc63eaae9db47adb0e9b40f45fb4f3b2ce9a6b10a"
+    },
+    {
+      "path": "src/api/statement-comparison-routes.ts",
+      "bytes": 1212,
+      "sha256": "bc8da022ca0db508caf7b9998b5cdb94f3dbde96f486e7205ee7e375ccf9f272"
+    },
+    {
+      "path": "src/domain/statement-comparison.ts",
+      "bytes": 3139,
+      "sha256": "bcb782c223ceb18761e9d2ecd61c85f09aabc78b0c3db3a6a1ef9fefc1d64b9f"
+    },
+    {
+      "path": "src/shared/statement-comparison.ts",
+      "bytes": 15374,
+      "sha256": "38065809252fe344ef0a488b30137369baa4fb9aedd5abe1e0d6997268474300"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6849,
+      "sha256": "91cb378e4841c692bf3f36ae977937e95e0875ca087e5a8dfc14aa58d3d14948"
+    },
+    {
+      "path": "tests/integration/statement-comparison.test.ts",
+      "bytes": 16294,
+      "sha256": "245ade72d5c273c6f52556ae883a1dbbca4a1f860d483eccb326c44212fcf403"
+    },
+    {
+      "path": "tests/unit/statement-comparison.test.ts",
+      "bytes": 10532,
+      "sha256": "350de1cf6b366cf11bf0fa099bffb57db96a1edab8e34cc862c588fa01b4e6aa"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54798,
+      "sha256": "25c6b74e5a049f8b0adab7f6722c1c23eb73cfa31647d3cb7d4c04ee7d4de39b"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54801,
+      "sha256": "8d870010f41300e5eb6786e783807ddf8bcc3877db3a1dbba24c0883b27146a1"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 22985,
+      "sha256": "3b6688054a6d7860f7f7d255498a2e22e11afb022bfa6abd1e8548fd80776f12"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 47113,
+      "sha256": "a9c762911d4d2802e4f1e8feec13c3afbe8107dfa2b96306db0e1832bdd7b8d1"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R021.json",
+      "bytes": 232152,
+      "sha256": "f6a360ccb90cedd75f636025cb544850c0c6dbc1fa6481a7611230ca1094160b"
+    }
+  ],
+  "media": {
+    "scope": "R021_ACTUAL_NATIVE_SOURCE_SYNTHETIC_PREVIEW_BYTES_RETAINED_NO_NEW_CAPTURE",
+    "ui_changed": false,
+    "preview_changed": false,
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R021.json",
+    "retained_layout_cases": 358,
+    "retained_interaction_regressions": 256,
+    "retained_media_files": 108,
+    "retained_screenshots": 38,
+    "retained_video_seconds": 148.88,
+    "recaptured_this_round": false,
+    "old_receipts_preserved": true
+  },
+  "development_tool_failures": [
+    "An initial guessed src/api/application.ts path was absent; the actual src/application.ts file was subsequently read. This was a tool lookup error, not evidence of target-code absence.",
+    "Initial nullable fixture assertion typecheck and refined-Zod scope .pick() module-load failures remain separately recorded; no input/permission/time-limit weakening or historical receipt rewriting."
+  ],
+  "remaining": [
+    "G25 still needs authorized platform bill retrieval, signature/provenance/completeness verification, safe original-source retention and durable immutable operational audit/report evidence.",
+    "This is one normalized owner/app/provider/unit/day preview, not a whole-channel daily scheduler or finalized reconciliation run. Source authenticity/completeness are always false; no-difference never authorizes funds or production.",
+    "Persistent discrepancy queues, manual adjudication, audited compensation/trusted money repair, proactive positive facts after FAILED and full ledger/reservation/rights/platform-bill joint acceptance remain open.",
+    "Fine-grained operator roles/approvals, maximum-scale query cost, long stability, every fault/lease boundary, live platform funds/devices and financial/privacy/legal retention need independent evidence. Existing operator-token scope and request/body bounds are not such evidence.",
+    "Other numbered gaps and V01-V15 continue; no deployment, scheduled task, platform submission, live payment/refund or sales."
+  ],
+  "not_run": [
+    "authorized platform bill API/download/signature/completeness",
+    "whole-channel daily reconciliation orchestration and persisted operational audit reports",
+    "manual operational compensation or trusted monetary repair",
+    "live original channel funds or native-device acceptance",
+    "maximum-scale performance continuous-load fairness and exhaustive faults",
+    "complete model privacy financial legal-retention acceptance",
+    "deployment platform submission and full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_SUBSET_VERIFIED",
+    "test_files": 50,
+    "passed": 682,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 12,
+    "host_sha256": "80c0962550a83bdcd211f3f4aa42e5d5a8c8946b31a125aa04ae4b8118a2d41f",
+    "owned_processes_observed": 0,
+    "ui_or_media_changed": false,
+    "docs_checks": 2897,
+    "python_tests": 11,
+    "frozen_checks": 2382
+  }
+}

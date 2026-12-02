@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R022归一化账单只读比较 / Read-only normalized statement comparison
+
+- 新增独立运营Bearer下的有界owner／App／渠道／原单位／上海营业日比较入口，strict只接明确SUCCEEDED付款／退款行，来源hash与完整性仅声明。冻结56业务接口／旧迁移、原资金和权益逻辑不改。
+  Adds an independent-operator, bounded owner/app/channel/original-unit/Shanghai-day comparison route. Strict input accepts only explicitly SUCCEEDED payment/refund rows; source digest and completeness are declarations, not verified authority. Frozen 56 business operations/old migrations and original funds/rights remain unchanged.
+- READ ONLY事务内单SQL／MVCC快照核数据库owner与账号存在性，读当日原账本／输入关联及已选原单的跨日付款。超过500账单行／1000账本／1500原单／2000退款请求拒绝，不截断成“无差异”。
+  A READ ONLY transaction and one SQL/MVCC snapshot check database owner/account existence and inspect day facts, referenced originals and selected orders' cross-day payments. Over-limit statements/local scopes fail rather than yielding partial no-difference claims.
+- 固定差异码列fact重复、同原单多收费、缺项、金额／单位／日期／原状态与退款终态矛盾；BigInt分别算付款／退款十进制合计，错渠道单位只列差异不混算。strict响应永远是未验真只读预览，不收付／补偿、不落“对账成功”表或存输入正文。
+  Fixed codes distinguish duplicate facts/original charges, omissions, amount/unit/day/original-status differences and refund contradictions. BigInt totals remain separate decimal strings; wrong-channel/unit rows are not mixed. Strict responses remain unverified read-only previews, without charging/refunding/compensating or persisting statements/reconciled status.
+- 14项原生数据库与13项策略测试通过，涵盖普通用户拒绝、RLS、只读事务、日界／闰日、跨日重复、零资金／权益／队列写和精确大数。初版测试可空断言type错误与refined Zod pick加载失败保留，修明确断言及独立strict scope，不放宽输入或时限。
+  Fourteen native-database and thirteen policy cases pass, covering independent authentication, RLS/read-only transactions, day/leap boundaries, cross-day duplicates, zero financial/rights/queue writes and large exact totals. Initial nullable assertion type errors and refined-Zod pick module-load failures remain recorded and were fixed without relaxing input checks/deadlines.
+- 本轮后台改动保留R021 UI／108项媒体及设计收据原字节，只核身份。授权平台账单获取／验签／完整性、全渠道每日编排、持久运营审计与补偿、真实资金／设备和全故障／容量仍待做；最终整轮结果见R022记录，无部署、定时任务、提审或启售。
+  Backend-only work preserves R021 UI/media/design bytes with identity checks. Authorized platform retrieval/signatures/completeness, whole-channel daily orchestration, durable operational auditing/compensation, live funds/devices and exhaustive faults/capacity remain open; final checks are in R022, with no deployment, scheduled task, submission or sales.
+
 ### 2026-12-03 — R021多笔退款汇总与金额守恒 / Multi-refund overview and exact accounting
 
 - Order附加独立版本refund_summary，单SQL快照读取全部原请求／退款账本／订单计数；逐状态与金额分开，最后成功不会隐藏其他UNKNOWN／处理中请求。0026只增查询索引，冻结合同、旧迁移与历史证据不改。
