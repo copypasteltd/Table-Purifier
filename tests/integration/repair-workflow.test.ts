@@ -17,6 +17,7 @@ import type {Actor} from '../../src/domain/models.js';
 import type {SourceUnit} from '../../src/validation/result.js';
 import type {RepairIntent} from '../../src/worker/repair-intents.js';
 import {AppError} from '../../src/shared/errors.js';
+import {StorageReclaimer,reclaimUnpublishedResults} from '../../src/worker/storage-reclaimer.js';
 
 const contracts=new Contracts(),root=join(PROJECT_ROOT,'runtime/tests','repair-flow-'+newId()),execution=executionFixture();
 let db:Awaited<ReturnType<typeof nativePostgres>>;
@@ -112,6 +113,18 @@ describe('paid bounded repair with native PostgreSQL and explicit model/payment 
   f.engine.publisher.prepare=async(...args)=>{if(!injected){injected=true;throw new AppError('SYNTHETIC_REPAIR_IO',503,'Synthetic publication failure.',{},true);}return prepare(...args);};
   const repair=await f.claim('REPAIR');await f.engine.process(repair,new AbortController().signal);expect(f.calls).toHaveLength(2);expect(f.errors[0]).toMatchObject({code:'SYNTHETIC_REPAIR_IO'});
   await db.admin.query('UPDATE p07.jobs SET available_at=now() WHERE id=$1',[repair.id]);await f.engine.process(await f.claim('REPAIR'),new AbortController().signal);expect(f.calls).toHaveLength(2);expect(f.errors).toHaveLength(1);expect((await f.intent()).status).toBe('SUCCEEDED');await f.cleanup();
+ });
+ it('reclaims closed-runtime residues while rereading all nine published files byte-identically',async()=>{
+  const f=await fixture();await f.engine.process(await f.claim('BATCH'),new AbortController().signal);await f.engine.process(await f.claim('REPAIR'),new AbortController().signal);expect(f.errors).toEqual([]);
+  const files=(await f.tx(t=>t.query('SELECT a.object_key,a.sha256 FROM p07.artifacts a JOIN p07.artifact_sets s ON s.id=a.artifact_set_id WHERE s.run_id=$1 ORDER BY a.name',[f.run.run_id]))).rows;expect(files).toHaveLength(9);await f.cleanup();await f.store.write('sessions/'+f.session.session_id+'/late.txt',Buffer.from('synthetic late runtime residue'));
+  const reclaimer=new StorageReclaimer(db.worker,f.store,{stop:async()=>{}});expect(await reclaimer.session(f.owner,f.session.session_id)).toBe(true);for(const file of files)expect(sha256(await f.store.read(file.object_key))).toBe(file.sha256);await expect(f.store.read('sessions/'+f.session.session_id+'/late.txt')).rejects.toMatchObject({code:'ENOENT'});
+ });
+ it('retains an active publication reservation, discards only an unreferenced terminal half-package and remains safe on repeated cleanup',async()=>{
+  const f=await fixture(),resultId=newId(),artifactSetId=newId(),reservation={resultId,artifactSetId,resultVersion:1,createdAt:new Date().toISOString()},key='results/'+f.owner+'/'+resultId+'/result.json';
+  await db.admin.query('UPDATE p07.runs SET publication_reservation=$2 WHERE id=$1',[f.run.run_id,reservation]);await f.store.write(key,Buffer.from('synthetic half-package'));
+  await expect(db.worker.withOwner(f.owner,t=>reclaimUnpublishedResults(t,f.store,f.owner,f.task.task_id))).rejects.toMatchObject({code:'SESSION_RECLAMATION_BUSY'});expect((await f.store.read(key)).toString()).toBe('synthetic half-package');
+  const current=await f.tx(t=>f.engine.commerce.tasks.readSession(t,f.session.session_id));await f.tx(t=>f.engine.commerce.tasks.closeSession(t,f.actor,f.session.session_id,{expected_version:current.version,reason:'Synthetic canceled publication'}));await db.admin.query("UPDATE p07.jobs SET status='DONE',lease_owner=NULL,lease_until=NULL WHERE owner_id=$1 AND kind='BATCH'",[f.owner]);await f.cleanup();await expect(f.store.read(key)).rejects.toMatchObject({code:'ENOENT'});
+  await f.store.write(key,Buffer.from('synthetic late half-package'));const reclaimer=new StorageReclaimer(db.worker,f.store,{stop:async()=>{}});expect(await reclaimer.session(f.owner,f.session.session_id)).toBe(true);await expect(f.store.read(key)).rejects.toMatchObject({code:'ENOENT'});expect(await reclaimer.session(f.owner,f.session.session_id)).toBe(true);
  });
  it('refuses repair before model execution when the original cumulative budget is exhausted',async()=>{
   const f=await fixture();await f.engine.process(await f.claim('BATCH'),new AbortController().signal);expect(f.errors).toEqual([]);

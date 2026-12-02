@@ -1,3 +1,4 @@
+import {reclaimUnpublishedResults} from './storage-reclaimer.js';
 import type { Database } from '../db/database.js';
 import { one } from '../db/database.js';
 import { assertFence,type Job } from '../db/queue.js';
@@ -26,13 +27,10 @@ export class RuntimeCleaner {
   if(session.status==='CLOSED')return;
   // This is mandatory even if a prior turn/worker reported that it had already exited.
   await this.runtime.stop(id,true);
-  const orphan=await this.db.withOwner(job.owner_id,async tx=>{
-   await assertFence(tx,job);if(!session.run_id||session.result_id)return null;
-   const row=await one<{publication_reservation:{resultId?:string}|null}>(tx,`SELECT r.publication_reservation FROM p07.runs r
-    WHERE r.id=$1 AND NOT EXISTS(SELECT 1 FROM p07.result_versions v WHERE v.run_id=r.id)`,[session.run_id]);
-   return row?.publication_reservation?.resultId??null;
-  });
-  if(orphan)await this.store.discardUnpublishedResult(job.owner_id,orphan);
+   await this.db.withOwner(job.owner_id,async tx=>{
+    if(session.task_id)await get<TaskRow>(tx,'tasks',session.task_id,true);await get<SessionRow>(tx,'agent_sessions',id,true);await assertFence(tx,job);
+    if(session.task_id)await reclaimUnpublishedResults(tx,this.store,job.owner_id,session.task_id);
+   });
   await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);
    await tx.query("UPDATE p07.agent_sessions SET cleanup_status='DELETING' WHERE id=$1",[id]);
    await tx.query("UPDATE p07.runtime_cleanup_jobs SET status='DELETING' WHERE session_id=$1",[id]);});

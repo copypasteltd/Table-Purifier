@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R015账本归属对象回收 / Reclamation of ledger-owned storage objects
+
+- 新增仅worker可调用的有限候选发现，每类最多20项；完成上传接收副本在原上传锁／task→session→upload锁下重新核原件归属、长度和摘要后删除。坏原件、活动传输和仍可完成的RECEIVED上传继续保留，令牌到期不当放弃。
+  Worker-only bounded discovery returns at most 20 candidates per kind. Completed intake copies require the original upload lock and exact source ownership/size/hash readback. Corrupt sources, active transfers and recoverable RECEIVED uploads remain intact; token expiry is not abandonment.
+- 原清理器和残留回收共用发布预留检查，活动Run、结果版本／产物集合／文件引用阻止删除半包。关闭会话残留先停原进程树再清；缺清理作业的终态会话仅排队原清理，已发布九文件摘要回读保持。
+  Normal cleanup and residue reclamation share publication-reservation checks. Active Runs and result/artifact/file references protect half-packages. Closed-session residue cleanup first stops original processes; terminal sessions missing cleanup only queue the ordinary cleanup. Published nine-file readbacks stay byte-identical.
+- 前向0021保留不可撤接收回收标记、检查时间和固定错误码；无正文审计记录对象ID／实际删除数。存储删除先完整有界扫描，再复核精确文件／祖先目录身份，不跟随链接，不递归清空整个runtime。探针归入session-owned staging并在失败路径回收。
+  Forward migration 0021 adds immutable intake-reclamation markers and content-free observations. Removal inventories the exact object within bounds, rechecks file/ancestor identities, follows no links and never clears the whole runtime. Probes live under session-owned staging and clean up on failure paths.
+- 9项回收数据库专项、12项发布／修复回归和8项存储反例通过；首轮仅夹具SQL参数UUID/text推断冲突，修正夹具且保留失败，未放宽生产门禁。最终全量与构建见R015机器记录；本轮后台变更无新界面，核对沿用的双端源／媒体摘要。
+  Nine native-database reclamation cases, twelve publication/repair cases and eight storage boundary cases pass. An initial fixture UUID/text parameter mismatch remains recorded; production gates were unchanged. Final full checks/builds are in the R015 receipt. This backend-only change preserves native UI/media with verified identities.
+- 未知／旧版无归属目录、完整孤儿清单／保留策略、规模公平性、生产隔离／故障恢复与备份演练仍待做。冻结合同／Skill／旧迁移／历史记录不改，无部署、提审或启售。
+  Unknown/legacy unowned directories, comprehensive orphan inventories/retention, scale/fairness, production isolation/fault recovery and backup drills remain open. Frozen contracts/Skill/migrations/evidence remain intact, without deployment, submission or sales.
+
 ### 2026-12-02 — R014私有规范历史与精确复用 / Private schema history and exact-version reuse
 
 - 增加本人私有规范的分页历史、指定完整旧版读取和独立复制运输接口；签名游标固定owner／规范／历史快照，新版追加不挤掉旧页。前向0020拒绝改写版本、错误头指针和停用复活，明确隐私PURGING例外只清所选正文与名称。

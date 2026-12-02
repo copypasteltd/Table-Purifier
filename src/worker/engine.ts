@@ -23,6 +23,7 @@ import { BUDGET,get,type BindingRow,type ContractRow,type PlanRow,type RunRow,ty
 import type { CommerceService } from '../domain/commerce-service.js';
 import {expireIdleSession,settleUnfulfilledOrder} from '../domain/order-expiry.js';
 import { Publisher } from './publication.js';
+import {StorageReclaimer} from './storage-reclaimer.js';
 import { RuntimeCleaner } from './cleanup.js';
 import type { PaymentService } from '../platforms/payments.js';
 import { DeletionWorker } from './deletion.js';
@@ -471,6 +472,7 @@ export class WorkerEngine {
   }
  }
  async maintain():Promise<void>{
+  try{await new StorageReclaimer(this.db,this.store,this.runtime).maintain(error=>this.report(error));}catch(error){this.report(error);}
   const candidates=(await this.db.pool.query<{kind:string;owner_id:string;resource_id:string}>('SELECT * FROM p07.maintenance_candidates()')).rows;
   for(const candidate of candidates)await this.db.withOwner(candidate.owner_id,async tx=>{
    await enqueue(tx,candidate.owner_id,candidate.kind,`poll:${candidate.kind}:${candidate.resource_id}:${Math.floor(Date.now()/30_000)}`,

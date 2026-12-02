@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R014",
+  "round": "R015",
   "full_goal_complete": false,
-  "code_baseline": "a479cd6cc3cc071c9ae25741c3a5b5d01ab41a82",
+  "code_baseline": "ed946bda0ceb8deb18cff432881192cbb56f35b1",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R014-verification.json",
+  "last_evidence": "R015-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -264,9 +264,11 @@
     {
       "id": "G29",
       "title": "孤儿对象、过期接收区与持久化半包统一回收不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "建立仅本项目/本对象的引用与保留策略回收，覆盖intake/staging/未发布结果/孤儿会话；不动已售和已发布文件。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_LEDGER_OWNED_RECLAMATION_SUBSET",
+      "evidence": [
+        "R015-verification.json"
+      ],
+      "remaining": "Worker-only bounded ledger candidate discovery, exact completed-upload intake copy reclamation after original source hash/size/owner verification, immutable intake fence, terminal missing-cleanup queue repair, closed-session residues and unreferenced terminal publication half-packages, session-owned probes and bounded no-follow identity-checked deletion verified locally. Unknown or legacy unowned directories, comprehensive orphan discovery/retention manifests, scan fairness/scale, production process-isolation and full crash/backup-recovery acceptance remain open; published/sold results are not age-based cleanup targets."
     },
     {
       "id": "G30",
@@ -294,7 +296,8 @@
         "R011-verification.json",
         "R012-verification.json",
         "R013-verification.json",
-        "R014-verification.json"
+        "R014-verification.json",
+        "R015-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -733,6 +736,9 @@
         "V03",
         "V07",
         "V10"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1321,6 +1327,9 @@
         "V03",
         "V07",
         "V10"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1705,6 +1714,9 @@
         "V03",
         "V10",
         "V12"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1750,6 +1762,9 @@
         "V08",
         "V10",
         "V14"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1772,6 +1787,9 @@
       ],
       "verification_ids": [
         "V07"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1932,6 +1950,9 @@
       "verification_ids": [
         "V09",
         "V10"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     },
     {
@@ -1946,6 +1967,9 @@
         "V03",
         "V07",
         "V10"
+      ],
+      "local_evidence": [
+        "R015-verification.json"
       ]
     }
   ],

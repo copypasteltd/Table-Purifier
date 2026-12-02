@@ -1,0 +1,345 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R015",
+  "date": "2026-12-02",
+  "baseline": "ed946bda0ceb8deb18cff432881192cbb56f35b1",
+  "phase": "IN_PROGRESS",
+  "scope": "LEDGER_OWNED_INTAKE_TERMINAL_SESSION_AND_UNPUBLISHED_RESULT_RECLAMATION_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "initial storage reclamation plus original upload/publication suites",
+      "status": "FAILED_SYNTHETIC_JOB_UUID_TEXT_PARAMETER_CONFLICT",
+      "job_id": "bash-ebc918c46e3e4d93",
+      "exit_code": 1,
+      "test_files": 3,
+      "tests_passed": 25,
+      "tests_failed": 1,
+      "reason": "The pending-job fixture used the same SQL parameter as inferred uuid and explicit text. Corrected its id parameter with an explicit uuid cast. Production locks, state machine, receipt/hash checks and test timeouts were unchanged."
+    },
+    {
+      "command": "reclamation, publication/repair and storage refusal suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "job_id": "bash-493afd00509c418d",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 29,
+      "reclamation_database_cases": 9,
+      "publication_repair_cases": 12,
+      "storage_boundary_cases": 8,
+      "reason": "Added actual published nine-file hash readback and an active/terminal publication half-package lifecycle. Later final changes recheck ancestors and report actual removals; all suites rerun in the final full check."
+    },
+    {
+      "command": "final storage typecheck and refusal cases after ancestor identity checks",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 8,
+      "tests_failed": 0,
+      "facts": [
+        "Exactly selected session-owned staging roots are included; other sessions and unknown legacy staging remain outside the target.",
+        "Linked ancestor/result/intake and unknown half-package entries refuse deletion; independent linked targets remain unchanged.",
+        "Complete depth-limited scan fails before unlink if too deep; immutable writes and partial oversize upload refusal remain intact."
+      ]
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable Node recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-5d9ea4c5c40e4369",
+      "exit_code": 0,
+      "test_files": 35,
+      "tests_passed": 505,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "reclamation_database_cases": 9,
+      "publication_repair_cases": 12,
+      "storage_boundary_cases": 8,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1047684,
+      "douyin_bytes": 1054386,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T15:13:59.365Z",
+          "finished_at": "2026-12-02T15:23:52.720Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T15:23:52.721Z",
+          "finished_at": "2026-12-02T15:23:56.013Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "durable_result": "runtime/build-progress/R015/final-result.json",
+      "durable_check_log": "runtime/build-progress/R015/final-check.log",
+      "durable_native_log": "runtime/build-progress/R015/final-native-build.log"
+    },
+    {
+      "command": "Python document tools and preserved repository baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "python_tests": 11,
+      "static_checks_passed": 2382,
+      "static_checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_RETAINED_DOCUMENT_SOURCE_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2482,
+      "checks_failed": 0,
+      "links_checked": 348,
+      "captured_pages": 36,
+      "media_files": 84
+    },
+    {
+      "check": "numbered inventory and final source/generated/retained-design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 18
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "6df2cc760fad25319de75c15e735b08047096465fdd94d33c90e9c937e8fdccc",
+      "project_root_matches": true
+    },
+    {
+      "check": "project-owned runtime resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    }
+  ],
+  "implementation": {
+    "forward_migration": "0021_scoped_storage_reclamation.sql",
+    "new_tables": 0,
+    "new_api_routes": 0,
+    "new_native_pages": 0,
+    "discovery": {
+      "worker_only": true,
+      "returned_fields": [
+        "kind",
+        "owner_id",
+        "resource_id"
+      ],
+      "maximum_candidates_per_kind": 20,
+      "per_candidate_owner_rls_recheck": true,
+      "upload_failure_backoff_seconds": 300,
+      "session_recheck_seconds": 3600,
+      "discovery_failure_blocks_original_finance_maintenance": false,
+      "unknown_filesystem_name_is_deletion_authority": false
+    },
+    "completed_upload_copy": {
+      "original_transfer_advisory_lock": true,
+      "row_lock_order": [
+        "task",
+        "session",
+        "upload",
+        "source"
+      ],
+      "exact_session_upload_intake_path": true,
+      "source_id_role_status_owner_path_size_sha256_rechecked": true,
+      "source_reread_before_unlink": true,
+      "other_reference_checks": true,
+      "intake_reclaimed_at_immutable": true,
+      "recovered_old_ack_reuses_original_source": true,
+      "expired_received_token_is_abandonment": false,
+      "missing_or_corrupt_source_keeps_intake": true,
+      "unlink_before_database_rollback_safe_exact_retry": true
+    },
+    "terminal_session": {
+      "same_session_advisory_lock_as_worker": true,
+      "stop_processes_again_before_residue_removal": true,
+      "recheck_closed_and_cleanup_succeeded": true,
+      "pending_ready_leased_jobs_block_reclamation": true,
+      "active_runs_block_half_package_reclamation": true,
+      "missing_terminal_cleanup_queues_original_job_only": true,
+      "closed_session_revived": false,
+      "owned_runtime_roots": [
+        "sessions/<session>",
+        "intake/<session>",
+        "staging/<session>"
+      ]
+    },
+    "unpublished_result": {
+      "same_checks_for_cleaner_and_reclaimer": true,
+      "strict_original_reservation": true,
+      "protected_references": [
+        "result_versions by result/run",
+        "artifact_sets by set/result/run",
+        "artifacts by exact result directory prefix",
+        "other Run reservation with same result ID"
+      ],
+      "active_run_protected": true,
+      "only_nine_allowed_file_names_or_subset": true,
+      "unknown_entry_refuses_selected_result_directory": true,
+      "linked_or_hardlinked_result_file_refused": true,
+      "actual_removed_root_count_only": true,
+      "published_nine_files_hash_readback_preserved": true,
+      "age_based_published_or_sold_result_deletion": false
+    },
+    "filesystem": {
+      "whole_selected_session_inventory_before_unlink": true,
+      "maximum_entries": 10000,
+      "maximum_depth": 40,
+      "bigint_file_and_ancestor_identity_checks": true,
+      "links_followed": false,
+      "internal_links_unlinked_only": true,
+      "whole_runtime_recursive_delete": false,
+      "crash_io_failure_can_leave_partial_selected_deletion": true,
+      "atomic_openat_unlinkat_proof": false
+    },
+    "isolation_probe": {
+      "new_path": "staging/<session UUID>/<probe UUID>/probe.txt",
+      "model_probe_scope_unchanged": true,
+      "finally_covers_scope_preparation_process_and_verification": true,
+      "exact_probe_file_and_own_empty_directory_removed": true,
+      "session_cleanup_recovers_new_format_probe_residue": true,
+      "legacy_unowned_probe_dirs_inferred_safe": false
+    },
+    "audit": {
+      "protocol": "P07-STORAGE-RECLAMATION-1",
+      "retained_fields": [
+        "object UUID",
+        "kind",
+        "status",
+        "fixed reason code",
+        "actual removal counts",
+        "preserved-source/published-result flags"
+      ],
+      "customer_names_paths_text_tokens_recorded": false,
+      "failed_observation_does_not_authorize_deletion": true
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0021_scoped_storage_reclamation.sql",
+      "bytes": 2401,
+      "sha256": "27f401da28845ae9ea9cb37b1b3597c2b6e9fe1b92cc8a901f6fdc9ec85f9824"
+    },
+    {
+      "path": "src/worker/storage-reclaimer.ts",
+      "bytes": 9174,
+      "sha256": "bba4b00a297bf11b92bb0fb658461e9c72669e01a1d5f9a67473b99e7ca1eade"
+    },
+    {
+      "path": "src/worker/cleanup.ts",
+      "bytes": 6621,
+      "sha256": "f3bc05fcc391f2f84f7009684958c9c8f7975b724770be6a9dd55deb13572344"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 54299,
+      "sha256": "cdb2b9a89000b30056c868598f7517140d294536efa52691e00f68c94e1f42b0"
+    },
+    {
+      "path": "src/storage/local-store.ts",
+      "bytes": 15632,
+      "sha256": "f992022cf615ee3d835a8066a693912a3eda1f0546006672da58ee30a07c7844"
+    },
+    {
+      "path": "src/agent/isolation.ts",
+      "bytes": 11534,
+      "sha256": "135842d983f5e99dca3250f0de423ee4f22ab2557dcd54352016f86478bfa6ab"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6404,
+      "sha256": "0815080c39b28d0636e168e008fdde34160a66d241140188d050ef5ba6630555"
+    },
+    {
+      "path": "src/domain/upload-service.ts",
+      "bytes": 13308,
+      "sha256": "df9a61644f13444583746b60f27caffd541eb36db50ebee3bcd5b7a4b6194cbe"
+    },
+    {
+      "path": "src/worker/publication.ts",
+      "bytes": 13151,
+      "sha256": "1139e422170779c1480272470186066dd94c3131f79e65b336d7f129443adc38"
+    },
+    {
+      "path": "src/db/queue.ts",
+      "bytes": 3226,
+      "sha256": "b15727d2fe0db8a0a4cd145a962ce87ad7ba35273d1b4e80a6ae6eb04c08a720"
+    },
+    {
+      "path": "tests/integration/storage-reclamation.test.ts",
+      "bytes": 13849,
+      "sha256": "00fa32204cb4ab550609bf2cc7f8479760329e8989cb13b2540fc85bfd23f0e9"
+    },
+    {
+      "path": "tests/integration/repair-workflow.test.ts",
+      "bytes": 22556,
+      "sha256": "af234e04b90593b9a74e055a7a6f86d04a30081ebafc346d0f471fb6b3b5ccb6"
+    },
+    {
+      "path": "tests/unit/storage.test.ts",
+      "bytes": 7708,
+      "sha256": "717c3f6cd86c1679b5f7ab3329b4c850f206f3ab758da4a588ec7b43531ab17a"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 53615,
+      "sha256": "c36ad4d02e2dc2ee233f08e7ca31e6962d261f5670c0bfe6a753c961ca548a90"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 53618,
+      "sha256": "5197ff48158df072b38acb2b842d58055ba130bb4f080e8436e042a39044c9ed"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 21347,
+      "sha256": "613d69398025073d0b8282496b26b48174df04d43eea9d3120b8d4a9355c66d1"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 36620,
+      "sha256": "082f1834615d0bc6c9612144719f59ac387fd8c043dd3bf284886315ad8bc974"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R014.json",
+      "bytes": 167616,
+      "sha256": "5b69e74e428db741c79ad2af07249a09a826dce32386b2928fc2b36d48a293c5"
+    }
+  ],
+  "media": {
+    "scope": "UNCHANGED_NATIVE_SOURCE_GENERATED_AND_PRIOR_MEDIA_IDENTITIES_REVERIFIED_NO_NEW_UI",
+    "new_browser_calls": false,
+    "new_capture": false,
+    "retained_design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R014.json",
+    "retained_layout_cases": 270,
+    "retained_interaction_regressions": 150,
+    "retained_media_files": 84,
+    "prior_synthetic_preview_is_reclamation_acceptance": false,
+    "prior_receipts_byte_identical": true
+  },
+  "remaining": [
+    "G29 is a locally verified ledger-owned reclamation subset; unknown/legacy unowned directories, full orphan inventories, independent object registration/retention manifests and directories remaining after missing database ownership still need implementation.",
+    "Oversized objects requiring operator recovery, complete scan fairness/scale, hostile concurrent directory replacement, all OS/filesystems, process-isolation and crash/backup/power-loss acceptance remain open.",
+    "Filesystem deletion cannot be rolled back with a DB transaction; failed partial selected-object removal is not reported as whole cleanup success and must retry the original object.",
+    "Current runtime cleanup and reclaim tests use explicit synthetic runtime stop/model/payment fixtures; no live Codex, Linux cgroup/process or native-device cleanup acceptance is inferred.",
+    "Other numbered source gaps and V01-V15 retain their open scope in current.json."
+  ],
+  "not_run": [
+    "live model/platform money/device acceptance",
+    "production native isolation/cgroup/process-tree execution",
+    "adversarial all-filesystem race guarantees",
+    "complete crash/backup/restore and power-loss drills",
+    "application deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false
+}

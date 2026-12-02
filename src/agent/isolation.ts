@@ -116,14 +116,14 @@ export class NativeIsolation {
   await this.store.write(secretKey,Buffer.from(randomToken()));
   const forbidden=await this.store.path(secretKey);
   // control is read-only but intentionally readable; use an independent sibling canary for tenant isolation.
-  const sibling=await this.store.write(`staging/${newId()}/probe.txt`,Buffer.from(randomToken()));
+  const probeId=newId();try{const sibling=await this.store.write(`staging/${sessionId}/${probeId}/probe.txt`,Buffer.from(randomToken()));
   const canary=await this.store.path(sibling.key);
   const scope=await this.scope(sessionId,this.profile.python,false);
   const own=join(this.store.root,'sessions',sessionId,'work/probe.txt');
   const source=`import os,json,pypdf,PIL\nchecks=[]\nfor path in ${JSON.stringify([canary,join(this.config.projectRoot,'.env')])}:\n try:\n  open(path,'rb').read(1);checks.append(False)\n except PermissionError:checks.append(True)\n except FileNotFoundError:checks.append(path.endswith('.env'))\ntry:\n open(${JSON.stringify(forbidden)},'w').write('x');checks.append(False)\nexcept PermissionError:checks.append(True)\nopen(${JSON.stringify(own)},'w').write('p07')\nassert all(checks)\nprint(json.dumps({'read_isolated':True,'control_readonly':True,'own_work_writable':True,'tool_dependencies_imported':True}))`;
-  try{const output=await confinedProcess(this.profile.launcher,['-I','-c',source],scope.env,'',signal,4096);
+  const output=await confinedProcess(this.profile.launcher,['-I','-c',source],scope.env,'',signal,4096);
    return {...JSON.parse(output),process:await this.verify(scope)};}
-  finally{await this.store.removeObject(sibling.key);}
+  finally{await this.store.removeProbe(sessionId,probeId);}
  }
 }
 

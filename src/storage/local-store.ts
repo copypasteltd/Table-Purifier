@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { lstat,mkdir,open,readdir,realpath,rmdir,stat,unlink } from 'node:fs/promises';
+import { lstat,mkdir,open,opendir,readdir,realpath,rmdir,stat,unlink } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { dirname,isAbsolute,join,relative,resolve,sep } from 'node:path';
 import { type Readable } from 'node:stream';
@@ -105,28 +105,58 @@ export class LocalStore {
   }
 
   /** Delete one authorized regular object; never recurse or follow a link. */
+  /** Validate every owning ancestor before any object-scoped removal. */
+  private async cleanupRoot(area:'sessions'|'intake'|'results'|'staging',parts:string[]):Promise<string|null>{
+    invariant(await realpath(this.root)===resolve(this.root),'UNSAFE_CLEANUP_TARGET','清理根目录不能是链接。',503);
+    let target=this.root;for(const segment of [area,...parts]){
+      target=join(target,segment);const info=await lstat(target).catch(error=>{if(error.code==='ENOENT')return null;throw error;});if(!info)return null;
+      invariant(info.isDirectory()&&!info.isSymbolicLink()&&await realpath(target)===resolve(target),'UNSAFE_CLEANUP_TARGET','清理对象的归属目录不能是链接或特殊文件。',503);
+    }return target;
+  }
+  private async cleanupAncestors(target:string,expected?:ReadonlyMap<string,{ino:bigint;dev:bigint}>):Promise<void>{
+    const root=resolve(this.root);invariant(inside(root,target),'UNSAFE_CLEANUP_TARGET','清理对象不在存储根下。',503);
+    const parents=[root];let current=root;for(const part of relative(root,dirname(target)).split(sep).filter(Boolean)){current=join(current,part);parents.push(current);}
+    for(const path of parents){const info=await lstat(path,{bigint:true}),prior=expected?.get(path);
+      invariant(info.isDirectory()&&!info.isSymbolicLink()&&await realpath(path)===path&&(!prior||info.ino===prior.ino&&info.dev===prior.dev),'UNSAFE_CLEANUP_TARGET','清理期间归属目录发生变化。',503);
+    }
+  }
+  async removeIntakeCopy(sessionId:string,uploadId:string):Promise<number>{
+    const root=await this.cleanupRoot('intake',[id(sessionId)]);if(!root)return 0;
+    const target=join(root,id(uploadId)+'.bin'),info=await lstat(target,{bigint:true}).catch(e=>{if(e.code==='ENOENT')return null;throw e;});if(!info)return 0;
+    invariant(info.isFile()&&!info.isSymbolicLink()&&info.nlink===1n,'UNSAFE_CLEANUP_TARGET','接收副本必须是本对象独立普通文件。',503);
+    await this.cleanupAncestors(target);const current=await lstat(target,{bigint:true});invariant(current.isFile()&&!current.isSymbolicLink()&&current.nlink===1n&&current.ino===info.ino&&current.dev===info.dev,'UNSAFE_CLEANUP_TARGET','接收副本身份发生变化。',503);
+    await unlink(target);return 1;
+  }
+  async removeProbe(sessionId:string,probeId:string):Promise<void>{
+    const root=await this.cleanupRoot('staging',[id(sessionId),id(probeId)]);if(!root)return;
+    const names=await readdir(root);invariant(names.every(name=>name==='probe.txt'),'UNSAFE_CLEANUP_TARGET','隔离探针目录含未知对象。',503);
+    if(names.length)await this.removeObject('staging/'+sessionId+'/'+probeId+'/probe.txt');await rmdir(root);
+  }
   async removeObject(key:string):Promise<void>{
     const target=await this.path(key).catch(error=>{if(error.code==='ENOENT')return null;throw error;});if(!target)return;
     await unlink(target).catch(error=>{if(error.code!=='ENOENT')throw error;});
   }
 
   /** Host must first prove no published result row exists. Only an uncommitted reservation is eligible. */
-  async discardUnpublishedResult(ownerId:string,resultId:string):Promise<void>{
-    await this.removeResultDirectory(ownerId,resultId);
+  async discardUnpublishedResult(ownerId:string,resultId:string):Promise<boolean>{
+    return this.removeResultDirectory(ownerId,resultId);
   }
   /** Only an owner-confirmed deletion job may use this; normal session cleanup never calls it. */
   async deleteRequestedResult(ownerId:string,resultId:string):Promise<void>{
     await this.removeResultDirectory(ownerId,resultId);
   }
-  private async removeResultDirectory(ownerId:string,resultId:string):Promise<void>{
-    const root=join(this.root,'results',id(ownerId),id(resultId));
-    const info=await lstat(root).catch(error=>{if(error.code==='ENOENT')return null;throw error;});if(!info)return;
-    invariant(info.isDirectory()&&!info.isSymbolicLink(),'UNSAFE_CLEANUP_TARGET','未发布文件目录异常。',503);
-    for(const name of await readdir(root)){
+  private async removeResultDirectory(ownerId:string,resultId:string):Promise<boolean>{
+    const root=await this.cleanupRoot('results',[id(ownerId),id(resultId)]);if(!root)return false;
+    const identities=new Map<string,{ino:bigint;dev:bigint}>();for(const path of [resolve(this.root),join(this.root,'results'),join(this.root,'results',ownerId),root])identities.set(path,await lstat(path,{bigint:true}));
+    const names=await readdir(root);for(const name of names){
       invariant((RESULT_FILES as readonly string[]).includes(name),'UNSAFE_CLEANUP_TARGET','未发布结果目录含有未知对象。',503);
-      await this.removeObject(`results/${ownerId}/${resultId}/${name}`);
+      const info=await lstat(join(root,name),{bigint:true});identities.set(join(root,name),info);invariant(info.isFile()&&!info.isSymbolicLink()&&info.nlink===1n,'UNSAFE_CLEANUP_TARGET','结果半包不能包含链接或特殊文件。',503);
     }
-    await rmdir(root);
+    for(const name of names){
+      invariant((RESULT_FILES as readonly string[]).includes(name),'UNSAFE_CLEANUP_TARGET','未发布结果目录含有未知对象。',503);
+      const path=join(root,name);await this.cleanupAncestors(path,identities);const info=await lstat(path,{bigint:true}),prior=identities.get(path)!;invariant(info.isFile()&&!info.isSymbolicLink()&&info.nlink===1n&&info.ino===prior.ino&&info.dev===prior.dev,'UNSAFE_CLEANUP_TARGET','结果半包文件身份发生变化。',503);await unlink(path);
+    }
+    await this.cleanupAncestors(root,identities);const current=await lstat(root,{bigint:true}),prior=identities.get(root)!;invariant(current.isDirectory()&&!current.isSymbolicLink()&&current.ino===prior.ino&&current.dev===prior.dev,'UNSAFE_CLEANUP_TARGET','结果半包目录身份发生变化。',503);await rmdir(root);return true;
   }
 
   async prepareSession(sessionId:string):Promise<string> {
@@ -165,25 +195,20 @@ export class LocalStore {
 
   /** Caller must fence/stop every task process before invoking this trusted cleaner. */
   async destroySession(sessionId:string):Promise<{removed_roots:number;deleted_entries:number}> {
-    id(sessionId);let removed_roots=0;let deleted_entries=0;
-    for(const name of ['sessions','intake']) {
-      const root=join(this.root,name,sessionId);
-      invariant(inside(join(this.root,name),root),'UNSAFE_CLEANUP_TARGET','运行环境清理路径无效。',503);
-      const exists=await lstat(root).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
-      if(!exists)continue;
-      // Never traverse a link, including Windows directory junctions.
-      const remove=async(path:string):Promise<void>=>{
-        const entry=await lstat(path);
-        if(entry.isDirectory()&&!entry.isSymbolicLink()) {
-          for(const name of await readdir(path))await remove(join(path,name));
-          await rmdir(path);
-        } else {await unlink(path);}
-        deleted_entries++;
-      };
-      await remove(root);removed_roots++;
-      const remaining=await lstat(root).catch(error=>{if(error.code==='ENOENT')return null;throw error;});
-      if(remaining)throw new AppError('CLEANUP_INCOMPLETE',503,'运行环境尚未完全清理。',{},true);
+    id(sessionId);let removed_roots=0,visited=0;const entries:{path:string;directory:boolean;ino:bigint;dev:bigint}[]=[],roots:string[]=[],identities=new Map<string,{ino:bigint;dev:bigint}>();
+    identities.set(resolve(this.root),await lstat(this.root,{bigint:true}));
+    const walk=async(path:string,depth:number):Promise<void>=>{
+      invariant(depth<=40&&++visited<=10000,'CLEANUP_SCAN_LIMIT','任务回收范围超过单次预算，未截断删除。',413);
+      const entry=await lstat(path,{bigint:true});identities.set(path,entry);if(entry.isDirectory()&&!entry.isSymbolicLink()){
+        const dir=await opendir(path);for await(const item of dir)await walk(join(path,item.name),depth+1);entries.push({path,directory:true,ino:entry.ino,dev:entry.dev});
+      }else entries.push({path,directory:false,ino:entry.ino,dev:entry.dev});
+    };
+    // Inventory the complete selected object before deleting anything. Links are unlinked, never followed.
+    for(const name of ['sessions','intake','staging'] as const){const root=await this.cleanupRoot(name,[sessionId]);if(root){identities.set(join(this.root,name),await lstat(join(this.root,name),{bigint:true}));roots.push(root);await walk(root,0);}}
+    for(const item of entries){await this.cleanupAncestors(item.path,identities);const current=await lstat(item.path,{bigint:true});invariant(current.ino===item.ino&&current.dev===item.dev&&(item.directory?current.isDirectory()&&!current.isSymbolicLink():!current.isDirectory()),'UNSAFE_CLEANUP_TARGET','清理期间对象身份或类型发生变化。',503);
+      if(item.directory)await rmdir(item.path);else await unlink(item.path);
     }
-    return {removed_roots,deleted_entries};
+    for(const root of roots){const remaining=await lstat(root).catch(e=>{if(e.code==='ENOENT')return null;throw e;});if(remaining)throw new AppError('CLEANUP_INCOMPLETE',503,'运行环境尚未完全清理。',{},true);removed_roots++;}
+    return {removed_roots,deleted_entries:entries.length};
   }
 }
