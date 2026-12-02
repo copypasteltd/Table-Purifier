@@ -1,7 +1,8 @@
+import {clearBulkPreview} from './bulk-decision-view.js';
 import {state,queryRecords} from './client.js';
 import {queryBody,recordQueryView,recordDispositions} from './record-query-view.js';
 const fieldOrder=()=>[...state.resultSchema.fields].sort((a,b)=>a.order-b.order);
-export function resetRecordQuery(page){page.recordQueryEpoch=(page.recordQueryEpoch??0)+1;page.recordQueryKey=null;page.setData({queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordSearchFields:[],searchFieldsOpen:false,selectedColumnLabels:'',matchedRecords:null,selectedColumns:0,nextCursor:null,records:[],counts:null,expandedRecord:''});}
+export function resetRecordQuery(page){clearBulkPreview(page);page.setData({bulkOpen:false,bulkOptions:[],bulkOption:null,bulkAction:'',bulkValue:''});page.recordQueryEpoch=(page.recordQueryEpoch??0)+1;page.recordQueryKey=null;page.setData({queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordSearchFields:[],searchFieldsOpen:false,selectedColumnLabels:'',matchedRecords:null,selectedColumns:0,nextCursor:null,records:[],counts:null,expandedRecord:''});}
 export async function loadRecordQuery(page,filters,append=false){
  const owner=state.accountId,run=state.run,schema=state.resultSchema;if(!run?.result_version||!schema)throw new Error('请选择已保存的完整结果版本。');
  const epoch=page.recordQueryEpoch=(page.recordQueryEpoch??0)+1,key=run.run_id+':'+run.result_version,previous=append?page.data.queryReceipt:null,old=append?page.data.records:[];
@@ -11,6 +12,7 @@ export async function loadRecordQuery(page,filters,append=false){
  if(epoch!==page.recordQueryEpoch||state.accountId!==owner||state.run?.run_id!==run.run_id||state.run?.result_version!==run.result_version||state.resultSchema!==schema)return;
  const view=recordQueryView(response,run,schema,request,previous),records=append?[...old,...view.records]:view.records;
  if(new Set(records.map(r=>r.record_id)).size!==records.length||records.length>view.matchedRecords||records.length>1000)throw new Error('记录页存在重复或数量超出当前查询，未追加。');
+ if(page.data.bulkPreview&&(page.data.bulkPreview.query_sha256!==view.queryReceipt.query_sha256||page.data.bulkPreview.result_id!==view.queryReceipt.result_id||page.data.bulkPreview.matched_records!==view.matchedRecords))clearBulkPreview(page);
  page.recordQueryKey=key;page.setData({...view,records,queryApplied:{...filters},queryDirty:page.data.queryText!==(filters.text??'')||page.data.queryDisposition!==(filters.disposition??'ALL')||page.data.querySearchField!==(filters.search_field_id??null),selectedColumnLabels:fieldOrder().filter(f=>view.queryReceipt.selected_fields.includes(f.field_id)).map(f=>f.label).join('、'),expandedRecord:''});
 }
 export async function refreshRecordQuery(page){
@@ -20,6 +22,7 @@ export async function refreshRecordQuery(page){
  await loadRecordQuery(page,page.data.queryApplied);
 }
 export async function recordQueryAction(action,id){
+ if(['record-search','record-reset','record-disposition','record-search-field','record-columns-apply'].includes(action))clearBulkPreview(this);
  if(action==='record-search'){
   const filters={text:this.data.queryText,disposition:this.data.queryDisposition,fields:this.data.queryApplied?.fields??null,search_field_id:this.data.querySearchField};await loadRecordQuery(this,filters);return true;
  }

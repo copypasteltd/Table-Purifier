@@ -1,6 +1,169 @@
 {
   "protocol": "P07-SCHEMA-EXTENSION-1",
   "base": "P07-DEV-3.0.0",
+  "bulk_decision": {
+    "protocol": "P07-BULK-DECISION-1",
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "P07-BULK-DECISION-1"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "new_session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "query_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "request_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "field_id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "issue_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "action": {
+          "enum": [
+            "USER_VALUE",
+            "KEEP_UNRESOLVED"
+          ]
+        },
+        "matched_records": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "affected_records": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "exception_records": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "exception_summary": {
+          "type": "array",
+          "maxItems": 20,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "reason": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000
+              }
+            },
+            "required": [
+              "reason",
+              "count"
+            ]
+          }
+        },
+        "sample_only": {
+          "const": true
+        },
+        "sample_records": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "record_id": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "ordinal": {
+                "type": "integer",
+                "minimum": 0
+              },
+              "field_status": {
+                "type": "string",
+                "maxLength": 200
+              }
+            },
+            "required": [
+              "record_id",
+              "ordinal",
+              "field_status"
+            ]
+          }
+        },
+        "scope_kind": {
+          "const": "ALL_MATCHING_RECORDS"
+        },
+        "original_result_unchanged": {
+          "const": true
+        },
+        "preview": {
+          "anyOf": [
+            {
+              "$ref": "#/components/schemas/Data24"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "protocol",
+        "run_id",
+        "result_id",
+        "result_version",
+        "new_session_id",
+        "query_sha256",
+        "request_sha256",
+        "scope_sha256",
+        "field_id",
+        "issue_code",
+        "action",
+        "matched_records",
+        "affected_records",
+        "exception_records",
+        "exception_summary",
+        "sample_only",
+        "sample_records",
+        "scope_kind",
+        "original_result_unchanged",
+        "preview"
+      ]
+    }
+  },
   "record_query": {
     "protocol": "P07-RECORD-QUERY-1",
     "readonly_method": "POST",

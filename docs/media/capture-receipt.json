@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-02T16:33:08.207Z",
+  "captured_at": "2026-12-02T18:22:34.349Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,11 +10,11 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "9d5f5d56ebcfd8a0588aa331334616542ee3af3985af4bd3e763353d37bbf30c"
+      "sha256": "858a64da27c8f4e54e212a7405bb901b7a530750ffd30192ef796015e0ea6276"
     },
     {
       "path": "miniapp/src/client.js",
-      "sha256": "a9a60a726f9dbe71b76648acb60f378e6d8b8454ab9b35bcc0865098e773b75b"
+      "sha256": "40304c04cb280355cd05fc55482c02fbd04e53bcf9a47360bb678ffe8bd7ef80"
     },
     {
       "path": "miniapp/src/platform.js",
@@ -22,7 +22,7 @@
     },
     {
       "path": "miniapp/src/journal.js",
-      "sha256": "c36703672d4e99d0f3ee0a41e283d26fd607f548d7028e5ae4c6c555769a8bc2"
+      "sha256": "c3146303203cf11817862093de113b1d11e7e2d16842b99b7ac5416685f7eab9"
     },
     {
       "path": "miniapp/src/recovery-view.js",
@@ -78,11 +78,19 @@
     },
     {
       "path": "miniapp/src/record-query-actions.js",
-      "sha256": "f18701edef0d6ca6db5222555258adcafff97bbffcf1b6f5785e99072ffb6389"
+      "sha256": "d211c0f274ace7beea24015ab39bd9ed97682d4c6861dc151a89fe89404ec983"
     },
     {
       "path": "miniapp/src/record-query-view.js",
       "sha256": "212d9f4655bc3ca37501c47921e3ef061c90a464396de22a27d5f7d2231f23e0"
+    },
+    {
+      "path": "miniapp/src/bulk-decision-actions.js",
+      "sha256": "23747b3b5bb1a14e81a36e3b0004dd8ceab817ff7f98bee6766a83669b3c79ba"
+    },
+    {
+      "path": "miniapp/src/bulk-decision-view.js",
+      "sha256": "0de50e0ad73423480acc9211ceb17b2e50d064427321d56e6709905d63b447fb"
     },
     {
       "path": "miniapp/src/brand.js",
@@ -98,11 +106,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "69b2889d0a0c16bb11194d60ecc40401fb8501bb43ae2456d70125588868fe9c"
+      "sha256": "55350878e11802111cb16b98f2a5af8afec91d1e5d0903aa424cd33a6ebc7782"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "2ffbebce0fe8077406de8ccb2485ffe7ecf2e01273dbcf168804e97bc48e8f70"
+      "sha256": "5e55f2c6a9e9877d674720f1cdde1f0a57eeaea3a9042177bb72cca9e4b7c4b1"
     },
     {
       "path": "docs/preview/platform.js",
@@ -133,8 +141,12 @@
       "sha256": "0e04dcd1e5fbe8e6a98cc8e48a6ae2af19df8845370de20b90dddb6bb10d9216"
     },
     {
+      "path": "docs/preview/bulk-decision-fixture.js",
+      "sha256": "fc8362e46159a9e7493cd674ab7098db6fb5c83f03694b81b2d94587f2079c0b"
+    },
+    {
       "path": "docs/preview/build.mjs",
-      "sha256": "33ffb74584dc0939f03f6bffcb7acbd2a0ea4b5de5602edc38e73f21fc570686"
+      "sha256": "cbd067a2f361965d994e0af93948e7e073f30e7da9aeb65bec2fa251ff80821b"
     },
     {
       "path": "docs/preview/server.mjs",
@@ -178,7 +190,7 @@
     },
     {
       "path": "miniapp/src/pages/MP08.xml",
-      "sha256": "998aecb86c8d1c9e4727d5362eb8a9905712dcaeb739f99bccfeb0478e499a5d"
+      "sha256": "0478fe25d0f1a5de45a867a7fb9b0e6b300edc554c8e1e26398a40017c7e3b49"
     },
     {
       "path": "miniapp/src/pages/MP09.xml",
@@ -356,8 +368,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP12.png",
-      "bytes": 41501,
-      "sha256": "c63ac5865280d651b14c5a75a6c2e24798d69c6c06997bd16df277f04b454db9",
+      "bytes": 43511,
+      "sha256": "a28749794b710b2927d2a9ea62b90265240d37327aa7e943788ab794891ca41a",
       "provider": "支付宝 · Alipay",
       "page": "MP12",
       "viewport": {
@@ -656,8 +668,8 @@
     },
     {
       "path": "docs/media/schema-desktop.png",
-      "bytes": 121016,
-      "sha256": "0d50a73cd8b5a36c5e03848f5a0175e9cafc52bd90d553a12a152a5ae57d69f5",
+      "bytes": 121021,
+      "sha256": "802dc0d0d573e18fdd78c936f00167be866e61ee9703fc807499071719eba2a0",
       "provider": "支付宝 · Alipay",
       "page": "MP06",
       "viewport": {

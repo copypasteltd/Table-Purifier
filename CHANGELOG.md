@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R017完整范围批量决定 / Whole-query batch decision snapshots
+
+- 增加单字段／同问题类型的USER_VALUE或KEEP_UNRESOLVED批量预览，枚举精确结果版本完整literal查询范围而非当前页，逐条资格、例外和最多5条定位样本分开；原结果不直接改写。
+  Added same-field/same-issue-type USER_VALUE or KEEP_UNRESOLVED preview over the complete exact-version literal query, not its loaded page, separating eligibility, exceptions and at most five locating samples without editing the original result.
+- 0022前向迁移约束临时scope／facts摘要和不可变预览；15分钟绑定完整查询、动作与新会话。新预览含零资格使旧批准失效，提交重算范围／资格／同意，已知值不能被保留待确认清空，计算输出不能直接补值覆盖。
+  Forward migration 0022 adds immutable temporary scope/fact snapshots. Fifteen-minute previews bind query/action/session; a newer or zero-eligible preview supersedes old approval. Confirmation rechecks scope, eligibility and consent; keeping unresolved cannot erase known values or override calculated output.
+- 双端明确选类型／动作、新会话完整就绪、影响预览、例外承认和原生确认；取消不提交，改筛选／值／hide失效。幂等／未知原动作恢复只存UUID／摘要，不重发正文；预览恢复保留原任务，确认恢复仅进入新七步流程。cleanup／隐私purge清正文，摘要保留。
+  Both native clients require explicit type/action, a fully ready new session, impact preview, exception acknowledgement and native confirmation. Cancel never submits, changed filters/values/hide invalidate approval, and unknown writes recover original references without content replay. Preview recovery preserves the parent; confirmation recovery opens only the new seven-step flow. Cleanup/purge removes bodies, retaining necessary digests.
+- 11项原生DB批量与16项双端批量、既有75项端侧查询／journal及单条／计算流程专项通过；300布局／192交互和更新媒体属合成源码预览。fixture列／必填状态／跨VM JSON错误与超时及恢复引用缺口留证，不放宽生产约束或测试时限。整轮556项测试通过后的声明构建TS4058仅加显式返回类型修复，运行JS摘要不变，构建已通过；失败退出码不改写，最终结果见R017机器记录。
+  Local suites cover 11 native-database bulk and 16 native-client bulk cases alongside 75 existing query/journal and original single/calculation workflows. The 300-layout/192-interaction media is synthetic source preview. Fixture column/status/VM-JSON failures, timeouts and missing recovery references remain recorded without relaxing production guards or deadlines. All 556 tests passed before declaration build TS4058; an explicit return type fixed it with identical runtime JS, successful final builds and 27 affected-case retests. The initial failed exit remains recorded in the R017 receipt.
+- G20仅关闭已选同类动作的本地子集；批量证据选择、任意多字段范围、真实模型／设备／平台和完整规模接受仍待做。冻结规格／Skill／旧迁移不改，未部署、提审或启售。
+  This closes only the local homogeneous-action subset: bulk evidence choice, arbitrary multi-field scopes, real model/device/platform and full-scale acceptance stay open. Frozen specifications/Skill/old migrations are unchanged, with no deployment, submission or sales.
+
 ### 2026-12-03 — R016记录搜索与明确选列 / Literal record search and explicit column selection
 
 - 新增认证只读记录查询，固定结果版本、规范摘要与owner权限，完整批次计数和匹配数分开；原值／typed标量逐字区分大小写搜索，%、_、反斜线等都作文字。搜索文本放正文，不入URL、写请求journal或后台作业。

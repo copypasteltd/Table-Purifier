@@ -171,6 +171,15 @@ window.__preview = {
     if(variant==='paging')await instance.act('load-more-records');
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async bulkReview(variant='standard'){
+    await this.recordSearch('standard');state.bulkVariant=variant;await current.act('bulk-open');await current.act('bulk-option','0');await current.act(variant==='keep'?'bulk-keep':'bulk-user');current.setData({bulkValue:variant==='long'?'明确用户提供的合成备注'.repeat(45):'12.30'});
+    if(variant==='initial')return;
+    await current.act('prepare-rework');const start=performance.now();while(current.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(current.data.loading||current.data.error)throw new Error('Bulk fixture not ready');
+    if(variant==='preparing')return;
+    if(variant==='long')current.setData({bulkAction:'KEEP_UNRESOLVED'});await current.act('bulk-preview');
+    if(variant==='acknowledged')await current.act('bulk-ack');if(variant==='dirty')current.onInput({currentTarget:{dataset:{field:'bulkValue'}},detail:{value:'修改后需重新预览'}});
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

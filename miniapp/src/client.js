@@ -40,8 +40,8 @@ function responseRefs(path,body,result){
  const old=safeIds(getStored(currentKey())),ids={...old};for(const row of [body,result])if(row&&typeof row==='object'){
   for(const [from,to]of [['session_id','session'],['agent_session_id','session'],['new_session_id','session'],['task_id','task'],['run_id','run'],['order_id','order']])if(UUID.test(row[from]))ids[to]=row[from];
  }
- if(path.endsWith('/rework-sessions')){ids.session=old.session;ids.reworkSession=result.session_id;ids.reworkForRun=path.split('/').at(-2);}
- if(path.endsWith('/agent-sessions')||path.endsWith('/correction-sessions')||path.endsWith('/decisions')){delete ids.task;delete ids.run;delete ids.order;if(path.endsWith('/correction-sessions'))ids.purpose='PLATFORM_CORRECTION';}
+ if(path.endsWith('/rework-sessions')||path.endsWith('/bulk-decision-previews')){ids.session=old.session;ids.reworkSession=result.new_session_id??result.session_id;ids.reworkForRun=path.split('/').at(-2);}
+ if(path.endsWith('/agent-sessions')||path.endsWith('/correction-sessions')||path.endsWith('/decisions')||path.endsWith('/bulk-decisions')){delete ids.task;delete ids.run;delete ids.order;if(path.endsWith('/correction-sessions'))ids.purpose='PLATFORM_CORRECTION';}
  if(UUID.test(result?.upload_id)&&path.endsWith('/upload-sessions')){const task=path.split('/').at(-2),session=state.session?.session_id??old.session;
   if(!UUID.test(task)||!UUID.test(session)||!body||result.limits?.sha256!==body.sha256||result.limits?.bytes!==body.bytes||result.limits?.mime!==body.mime)throw fault('UPLOAD_RECOVERY_INVALID','上传许可与原请求不符，未发送文件。');
   uploadQueue.register({upload_id:result.upload_id,task_id:task,session_id:session,role:body.role,expected_bytes:body.bytes,expected_sha256:body.sha256,mime:body.mime});}
@@ -92,7 +92,7 @@ export function recoveryView(){
 }
 function validateObservation(data){
  if(data?.protocol!=='P07-REQUEST-RECOVERY-1'||data.replay_allowed!==false||!['COMMITTED','RETIRED','CANCELED','NOT_OBSERVED','BUSY','LEGACY_UNAVAILABLE','ORDER_REFERENCE'].includes(data.status)||!data.references||typeof data.references!=='object')throw fault('RECOVERY_RESPONSE_INVALID','原动作核对响应不可用，未解除提交保护。');
- const refs={},allowed=['session_id','task_id','run_id','order_id','operation_id','template_id','deletion_request_id','upload_id','source_id','contract_id','binding_id','quote_id','ticket_id','consent_id','authorization_id'];
+ const refs={},allowed=['session_id','task_id','run_id','order_id','operation_id','template_id','deletion_request_id','upload_id','source_id','contract_id','binding_id','quote_id','ticket_id','consent_id','authorization_id','preview_id','revision_intent_id'];
  for(const [key,value]of Object.entries(data.references)){if(!allowed.includes(key)||!UUID.test(value))throw fault('RECOVERY_RESPONSE_INVALID','原动作引用不可核对。');refs[key]=value;}return {...data,references:refs};
 }
 export async function recoverOriginal(cancel=false){
@@ -105,12 +105,12 @@ export async function recoverOriginal(cancel=false){
 export async function acknowledgeRecovery(){
  await authenticate();const entry=journal.current(),result=state.recoveryResult;
  if(!entry||result?.key!==entry.key||!['COMMITTED','RETIRED','CANCELED','ORDER_REFERENCE'].includes(result.status))throw fault('RECOVERY_REQUIRED','请先核对原动作结果。');
- const refs=result.references,workflow=/\/(agent-sessions|correction-sessions|decisions)$/.test(entry.path);const ids={};
+ const refs=result.references,workflow=/\/(agent-sessions|correction-sessions|bulk-decisions|decisions)$/.test(entry.path);const ids={};
  for(const [key,name]of [['session_id','session'],['task_id','task'],['run_id','run'],['order_id','order']])if(refs[key])ids[name]=refs[key];
  if(workflow){delete ids.task;delete ids.run;delete ids.order;if(entry.path.endsWith('/correction-sessions'))ids.purpose='PLATFORM_CORRECTION';}
  if(result.status!=='CANCELED'){
   const previous=safeIds(getStored(currentKey()));
-   if(entry.path.endsWith('/rework-sessions')){delete ids.session;ids.reworkSession=refs.session_id;ids.reworkForRun=refs.run_id;}
+   if(entry.path.endsWith('/rework-sessions')||entry.path.endsWith('/bulk-decision-previews')){delete ids.session;ids.reworkSession=refs.session_id;ids.reworkForRun=refs.run_id;}
    saveIds(workflow?ids:{...previous,...ids});
   if(refs.deletion_request_id){rememberDeletion(refs);resetMemory();saveIds({});}
  }

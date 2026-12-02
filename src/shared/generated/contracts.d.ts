@@ -2471,6 +2471,44 @@ export interface components {
             records: components["schemas"]["Record"][];
             next_cursor: string | null;
         };
+        BulkDecisionPreview: {
+            /** @constant */
+            protocol: "P07-BULK-DECISION-1";
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            result_id: string;
+            result_version: number;
+            /** Format: uuid */
+            new_session_id: string;
+            query_sha256: string;
+            request_sha256: string;
+            scope_sha256: string;
+            field_id: string;
+            issue_code: string;
+            /** @enum {unknown} */
+            action: "USER_VALUE" | "KEEP_UNRESOLVED";
+            matched_records: number;
+            affected_records: number;
+            exception_records: number;
+            exception_summary: {
+                reason: string;
+                count: number;
+            }[];
+            /** @constant */
+            sample_only: true;
+            sample_records: {
+                /** Format: uuid */
+                record_id: string;
+                ordinal: number;
+                field_status: string;
+            }[];
+            /** @constant */
+            scope_kind: "ALL_MATCHING_RECORDS";
+            /** @constant */
+            original_result_unchanged: true;
+            preview: components["schemas"]["Data24"] | null;
+        };
     };
     responses: never;
     parameters: never;

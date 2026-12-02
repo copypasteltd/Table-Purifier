@@ -215,9 +215,19 @@
       "sha256": "0ef976e4e24ab9a7c9500273e062c3d5fe14c68eaebfb393e6b87db6faa5027a"
     },
     {
+      "path": "miniapp/src/bulk-decision-actions.js",
+      "bytes": 5969,
+      "sha256": "23747b3b5bb1a14e81a36e3b0004dd8ceab817ff7f98bee6766a83669b3c79ba"
+    },
+    {
+      "path": "miniapp/src/bulk-decision-view.js",
+      "bytes": 4141,
+      "sha256": "0de50e0ad73423480acc9211ceb17b2e50d064427321d56e6709905d63b447fb"
+    },
+    {
       "path": "miniapp/src/client.js",
-      "bytes": 21441,
-      "sha256": "a9a60a726f9dbe71b76648acb60f378e6d8b8454ab9b35bcc0865098e773b75b"
+      "bytes": 21637,
+      "sha256": "40304c04cb280355cd05fc55482c02fbd04e53bcf9a47360bb678ffe8bd7ef80"
     },
     {
       "path": "miniapp/src/components.js",
@@ -226,13 +236,13 @@
     },
     {
       "path": "miniapp/src/controller.js",
-      "bytes": 55814,
-      "sha256": "9d5f5d56ebcfd8a0588aa331334616542ee3af3985af4bd3e763353d37bbf30c"
+      "bytes": 56434,
+      "sha256": "858a64da27c8f4e54e212a7405bb901b7a530750ffd30192ef796015e0ea6276"
     },
     {
       "path": "miniapp/src/journal.js",
-      "bytes": 5381,
-      "sha256": "c36703672d4e99d0f3ee0a41e283d26fd607f548d7028e5ae4c6c555769a8bc2"
+      "bytes": 5423,
+      "sha256": "c3146303203cf11817862093de113b1d11e7e2d16842b99b7ac5416685f7eab9"
     },
     {
       "path": "miniapp/src/navigation.d.ts",
@@ -286,8 +296,8 @@
     },
     {
       "path": "miniapp/src/pages/MP08.xml",
-      "bytes": 5160,
-      "sha256": "998aecb86c8d1c9e4727d5362eb8a9905712dcaeb739f99bccfeb0478e499a5d"
+      "bytes": 9738,
+      "sha256": "0478fe25d0f1a5de45a867a7fb9b0e6b300edc554c8e1e26398a40017c7e3b49"
     },
     {
       "path": "miniapp/src/pages/MP09.xml",
@@ -366,8 +376,8 @@
     },
     {
       "path": "miniapp/src/record-query-actions.js",
-      "bytes": 5837,
-      "sha256": "f18701edef0d6ca6db5222555258adcafff97bbffcf1b6f5785e99072ffb6389"
+      "bytes": 6396,
+      "sha256": "d211c0f274ace7beea24015ab39bd9ed97682d4c6861dc151a89fe89404ec983"
     },
     {
       "path": "miniapp/src/record-query-view.js",
@@ -1238,8 +1248,8 @@
     },
     {
       "path": "pages/MP08/index.axml",
-      "bytes": 6745,
-      "sha256": "3fe57db2043d3db8aee2db42a88cd572ba25ca363af9e3c9b9d5c5b4f96f288f"
+      "bytes": 11323,
+      "sha256": "c1a9833ba9ada1c77ec0a6cdb8249d20b04f6de25482b09a38dd350bd328a742"
     },
     {
       "path": "pages/MP08/index.acss",
@@ -1448,8 +1458,8 @@
     },
     {
       "path": "common/controller.js",
-      "bytes": 197198,
-      "sha256": "bf42020deaa02f467b01d0596fae1a1585b0d6d69369ac73ca889103cfac34d9"
+      "bytes": 211846,
+      "sha256": "79b946133b3c4dad694605e7f918b204da9e3546be56bd8d0c6a1a2e9d8c58b0"
     },
     {
       "path": "app.js",

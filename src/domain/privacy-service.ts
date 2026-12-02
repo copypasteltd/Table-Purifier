@@ -25,6 +25,7 @@ export class PrivacyService {
  async recordConsent(tx:Transaction,actor:Actor,body:Body<'36'>):Promise<Schema['Data36']>{
   const policy=await this.policy(tx);invariant(body.policy_version===policy.policy_version,'POLICY_STALE','资料处理说明已更新，请重新阅读。');
   invariant(new Set(body.scopes).size===body.scopes.length&&body.scopes.every(s=>SCOPES.has(s)),'CONSENT_SCOPE_INVALID','用途选择无效。',400);
+  if(body.scopes.includes('PROCESS_DATA'))await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[actor.owner+':decision-processing-consent']);
   for(const scope of [...body.scopes].sort())if(['SAVE_PRIVATE_TEMPLATE','REUSE_PRIVATE_TEMPLATE'].includes(scope))await privateConsentLock(tx,actor.owner,scope,true);
   let now=new Date(),id='';for(const scope of body.scopes){id=newId();
    if(['SAVE_PRIVATE_TEMPLATE','REUSE_PRIVATE_TEMPLATE'].includes(scope))await tx.query("INSERT INTO p07.consents(id,owner_id,policy_id,scope,action,effective_at) SELECT $1,$2,$3,$4,$5,greatest(clock_timestamp(),coalesce(max(effective_at)+interval '1 microsecond',clock_timestamp())) FROM p07.consents WHERE owner_id=$2 AND scope=$4",[id,actor.owner,policy.policy_id,scope,body.action]);
@@ -48,6 +49,7 @@ export class PrivacyService {
  }
  async request(tx:Transaction,actor:Actor,body:Body<'37'>):Promise<Schema['DeletionJob']>{
   const scope=body.resource_scope;
+  if(scope.kind!=='PRIVATE_TEMPLATE')await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[actor.owner+':decision-processing-consent']);
    if(scope.kind==='ACCOUNT'||scope.kind==='PRIVATE_TEMPLATE')for(const purpose of ['REUSE_PRIVATE_TEMPLATE','SAVE_PRIVATE_TEMPLATE'])await privateConsentLock(tx,actor.owner,purpose,true);
   invariant(scope.kind==='ACCOUNT'?scope.resource_ids.length===0||scope.resource_ids.length===1&&scope.resource_ids[0]===actor.owner:scope.resource_ids.length>0,
    'DELETION_SCOPE_INVALID','请选择需要删除的资料。',400);

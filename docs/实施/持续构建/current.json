@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R016",
+  "round": "R017",
   "full_goal_complete": false,
-  "code_baseline": "519d0852e2a37462c3dcaf22b08384566e42e841",
+  "code_baseline": "2c48b25913fa2436518f3325fb3c0a275821f8e7",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R016-verification.json",
+  "last_evidence": "R017-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -189,18 +189,21 @@
     {
       "id": "G20",
       "title": "手机记录搜索、选列与批量决定未完成",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_LITERAL_SEARCH_AND_COLUMN_PROJECTION_SUBSET",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_SEARCH_COLUMNS_AND_HOMOGENEOUS_BULK_DECISION_SUBSET",
       "evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ],
-      "remaining": "Read-only bounded literal raw/typed record search, disposition/single-field/exact-record filters, exact result-version and schema-bound projection, independent matched/batch counts, scoped expiring cursors and native explicit search/column drafts verified locally. Bulk-decision range snapshots, impact counts and concurrent submission conflicts remain unimplemented; native-device/IME/accessibility, full 1000-record performance and exhaustive fault acceptance remain open."
+      "remaining": "Exact-result literal search/projection plus same-field same-issue-code USER_VALUE or KEEP_UNRESOLVED full matching-range snapshots, per-record qualifications/exceptions, explicit prepared-session confirmation, supersession, scope/consent conflict checks and original-action recovery are locally implemented. Arbitrary user-picked multi-field subsets, bulk evidence choice, full G21 action family, all 1000-record/50-field performance, exhaustive faults and native-device/IME/accessibility acceptance remain open."
     },
     {
       "id": "G21",
       "title": "记录级和整批问题没有完整用户解决路径",
       "status": "OPEN",
-      "evidence": [],
-      "remaining": "按问题类型提供记录级/范围级动作与新方案复核；系统生成Issue关联候选证据和合法动作，不能假解除阻断。"
+      "evidence": [
+        "R017-verification.json"
+      ],
+      "remaining": "R017 strengthens single/bulk issue qualification and exact preview facts, with same-type USER_VALUE/KEEP_UNRESOLVED batch approval into a new seven-step flow. Full remaining issue action families and real revised-output/model/device acceptance remain open."
     },
     {
       "id": "G22",
@@ -300,7 +303,8 @@
         "R013-verification.json",
         "R014-verification.json",
         "R015-verification.json",
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -710,7 +714,8 @@
         "V06"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -785,7 +790,8 @@
         "V02"
       ],
       "local_evidence": [
-        "R011-verification.json"
+        "R011-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -844,7 +850,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -927,7 +934,8 @@
         "V14"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -973,7 +981,8 @@
         "V11"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1312,7 +1321,8 @@
         "V06"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1382,7 +1392,8 @@
         "V02"
       ],
       "local_evidence": [
-        "R011-verification.json"
+        "R011-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1437,7 +1448,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R012-verification.json"
+        "R012-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1514,7 +1526,8 @@
         "V14"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1557,7 +1570,8 @@
         "V11"
       ],
       "local_evidence": [
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1706,7 +1720,8 @@
       ],
       "local_evidence": [
         "R012-verification.json",
-        "R016-verification.json"
+        "R016-verification.json",
+        "R017-verification.json"
       ]
     },
     {
@@ -1888,6 +1903,9 @@
       "verification_ids": [
         "V02",
         "V09"
+      ],
+      "local_evidence": [
+        "R017-verification.json"
       ]
     },
     {

@@ -48,6 +48,12 @@ MP08增加字面搜索、独立搜索字段／记录状态草稿、明确应用�
 
 [最终收据](<验证记录/ui-design-fidelity-2026-12-03-R016.json>)284布局／170交互核实际匹配计数、草稿翻页、选列取消、全部分页无重复。新增[搜索结果](<../media/design-review/MP08-alipay-record-query-search.png>)、[明确选列](<../media/design-review/MP08-douyin-record-query-columns.png>)等6张双端图及录屏仅为同源码合成预览；原生输入法、真机／辅助功能、完整规模和批量决定仍待验，旧收据不改。
 
+## 2026-12-03 R017完整范围批量决定 / Whole-query bulk decisions
+
+MP08按已应用查询打开同类问题面板：明确选字段／问题与补值或保留待确认，先完整准备新会话，再看匹配／可处理／例外条数和样本边界。例外承认与原生确认分别操作，零可处理不可提交，取消不发决定；改筛选／选列／补值或hide清旧批准。确认只安排新七步流程，不直接生产或改原结果。
+
+[最终设计收据](<验证记录/ui-design-fidelity-2026-12-03-R017.json>)300布局／192交互，实际核对等待初始化、未确认／已确认例外、零资格、取消与新流程跳转。新增[支付宝完整影响](<../media/design-review/MP08-alipay-bulk-standard.png>)、[抖音明确承认](<../media/design-review/MP08-douyin-bulk-acknowledged.png>)等6图及录屏属合成源码预览；真机／输入法／辅助功能、真实再加工和完整规模接受仍待验，不改旧收据。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

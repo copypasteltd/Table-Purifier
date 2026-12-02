@@ -21,6 +21,8 @@ function resolveRoute(a:Application,method:string,path:string):{route:string;che
   return {route:op.operationId+':'+op.path};
  }
  const custom:[string,string,string][]=[
+   ['/transport/v1/runs/','/bulk-decision-previews','transport:bulk-decision-preview:'],
+   ['/transport/v1/runs/','/bulk-decisions','transport:bulk-decisions:'],
    ['/transport/v1/private-templates/','/copies','transport:private-schema-copy:'],
    ['/transport/v1/orders/','/reconfirm','transport:order-reconfirm:'],
   ['/transport/v1/runs/','/rework-sessions','transport:prepare-rework:'],

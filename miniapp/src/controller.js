@@ -4,6 +4,8 @@ import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
 import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm,calculationModes,calculationOps,valueDependencies,valueRuleFromForm } from './schema-editor.js';
+import {bulkDecisionAction,refreshBulkSession} from './bulk-decision-actions.js';
+import {clearBulkPreview} from './bulk-decision-view.js';
 import {recordQueryAction,refreshRecordQuery,resetRecordQuery} from './record-query-actions.js';
 import {recordQueryView,queryBody,recordDispositions} from './record-query-view.js';
 import {privateSchemaAction} from './private-schema-actions.js';
@@ -23,21 +25,21 @@ function values(record,schema){return record.fields.map(f=>({id:f.field_id,label
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,canRun:false,orderRecovery:null,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
-  queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',searchFieldsOpen:false,recordSearchFields:[],queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordDispositions,matchedRecords:null,selectedColumns:0,selectedColumnLabels:'',templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
+  bulkOpen:false,bulkOptions:[],bulkOption:null,bulkAction:'',bulkValue:'',bulkPreview:null,bulkAcknowledged:false,queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',searchFieldsOpen:false,recordSearchFields:[],queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordDispositions,matchedRecords:null,selectedColumns:0,selectedColumnLabels:'',templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   change:null,changeAcknowledged:false,expandedChange:'',revisionGoal:'',revisionGoalDirty:false,draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
  onShow(){this.visible=true;this.perform(async()=>{if(!state.session&&page!=='MP17'&&page!=='MP18')await restore();await this.refresh();});},
- onHide(){this.visible=false;clearTimeout(this.poller);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
- onUnload(){this.visible=false;clearTimeout(this.poller);this.localFile=null;this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
+ onHide(){this.visible=false;clearTimeout(this.poller);clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
+ onUnload(){this.visible=false;clearTimeout(this.poller);this.localFile=null;clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
  async perform(fn){if(this.data.loading)return;this.setData({loading:true,error:''});try{await fn();}
-   catch(e){if(['MP08','MP09','MP10'].includes(page)&&[401,403,404,410].includes(e.httpStatus)){this.issueKey=null;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;resetRecordQuery(this);this.setData({issue:null,issues:[],issueFacts:[],issueRecordTitle:'',issueRecordSubtitle:'',issueRecordAvailable:false,excerpts:[],decisionPreview:null});}this.setData({error:e.message??'操作未完成，请重试。',authRequired:!!state.authRequired,conflictVersions:e.currentVersions?Object.entries(e.currentVersions).map(([k,v])=>k+'：'+v).join('；'):this.data.conflictVersions,...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
+   catch(e){if(['DECISION_SCOPE_STALE','DECISION_PREVIEW_STALE','REWORK_SESSION_REQUIRED'].includes(e.code))clearBulkPreview(this);if(['MP08','MP09','MP10'].includes(page)&&[401,403,404,410].includes(e.httpStatus)){this.issueKey=null;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;resetRecordQuery(this);this.setData({issue:null,issues:[],issueFacts:[],issueRecordTitle:'',issueRecordSubtitle:'',issueRecordAvailable:false,excerpts:[],decisionPreview:null});}this.setData({error:e.message??'操作未完成，请重试。',authRequired:!!state.authRequired,conflictVersions:e.currentVersions?Object.entries(e.currentVersions).map(([k,v])=>k+'：'+v).join('；'):this.data.conflictVersions,...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
 
   finally{let uploadItems=this.data.uploadItems;try{uploadItems=uploadQueueView();}catch{uploadItems=[];}this.setData({loading:false,authRequired:!!state.authRequired,recovery:recoveryView(),uploadItems});}},
  key(action){return this.pendingKeys[action]??(this.pendingKeys[action]=uuid());},
  done(action){delete this.pendingKeys[action];},
  async write(action,path,body){const r=await api(path,'POST',body,this.key(action));this.done(action);return r;},
- onInput(e){const field=e.currentTarget.dataset.field;if(field==='queryText')this.setData({queryDirty:true});if(field==='revisionGoal')this.setData({revisionGoalDirty:true});if(field==='goal'&&writable()&&!state.task)state.draftGoal=e.detail.value;this.setData({[field]:e.detail.value});},
+ onInput(e){const field=e.currentTarget.dataset.field;if(field==='queryText'||field==='bulkValue')clearBulkPreview(this);if(field==='queryText')this.setData({queryDirty:true});if(field==='revisionGoal')this.setData({revisionGoalDirty:true});if(field==='goal'&&writable()&&!state.task)state.draftGoal=e.detail.value;this.setData({[field]:e.detail.value});},
  onChoice(e){if(page==='MP10'&&!this.data.reworkReady)return;this.setData({selectedAction:e.currentTarget.dataset.action,selectedEvidence:e.currentTarget.dataset.id??'',decisionPreview:null});},
  onMode(e){if(state.task)return;this.setData({mode:e.currentTarget.dataset.mode});},
  loadEditor(schema,key){if(this.editorKey===key){this.setData(editorView(clone(this.data.draft)));return;}this.editorKey=key;this.setData({expandedField:schema.fields[0]?.field_id??''});this.originalSchema=clone(schema);this.setData(editorView(clone(schema)));},
@@ -91,7 +93,7 @@ export function createPage(page){return {
   if(state.run&&['MP05','MP08','MP09','MP10','MP12'].includes(page)){
    state.run=await api('/runs/'+state.run.run_id);this.setData({run:state.run,stageLabel:state.run.stage==='AGENT_BATCH'?'整理与校验':state.run.execution_status==='SUCCEEDED'?'结果已保存':'等待处理'});
    if(state.run.result_version&&(!state.resultSchema||this.schemaRun!==state.run.run_id+':'+state.run.result_version)){await resultSchema();this.schemaRun=state.run.run_id+':'+state.run.result_version;}
-   if(page==='MP08'&&state.run.result_version)await refreshRecordQuery(this);
+   if(page==='MP08'&&state.run.result_version){await refreshRecordQuery(this);if(this.data.bulkOpen)await refreshBulkSession(this);}
    if(page==='MP09'&&state.run.result_version){const r=await api(`/runs/${state.run.run_id}/issues?result_version=${state.run.result_version}&limit=20${this.data.filter?'&severity='+this.data.filter:''}`);this.setData({issues:r.issues,nextCursor:r.next_cursor,affected:r.affected_records});}
    if(page==='MP10'){const issue=state.selectedIssue;if(!issue)throw new Error('请从问题列表选择一项。');this.setData({issue,canUserValue:issue.allowed_decisions.includes('USER_VALUE'),canEvidence:issue.allowed_decisions.includes('CHOOSE_EVIDENCE'),canKeep:issue.allowed_decisions.includes('KEEP_UNRESOLVED')});
      const recordKey=state.run.run_id+':'+state.run.result_version+':'+issue.issue_id;
@@ -118,7 +120,7 @@ export function createPage(page){return {
    const deletionId=this.data.deletion?.deletion_request_id??deletionReference();if(deletionId)this.setData({deletion:await api('/data-deletion-requests/'+deletionId)});}
   if(page==='MP18'&&state.correction)this.setData({category:'平台纠错',notice:'请说明原资料中的遗漏或错误，并选择是否授权售后限时核对当前任务。审核只覆盖已确认的原资料纠错范围。'});
   remember();
-  if(this.visible&&(state.session?.status==='INITIALIZING'||page==='MP10'&&state.reworkSession?.status==='INITIALIZING'||page==='MP05'&&state.session&&!['CLOSED','FAILED','CANCELED','INITIALIZATION_FAILED','WAITING_CONFIRMATION','QUOTABLE','AWAITING_PAYMENT'].includes(state.session.status))){
+  if(this.visible&&(state.session?.status==='INITIALIZING'||['MP08','MP10'].includes(page)&&state.reworkSession?.status==='INITIALIZING'||page==='MP05'&&state.session&&!['CLOSED','FAILED','CANCELED','INITIALIZATION_FAILED','WAITING_CONFIRMATION','QUOTABLE','AWAITING_PAYMENT'].includes(state.session.status))){
    clearTimeout(this.poller);this.poller=setTimeout(()=>{if(this.visible)this.perform(()=>this.refresh());},2500);}
  },
  onAction(e){const action=e.detail?.action??e.action??e.currentTarget?.dataset?.action,id=e.detail?.id??e.id??e.currentTarget?.dataset?.id;
@@ -126,6 +128,7 @@ export function createPage(page){return {
  async act(action,id){
   const recoveryActions=['reauthorize','recover-original','cancel-original','acknowledge-recovery','refresh'];
   if(!recoveryActions.includes(action)&&pendingRecovery())throw new Error('请先核对上次提交的原动作，当前不会清除草稿或再次提交。');
+   if(await bulkDecisionAction.call(this,action,id))return;
    if(await recordQueryAction.call(this,action,id))return;
    if(await privateSchemaAction.call(this,action,id))return;
   if(action==='refresh'){if(!state.session)await restore();await this.refresh();return;}

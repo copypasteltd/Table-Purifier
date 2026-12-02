@@ -280,7 +280,7 @@ function safeRequestPath(path2) {
   if (typeof path2 !== "string" || path2.length > 1400 || path2.includes("%") || path2.includes("..") || path2.includes("#") || path2.includes("\\")) return false;
   const parts = path2.split("?");
   if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path2)) return false;
-  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "copies", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
+  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "bulk-decision-previews", "bulk-decisions", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "copies", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
   if (!parts[0].split("/").slice(1).every((s) => staticParts.has(s) || UUID.test(s))) return false;
   return !parts[1] || parts[1].split("&").every((q) => /^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
 }
@@ -552,25 +552,25 @@ function saveIds(ids) {
   if (JSON.stringify(observed) !== JSON.stringify(expected)) throw fault("RECOVERY_STORAGE_INVALID", "\u5F53\u524D\u8D44\u6E90\u5F15\u7528\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
 }
 function responseRefs(path2, body, result) {
-  var _a3, _b2, _c, _d, _e;
+  var _a3, _b2, _c, _d, _e, _f;
   const old = safeIds(getStored(currentKey())), ids = __spreadValues({}, old);
   for (const row of [body, result]) if (row && typeof row === "object") {
     for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID3.test(row[from])) ids[to] = row[from];
   }
-  if (path2.endsWith("/rework-sessions")) {
+  if (path2.endsWith("/rework-sessions") || path2.endsWith("/bulk-decision-previews")) {
     ids.session = old.session;
-    ids.reworkSession = result.session_id;
+    ids.reworkSession = (_a3 = result.new_session_id) != null ? _a3 : result.session_id;
     ids.reworkForRun = path2.split("/").at(-2);
   }
-  if (path2.endsWith("/agent-sessions") || path2.endsWith("/correction-sessions") || path2.endsWith("/decisions")) {
+  if (path2.endsWith("/agent-sessions") || path2.endsWith("/correction-sessions") || path2.endsWith("/decisions") || path2.endsWith("/bulk-decisions")) {
     delete ids.task;
     delete ids.run;
     delete ids.order;
     if (path2.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
   }
   if (UUID3.test(result == null ? void 0 : result.upload_id) && path2.endsWith("/upload-sessions")) {
-    const task = path2.split("/").at(-2), session = (_b2 = (_a3 = state.session) == null ? void 0 : _a3.session_id) != null ? _b2 : old.session;
-    if (!UUID3.test(task) || !UUID3.test(session) || !body || ((_c = result.limits) == null ? void 0 : _c.sha256) !== body.sha256 || ((_d = result.limits) == null ? void 0 : _d.bytes) !== body.bytes || ((_e = result.limits) == null ? void 0 : _e.mime) !== body.mime) throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u8BF7\u6C42\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
+    const task = path2.split("/").at(-2), session = (_c = (_b2 = state.session) == null ? void 0 : _b2.session_id) != null ? _c : old.session;
+    if (!UUID3.test(task) || !UUID3.test(session) || !body || ((_d = result.limits) == null ? void 0 : _d.sha256) !== body.sha256 || ((_e = result.limits) == null ? void 0 : _e.bytes) !== body.bytes || ((_f = result.limits) == null ? void 0 : _f.mime) !== body.mime) throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u8BF7\u6C42\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
     uploadQueue.register({ upload_id: result.upload_id, task_id: task, session_id: session, role: body.role, expected_bytes: body.bytes, expected_sha256: body.sha256, mime: body.mime });
   }
   if (UUID3.test(result == null ? void 0 : result.deletion_request_id)) rememberDeletion(result);
@@ -686,7 +686,7 @@ function recoveryView() {
 }
 function validateObservation(data) {
   if ((data == null ? void 0 : data.protocol) !== "P07-REQUEST-RECOVERY-1" || data.replay_allowed !== false || !["COMMITTED", "RETIRED", "CANCELED", "NOT_OBSERVED", "BUSY", "LEGACY_UNAVAILABLE", "ORDER_REFERENCE"].includes(data.status) || !data.references || typeof data.references !== "object") throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u6838\u5BF9\u54CD\u5E94\u4E0D\u53EF\u7528\uFF0C\u672A\u89E3\u9664\u63D0\u4EA4\u4FDD\u62A4\u3002");
-  const refs = {}, allowed = ["session_id", "task_id", "run_id", "order_id", "operation_id", "template_id", "deletion_request_id", "upload_id", "source_id", "contract_id", "binding_id", "quote_id", "ticket_id", "consent_id", "authorization_id"];
+  const refs = {}, allowed = ["session_id", "task_id", "run_id", "order_id", "operation_id", "template_id", "deletion_request_id", "upload_id", "source_id", "contract_id", "binding_id", "quote_id", "ticket_id", "consent_id", "authorization_id", "preview_id", "revision_intent_id"];
   for (const [key, value] of Object.entries(data.references)) {
     if (!allowed.includes(key) || !UUID3.test(value)) throw fault("RECOVERY_RESPONSE_INVALID", "\u539F\u52A8\u4F5C\u5F15\u7528\u4E0D\u53EF\u6838\u5BF9\u3002");
     refs[key] = value;
@@ -708,7 +708,7 @@ async function acknowledgeRecovery() {
   await authenticate();
   const entry = journal.current(), result = state.recoveryResult;
   if (!entry || (result == null ? void 0 : result.key) !== entry.key || !["COMMITTED", "RETIRED", "CANCELED", "ORDER_REFERENCE"].includes(result.status)) throw fault("RECOVERY_REQUIRED", "\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u7ED3\u679C\u3002");
-  const refs = result.references, workflow = /\/(agent-sessions|correction-sessions|decisions)$/.test(entry.path);
+  const refs = result.references, workflow = /\/(agent-sessions|correction-sessions|bulk-decisions|decisions)$/.test(entry.path);
   const ids = {};
   for (const [key, name] of [["session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (refs[key]) ids[name] = refs[key];
   if (workflow) {
@@ -719,7 +719,7 @@ async function acknowledgeRecovery() {
   }
   if (result.status !== "CANCELED") {
     const previous = safeIds(getStored(currentKey()));
-    if (entry.path.endsWith("/rework-sessions")) {
+    if (entry.path.endsWith("/rework-sessions") || entry.path.endsWith("/bulk-decision-previews")) {
       delete ids.session;
       ids.reworkSession = refs.session_id;
       ids.reworkForRun = refs.run_id;
@@ -1006,9 +1006,132 @@ function ruleFromForm(schema, form) {
   return condition;
 }
 
-// miniapp/src/record-query-view.js
+// miniapp/src/bulk-decision-view.js
 var UUID4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 var HASH3 = /^[a-f0-9]{64}$/;
+function clearBulkPreview(page) {
+  var _a3;
+  page.bulkEpoch = ((_a3 = page.bulkEpoch) != null ? _a3 : 0) + 1;
+  page.setData({ bulkPreview: null, bulkAcknowledged: false });
+}
+function bulkRequest(data, run, schema, session) {
+  var _a3, _b2, _c, _d;
+  if (!data.queryReceipt || !data.queryApplied || data.queryDirty || data.recordColumnsOpen) throw new Error("\u8BF7\u5148\u5E94\u7528\u641C\u7D22\u6761\u4EF6\u5E76\u5173\u95ED\u9009\u5217\u9762\u677F\uFF0C\u518D\u6838\u5BF9\u5B8C\u6574\u6279\u91CF\u8303\u56F4\u3002");
+  if (!data.bulkOption || !["USER_VALUE", "KEEP_UNRESOLVED"].includes(data.bulkAction) || !UUID4.test(session == null ? void 0 : session.session_id) || session.status !== "READY_FOR_INPUT") throw new Error("\u8BF7\u5148\u9009\u62E9\u95EE\u9898\u7C7B\u578B\u3001\u52A8\u4F5C\uFF0C\u5E76\u7B49\u5F85\u65B0\u8C03\u6574\u4F1A\u8BDD\u5B8C\u6574\u5C31\u7EEA\u3002");
+  const filters = data.queryApplied, query = { result_version: run.result_version, text: (_a3 = filters.text) != null ? _a3 : "", disposition: filters.disposition === "ALL" ? null : filters.disposition, fields: (_b2 = filters.fields) != null ? _b2 : null, search_field_id: (_c = filters.search_field_id) != null ? _c : null, record_id: (_d = filters.record_id) != null ? _d : null }, request2 = { new_session_id: session.session_id, query, query_sha256: data.queryReceipt.query_sha256, field_id: data.bulkOption.field_id, issue_code: data.bulkOption.code, action: data.bulkAction };
+  if (request2.action === "USER_VALUE") {
+    const field = schema.fields.find((f) => f.field_id === request2.field_id);
+    if (!field || field.value_rule) throw new Error("\u8BA1\u7B97\u8F93\u51FA\u4E0D\u80FD\u76F4\u63A5\u8986\u76D6\uFF0C\u8BF7\u4FEE\u6539\u4F9D\u8D56\u6216\u539F\u89C4\u8303\u3002");
+    let value = data.bulkValue;
+    if (typeof value !== "string" || !value.trim() || value.length > 1e3) throw new Error("\u8BF7\u8F93\u5165\u660E\u786E\u7684\u540C\u4E00\u8865\u5145\u503C\uFF0C\u6700\u591A1000\u5B57\uFF1B\u4E0D\u80FD\u628A\u7A7A\u503C\u5F53\u96F6\u3002");
+    if (field.type === "INTEGER") {
+      if (!/^-?(?:0|[1-9][0-9]*)$/.test(value) || !Number.isSafeInteger(Number(value))) throw new Error("\u8BF7\u8F93\u5165\u7CBE\u786E\u7684\u5B89\u5168\u6574\u6570\u3002");
+      value = Number(value);
+    }
+    if (field.type === "BOOLEAN") {
+      if (!["true", "false"].includes(value)) throw new Error("\u5E03\u5C14\u5B57\u6BB5\u8BF7\u586B\u5199 true \u6216 false\u3002");
+      value = value === "true";
+    }
+    request2.user_value = value;
+  }
+  canonical(request2);
+  return request2;
+}
+function bulkPreviewView(reply, request2, run, receipt) {
+  const number2 = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 1e3;
+  if ((reply == null ? void 0 : reply.protocol) !== "P07-BULK-DECISION-1" || reply.run_id !== run.run_id || reply.result_id !== receipt.result_id || reply.result_version !== run.result_version || reply.new_session_id !== request2.new_session_id || reply.query_sha256 !== request2.query_sha256 || reply.request_sha256 !== digestText(canonical(request2)) || !HASH3.test(reply.scope_sha256) || reply.field_id !== request2.field_id || reply.issue_code !== request2.issue_code || reply.action !== request2.action || reply.scope_kind !== "ALL_MATCHING_RECORDS" || reply.original_result_unchanged !== true || reply.sample_only !== true || !number2(reply.matched_records) || !number2(reply.affected_records) || !number2(reply.exception_records) || reply.matched_records !== receipt.matched_records || reply.matched_records !== reply.affected_records + reply.exception_records || !Array.isArray(reply.exception_summary) || reply.exception_summary.length > 20 || reply.exception_summary.some((s) => typeof s.reason !== "string" || !number2(s.count)) || reply.exception_summary.reduce((n, s) => n + s.count, 0) !== reply.exception_records || !Array.isArray(reply.sample_records) || reply.sample_records.length > 5 || reply.sample_records.some((r) => !UUID4.test(r.record_id) || !Number.isSafeInteger(r.ordinal) || r.ordinal < 0)) throw new Error("\u6279\u91CF\u5F71\u54CD\u56DE\u6267\u4E0E\u5F53\u524D\u5B8C\u6574\u8303\u56F4\u6216\u52A8\u4F5C\u4E0D\u7B26\uFF0C\u672A\u4FDD\u7559\u6279\u51C6\u3002");
+  const preview = reply.preview;
+  if (reply.affected_records === 0 && preview !== null || reply.affected_records > 0 && (!UUID4.test(preview == null ? void 0 : preview.preview_id) || !HASH3.test(preview == null ? void 0 : preview.preview_hash) || preview.affected_records !== reply.affected_records || preview.billing_class !== "USER_REVISION" || preview.will_reserve_rounds !== 0 || !Number.isFinite(Date.parse(preview.expires_at)) || Date.parse(preview.expires_at) <= Date.now())) throw new Error("\u6279\u91CF\u9884\u89C8\u4E0D\u5B58\u5728\u6216\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u3002");
+  return __spreadProps(__spreadValues({}, reply), { request: request2, scopeShort: reply.scope_sha256.slice(0, 12), actionLabel: request2.action === "USER_VALUE" ? "\u4E3A\u5408\u8D44\u683C\u8BB0\u5F55\u63D0\u4F9B\u540C\u4E00\u660E\u786E\u503C" : "\u7EE7\u7EED\u4FDD\u7559\u5F85\u786E\u8BA4", valueLabel: request2.action === "USER_VALUE" ? String(request2.user_value) : "\u4E0D\u8865\u503C\u3001\u4E0D\u5173\u95ED\u95EE\u9898" });
+}
+
+// miniapp/src/bulk-decision-actions.js
+var UUID5 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+async function refreshBulkSession(page) {
+  var _a3, _b2, _c, _d;
+  if (state.reworkSession && state.reworkForRun === ((_a3 = state.run) == null ? void 0 : _a3.run_id)) {
+    const owner = state.accountId, run = state.run, sessionId = state.reworkSession.session_id, epoch = page.bulkEpoch;
+    const current = await api("/agent-sessions/" + sessionId);
+    if (owner !== state.accountId || (run == null ? void 0 : run.run_id) !== ((_b2 = state.run) == null ? void 0 : _b2.run_id) || (run == null ? void 0 : run.result_version) !== ((_c = state.run) == null ? void 0 : _c.result_version) || sessionId !== ((_d = state.reworkSession) == null ? void 0 : _d.session_id) || epoch !== page.bulkEpoch) return;
+    state.reworkSession = current;
+    page.setData({ reworkReady: state.reworkSession.status === "READY_FOR_INPUT", reworkPhase: state.reworkSession.status === "INITIALIZING" ? "\u65B0\u8C03\u6574\u4F1A\u8BDD\u6B63\u5728\u5B8C\u6574\u9884\u8F7D\uFF0C\u8BF7\u7B49\u5F85\u3002" : state.reworkSession.status === "READY_FOR_INPUT" ? "\u65B0\u8C03\u6574\u4F1A\u8BDD\u5DF2\u5C31\u7EEA\uFF1B\u539F\u7ED3\u679C\u4E0D\u4F1A\u76F4\u63A5\u4FEE\u6539\u3002" : "\u539F\u8C03\u6574\u4F1A\u8BDD\u4E0D\u53EF\u7EE7\u7EED\uFF0C\u8BF7\u91CD\u65B0\u51C6\u5907\u3002" });
+  } else page.setData({ reworkReady: false, reworkPhase: "\u5148\u660E\u786E\u51C6\u5907\u65B0\u8C03\u6574\u4F1A\u8BDD\uFF0C\u5B8C\u6574\u5C31\u7EEA\u540E\u624D\u53EF\u63D0\u4EA4\u9884\u89C8\u3002" });
+}
+async function transportWrite(page, action, path2, body) {
+  const result = await businessTransport(path2, "POST", body, page.key(action));
+  page.done(action);
+  return result;
+}
+async function bulkDecisionAction(action, id) {
+  var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j;
+  if (action === "bulk-open") {
+    if (!((_a3 = state.run) == null ? void 0 : _a3.result_version) || !this.data.queryReceipt) throw new Error("\u8BF7\u5148\u8BFB\u53D6\u5DF2\u4FDD\u5B58\u7ED3\u679C\u3002");
+    clearBulkPreview(this);
+    const epoch = this.bulkEpoch, owner = state.accountId, run = state.run;
+    const options2 = await businessTransport("/runs/" + run.run_id + "/bulk-decision-options?result_version=" + run.result_version);
+    if (epoch !== this.bulkEpoch || owner !== state.accountId || run.run_id !== ((_b2 = state.run) == null ? void 0 : _b2.run_id) || run.result_version !== ((_c = state.run) == null ? void 0 : _c.result_version)) return true;
+    if ((options2 == null ? void 0 : options2.protocol) !== "P07-BULK-OPTIONS-1" || options2.run_id !== run.run_id || options2.result_version !== run.result_version || !Array.isArray(options2.options) || options2.options.length > 200 || options2.options.some((o) => typeof o.option_id !== "string" || typeof o.code !== "string" || !state.resultSchema.fields.some((f) => f.field_id === o.field_id))) throw new Error("\u6279\u91CF\u95EE\u9898\u7C7B\u578B\u4E0D\u53EF\u6838\u5BF9\u3002");
+    this.setData({ bulkOpen: true, bulkOptions: options2.options, bulkOption: null, bulkAction: "", bulkValue: "" });
+    await refreshBulkSession(this);
+    return true;
+  }
+  if (action === "bulk-close") {
+    clearBulkPreview(this);
+    this.setData({ bulkOpen: false, bulkOptions: [], bulkOption: null, bulkAction: "", bulkValue: "" });
+    return true;
+  }
+  if (action === "bulk-option") {
+    const option = this.data.bulkOptions.find((o) => o.option_id === id);
+    if (!option) throw new Error("\u8BF7\u9009\u62E9\u5F53\u524D\u7ED3\u679C\u7684\u95EE\u9898\u7C7B\u578B\u3002");
+    clearBulkPreview(this);
+    this.setData({ bulkOption: option });
+    return true;
+  }
+  if (action === "bulk-user" || action === "bulk-keep") {
+    clearBulkPreview(this);
+    this.setData({ bulkAction: action === "bulk-user" ? "USER_VALUE" : "KEEP_UNRESOLVED" });
+    return true;
+  }
+  if (action === "bulk-ack") {
+    if (!this.data.bulkPreview) throw new Error("\u8BF7\u5148\u6838\u5BF9\u5B8C\u6574\u6279\u91CF\u5F71\u54CD\u3002");
+    this.setData({ bulkAcknowledged: !this.data.bulkAcknowledged });
+    return true;
+  }
+  if (action === "bulk-preview") {
+    await refreshBulkSession(this);
+    const run = state.run, owner = state.accountId, receipt = this.data.queryReceipt, request2 = bulkRequest(this.data, run, state.resultSchema, state.reworkSession);
+    clearBulkPreview(this);
+    const epoch = this.bulkEpoch;
+    const result = await transportWrite(this, "bulk-preview", "/runs/" + run.run_id + "/bulk-decision-previews", request2);
+    if (epoch !== this.bulkEpoch || owner !== state.accountId || run.run_id !== ((_d = state.run) == null ? void 0 : _d.run_id) || run.result_version !== ((_e = state.run) == null ? void 0 : _e.result_version) || receipt.query_sha256 !== ((_f = this.data.queryReceipt) == null ? void 0 : _f.query_sha256)) return true;
+    this.setData({ bulkPreview: bulkPreviewView(result, request2, run, receipt), bulkAcknowledged: false });
+    return true;
+  }
+  if (action === "bulk-submit") {
+    const p = this.data.bulkPreview;
+    if (!(p == null ? void 0 : p.preview) || !this.data.bulkAcknowledged) throw new Error("\u8BF7\u5148\u6838\u5BF9\u5B8C\u6574\u9884\u89C8\u5E76\u660E\u786E\u627F\u8BA4\u4F8B\u5916\u672A\u5904\u7406\u3002");
+    const request2 = bulkRequest(this.data, state.run, state.resultSchema, state.reworkSession);
+    if (digestText(canonical(request2)) !== p.request_sha256 || Date.parse(p.preview.expires_at) <= Date.now()) throw new Error("\u8303\u56F4\u3001\u52A8\u4F5C\u6216\u4F1A\u8BDD\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002");
+    const owner = state.accountId, runId = state.run.run_id, version = state.run.result_version, epoch = this.bulkEpoch;
+    if (!await confirm("\u786E\u8BA4\u5B89\u6392 " + p.affected_records + " \u6761\u8BB0\u5F55\u7684\u65B0\u6D41\u7A0B", "\u5B8C\u6574\u5339\u914D " + p.matched_records + " \u6761\uFF0C\u5176\u4E2D " + p.exception_records + " \u6761\u4F8B\u5916\u4E0D\u4F1A\u5E94\u7528\u672C\u52A8\u4F5C\u3002\u53EA\u5B89\u6392\u65B0\u4F1A\u8BDD\uFF1B\u4ECD\u9700\u91CD\u4F20\u5FC5\u8981\u539F\u4EF6\u3001\u5B8C\u6574\u5206\u6790\u3001\u786E\u8BA4\u548C\u4F30\u8D39\u3002\u539F\u7ED3\u679C\u4E0D\u53D8\uFF0C\u4E0D\u76F4\u63A5\u751F\u4EA7\u6216\u6536\u6B3E\u3002", "\u786E\u8BA4\u5B89\u6392\u65B0\u6D41\u7A0B")) return true;
+    if (epoch !== this.bulkEpoch || owner !== state.accountId || runId !== ((_g = state.run) == null ? void 0 : _g.run_id) || version !== ((_h = state.run) == null ? void 0 : _h.result_version) || pendingRecovery()) throw new Error("\u5F53\u524D\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u3002");
+    const result = await transportWrite(this, "bulk-submit", "/runs/" + runId + "/bulk-decisions", { preview_id: p.preview.preview_id, preview_hash: p.preview.preview_hash, expected_result_version: version, new_session_id: p.new_session_id, scope_sha256: p.scope_sha256, affected_records: p.affected_records, exceptions_acknowledged: true, confirm: true });
+    if (!UUID5.test(result == null ? void 0 : result.new_session_id) || result.new_session_id !== p.new_session_id || !UUID5.test(result.revision_intent_id) || result.requires_seven_step_flow !== true) throw new Error("\u539F\u6279\u91CF\u63D0\u4EA4\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
+    if (epoch !== this.bulkEpoch || owner !== state.accountId || runId !== ((_i = state.run) == null ? void 0 : _i.run_id) || version !== ((_j = state.run) == null ? void 0 : _j.result_version)) return true;
+    clearDraft(true);
+    state.session = await api("/agent-sessions/" + result.new_session_id);
+    remember();
+    clearBulkPreview(this);
+    this.setData({ bulkOpen: false });
+    await navigate("MP01");
+    return true;
+  }
+  return false;
+}
+
+// miniapp/src/record-query-view.js
+var UUID6 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH4 = /^[a-f0-9]{64}$/;
 var safeInt = (x, min, max) => Number.isSafeInteger(x) && x >= min && x <= max;
 var recordDispositions = [{ id: "ALL", label: "\u5168\u90E8" }, { id: "ACCEPTED", label: "\u901A\u8FC7" }, { id: "NEEDS_REVIEW", label: "\u5F85\u786E\u8BA4" }, { id: "EXCLUDED", label: "\u5DF2\u6392\u9664" }];
 function recordQueryScope(runId, resultId, bindingHash, request2, selected) {
@@ -1031,7 +1154,7 @@ function queryBody(version, filters = {}, cursor) {
 function recordQueryView(data, run, schema, request2, previous) {
   var _a3;
   const all = [...schema.fields].sort((a, b) => a.order - b.order).map((f) => f.field_id), selected = all.filter((id) => request2.fields === null || request2.fields.includes(id)), binding = digestText(canonical(schema));
-  if ((data == null ? void 0 : data.protocol) !== "P07-RECORD-QUERY-1" || !UUID4.test(data.run_id) || data.run_id !== run.run_id || !UUID4.test(data.result_id) || data.result_version !== request2.result_version || data.result_version !== run.result_version || data.binding_sha256 !== binding || !HASH3.test(data.query_sha256) || data.match_mode !== "EXACT_LITERAL_SUBSTRING_V1" || data.search_scope !== "RAW_AND_TYPED_SCALARS" || data.search_field_id !== request2.search_field_id || canonical(data.selected_fields) !== canonical(selected) || !safeInt(data.matched_records, 0, 1e3) || !Array.isArray(data.records) || data.records.length > request2.limit || !(data.next_cursor === null || typeof data.next_cursor === "string" && data.next_cursor.length > 0 && data.next_cursor.length <= 3e3)) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u56DE\u6267\u4E0E\u5F53\u524D\u7ED3\u679C\u6216\u8303\u56F4\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u67E5\u8BE2\u3002");
+  if ((data == null ? void 0 : data.protocol) !== "P07-RECORD-QUERY-1" || !UUID6.test(data.run_id) || data.run_id !== run.run_id || !UUID6.test(data.result_id) || data.result_version !== request2.result_version || data.result_version !== run.result_version || data.binding_sha256 !== binding || !HASH4.test(data.query_sha256) || data.match_mode !== "EXACT_LITERAL_SUBSTRING_V1" || data.search_scope !== "RAW_AND_TYPED_SCALARS" || data.search_field_id !== request2.search_field_id || canonical(data.selected_fields) !== canonical(selected) || !safeInt(data.matched_records, 0, 1e3) || !Array.isArray(data.records) || data.records.length > request2.limit || !(data.next_cursor === null || typeof data.next_cursor === "string" && data.next_cursor.length > 0 && data.next_cursor.length <= 3e3)) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u56DE\u6267\u4E0E\u5F53\u524D\u7ED3\u679C\u6216\u8303\u56F4\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u67E5\u8BE2\u3002");
   const expected = digestText(canonical(recordQueryScope(run.run_id, data.result_id, binding, request2, selected)));
   if (expected !== data.query_sha256) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u6761\u4EF6\u6458\u8981\u4E0D\u7B26\uFF0C\u672A\u6DF7\u5165\u65E7\u9875\u9762\u3002");
   const counts = data.counts;
@@ -1039,7 +1162,7 @@ function recordQueryView(data, run, schema, request2, previous) {
   if (previous && (previous.query_sha256 !== data.query_sha256 || previous.result_id !== data.result_id || previous.matched_records !== data.matched_records || canonical(previous.selected_fields) !== canonical(selected))) throw new Error("\u5206\u9875\u67E5\u8BE2\u8303\u56F4\u53D8\u5316\uFF0C\u8BF7\u4ECE\u7B2C\u4E00\u9875\u91CD\u65B0\u67E5\u8BE2\u3002");
   let after = (_a3 = previous == null ? void 0 : previous.lastOrdinal) != null ? _a3 : -1;
   const records = data.records.map((r) => {
-    if (!UUID4.test(r.record_id) || !safeInt(r.ordinal, 0, Number.MAX_SAFE_INTEGER) || r.ordinal <= after || !recordDispositions.some((d) => d.id !== "ALL" && d.id === r.disposition) || request2.disposition !== null && r.disposition !== request2.disposition || request2.record_id !== null && r.record_id !== request2.record_id || !Array.isArray(r.fields) || canonical(r.fields.map((f) => f.field_id)) !== canonical(selected) || !Array.isArray(r.issue_ids) || r.issue_ids.some((id) => !UUID4.test(id))) throw new Error("\u8BB0\u5F55\u9875\u6709\u91CD\u590D\u3001\u9519\u5E8F\u6216\u9519\u8BEF\u5B57\u6BB5\u3002");
+    if (!UUID6.test(r.record_id) || !safeInt(r.ordinal, 0, Number.MAX_SAFE_INTEGER) || r.ordinal <= after || !recordDispositions.some((d) => d.id !== "ALL" && d.id === r.disposition) || request2.disposition !== null && r.disposition !== request2.disposition || request2.record_id !== null && r.record_id !== request2.record_id || !Array.isArray(r.fields) || canonical(r.fields.map((f) => f.field_id)) !== canonical(selected) || !Array.isArray(r.issue_ids) || r.issue_ids.some((id) => !UUID6.test(id))) throw new Error("\u8BB0\u5F55\u9875\u6709\u91CD\u590D\u3001\u9519\u5E8F\u6216\u9519\u8BEF\u5B57\u6BB5\u3002");
     after = r.ordinal;
     const values2 = r.fields.map((f) => {
       if (!(f.typed_value === null || typeof f.typed_value === "string" || typeof f.typed_value === "boolean" || Number.isSafeInteger(f.typed_value))) throw new Error("\u8BB0\u5F55\u503C\u4E0D\u53EF\u6838\u5BF9\u3002");
@@ -1055,6 +1178,8 @@ function recordQueryView(data, run, schema, request2, previous) {
 var fieldOrder = () => [...state.resultSchema.fields].sort((a, b) => a.order - b.order);
 function resetRecordQuery(page) {
   var _a3;
+  clearBulkPreview(page);
+  page.setData({ bulkOpen: false, bulkOptions: [], bulkOption: null, bulkAction: "", bulkValue: "" });
   page.recordQueryEpoch = ((_a3 = page.recordQueryEpoch) != null ? _a3 : 0) + 1;
   page.recordQueryKey = null;
   page.setData({ queryText: "", queryDisposition: "ALL", querySearchField: null, querySearchLabel: "\u5168\u90E8\u5B57\u6BB5", queryApplied: null, queryReceipt: null, queryDirty: false, recordColumnsOpen: false, recordColumnDraft: [], recordColumnViews: [], recordSearchFields: [], searchFieldsOpen: false, selectedColumnLabels: "", matchedRecords: null, selectedColumns: 0, nextCursor: null, records: [], counts: null, expandedRecord: "" });
@@ -1078,6 +1203,7 @@ async function loadRecordQuery(page, filters, append = false) {
   if (epoch !== page.recordQueryEpoch || state.accountId !== owner || ((_d = state.run) == null ? void 0 : _d.run_id) !== run.run_id || ((_e = state.run) == null ? void 0 : _e.result_version) !== run.result_version || state.resultSchema !== schema) return;
   const view = recordQueryView(response, run, schema, request2, previous), records = append ? [...old, ...view.records] : view.records;
   if (new Set(records.map((r) => r.record_id)).size !== records.length || records.length > view.matchedRecords || records.length > 1e3) throw new Error("\u8BB0\u5F55\u9875\u5B58\u5728\u91CD\u590D\u6216\u6570\u91CF\u8D85\u51FA\u5F53\u524D\u67E5\u8BE2\uFF0C\u672A\u8FFD\u52A0\u3002");
+  if (page.data.bulkPreview && (page.data.bulkPreview.query_sha256 !== view.queryReceipt.query_sha256 || page.data.bulkPreview.result_id !== view.queryReceipt.result_id || page.data.bulkPreview.matched_records !== view.matchedRecords)) clearBulkPreview(page);
   page.recordQueryKey = key;
   page.setData(__spreadProps(__spreadValues({}, view), { records, queryApplied: __spreadValues({}, filters), queryDirty: page.data.queryText !== ((_f = filters.text) != null ? _f : "") || page.data.queryDisposition !== ((_g = filters.disposition) != null ? _g : "ALL") || page.data.querySearchField !== ((_h = filters.search_field_id) != null ? _h : null), selectedColumnLabels: fieldOrder().filter((f) => view.queryReceipt.selected_fields.includes(f.field_id)).map((f) => f.label).join("\u3001"), expandedRecord: "" }));
 }
@@ -1094,6 +1220,7 @@ async function refreshRecordQuery(page) {
 }
 async function recordQueryAction(action, id) {
   var _a3, _b2, _c, _d, _e, _f;
+  if (["record-search", "record-reset", "record-disposition", "record-search-field", "record-columns-apply"].includes(action)) clearBulkPreview(this);
   if (action === "record-search") {
     const filters = { text: this.data.queryText, disposition: this.data.queryDisposition, fields: (_b2 = (_a3 = this.data.queryApplied) == null ? void 0 : _a3.fields) != null ? _b2 : null, search_field_id: this.data.querySearchField };
     await loadRecordQuery(this, filters);
@@ -1154,15 +1281,15 @@ async function recordQueryAction(action, id) {
 }
 
 // miniapp/src/private-schema-view.js
-var UUID5 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-var HASH4 = /^[a-f0-9]{64}$/;
+var UUID7 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH5 = /^[a-f0-9]{64}$/;
 var number = (x) => Number.isSafeInteger(x) && x > 0;
 function metadata(v, id) {
-  if (!v || v.template_id !== id || !UUID5.test(v.template_version_id) || !number(v.version) || !HASH4.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID5.test(v.copied_from_version_id) && HASH4.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (!v || v.template_id !== id || !UUID7.test(v.template_version_id) || !number(v.version) || !HASH5.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID7.test(v.copied_from_version_id) && HASH5.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   return v;
 }
 function privateHistoryView(value, id) {
-  if (!UUID5.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
+  if (!UUID7.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
   let last = value.snapshot_version + 1;
   const rows = value.versions.map((row) => {
     var _a3;
@@ -1176,7 +1303,7 @@ function privateHistoryView(value, id) {
 function privateVersionView(value, id, versionId) {
   var _a3;
   metadata(value, id);
-  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID5.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID7.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   const schema = value.schema;
   return __spreadProps(__spreadValues({}, value), { title: ((_a3 = value.name_at_save) != null ? _a3 : "\u65E9\u671F\u7248\u672C\u672A\u8BB0\u5F55\u540D\u79F0") + " \xB7 v" + value.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) });
 }
@@ -1227,7 +1354,7 @@ function appliedPrivateView(draft) {
   var _a3, _b2;
   const ref = draft == null ? void 0 : draft.private_template_reference;
   if (ref === null || ref === void 0) return null;
-  if (!UUID5.test(ref.template_id) || !UUID5.test(ref.template_version_id) || !number(ref.version) || !HASH4.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
+  if (!UUID7.test(ref.template_id) || !UUID7.test(ref.template_version_id) || !number(ref.version) || !HASH5.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
   const schema = draft.schema;
   return { template_id: ref.template_id, template_version_id: ref.template_version_id, version: ref.version, name: (_a3 = ref.name_at_save) != null ? _a3 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303", name_at_save: ref.name_at_save, content_sha256: ref.content_sha256, schema, title: ((_b2 = ref.name_at_save) != null ? _b2 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303") + " \xB7 v" + ref.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) };
 }
@@ -1600,6 +1727,13 @@ function createPage(page) {
       note: "",
       category: "\u8D44\u6599\u6574\u7406\u95EE\u9898",
       supportAccess: false,
+      bulkOpen: false,
+      bulkOptions: [],
+      bulkOption: null,
+      bulkAction: "",
+      bulkValue: "",
+      bulkPreview: null,
+      bulkAcknowledged: false,
       queryText: "",
       queryDisposition: "ALL",
       querySearchField: null,
@@ -1715,6 +1849,7 @@ function createPage(page) {
       var _a3, _b2;
       this.visible = false;
       clearTimeout(this.poller);
+      clearBulkPreview(this);
       this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
       this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
     },
@@ -1723,6 +1858,7 @@ function createPage(page) {
       this.visible = false;
       clearTimeout(this.poller);
       this.localFile = null;
+      clearBulkPreview(this);
       this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
       this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
     },
@@ -1733,6 +1869,7 @@ function createPage(page) {
       try {
         await fn();
       } catch (e) {
+        if (["DECISION_SCOPE_STALE", "DECISION_PREVIEW_STALE", "REWORK_SESSION_REQUIRED"].includes(e.code)) clearBulkPreview(this);
         if (["MP08", "MP09", "MP10"].includes(page) && [401, 403, 404, 410].includes(e.httpStatus)) {
           this.issueKey = null;
           this.issueRecordEpoch = ((_a3 = this.issueRecordEpoch) != null ? _a3 : 0) + 1;
@@ -1764,6 +1901,7 @@ function createPage(page) {
     },
     onInput(e) {
       const field = e.currentTarget.dataset.field;
+      if (field === "queryText" || field === "bulkValue") clearBulkPreview(this);
       if (field === "queryText") this.setData({ queryDirty: true });
       if (field === "revisionGoal") this.setData({ revisionGoalDirty: true });
       if (field === "goal" && writable2() && !state.task) state.draftGoal = e.detail.value;
@@ -1948,7 +2086,10 @@ function createPage(page) {
           await resultSchema();
           this.schemaRun = state.run.run_id + ":" + state.run.result_version;
         }
-        if (page === "MP08" && state.run.result_version) await refreshRecordQuery(this);
+        if (page === "MP08" && state.run.result_version) {
+          await refreshRecordQuery(this);
+          if (this.data.bulkOpen) await refreshBulkSession(this);
+        }
         if (page === "MP09" && state.run.result_version) {
           const r = await api(`/runs/${state.run.run_id}/issues?result_version=${state.run.result_version}&limit=20${this.data.filter ? "&severity=" + this.data.filter : ""}`);
           this.setData({ issues: r.issues, nextCursor: r.next_cursor, affected: r.affected_records });
@@ -2012,7 +2153,7 @@ function createPage(page) {
       }
       if (page === "MP18" && state.correction) this.setData({ category: "\u5E73\u53F0\u7EA0\u9519", notice: "\u8BF7\u8BF4\u660E\u539F\u8D44\u6599\u4E2D\u7684\u9057\u6F0F\u6216\u9519\u8BEF\uFF0C\u5E76\u9009\u62E9\u662F\u5426\u6388\u6743\u552E\u540E\u9650\u65F6\u6838\u5BF9\u5F53\u524D\u4EFB\u52A1\u3002\u5BA1\u6838\u53EA\u8986\u76D6\u5DF2\u786E\u8BA4\u7684\u539F\u8D44\u6599\u7EA0\u9519\u8303\u56F4\u3002" });
       remember();
-      if (this.visible && (((_J = state.session) == null ? void 0 : _J.status) === "INITIALIZING" || page === "MP10" && ((_K = state.reworkSession) == null ? void 0 : _K.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
+      if (this.visible && (((_J = state.session) == null ? void 0 : _J.status) === "INITIALIZING" || ["MP08", "MP10"].includes(page) && ((_K = state.reworkSession) == null ? void 0 : _K.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
         clearTimeout(this.poller);
         this.poller = setTimeout(() => {
           if (this.visible) this.perform(() => this.refresh());
@@ -2028,6 +2169,7 @@ function createPage(page) {
       var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
       const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
       if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
+      if (await bulkDecisionAction.call(this, action, id)) return;
       if (await recordQueryAction.call(this, action, id)) return;
       if (await privateSchemaAction.call(this, action, id)) return;
       if (action === "refresh") {

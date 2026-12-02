@@ -1,4 +1,5 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
+import {bulkSessionId,bulkOptionsFixture,bulkPreviewFixture} from './bulk-decision-fixture.js';
 import {recordQueryRunId,normalizeRecordFixture,recordSearchFixture,recordQueryReceipt} from './record-query-fixture.js';
 import {quotationFixture} from './quotation-fixture.js';
 import {calculationFixture} from './calculation-fixture.js';
@@ -102,7 +103,7 @@ export async function api(path, method = 'GET', body) {
     database.session.status = 'INITIALIZING'; created = Date.now(); return copy(database.session);
   }
   if (route.startsWith('/agent-sessions/')) {
-    if (route.includes('demo-rework')) return { session_id: 'demo-rework', version: 1, status: 'READY_FOR_INPUT' };
+    if (route.includes('demo-rework')||route.endsWith('/'+bulkSessionId)) return { session_id:bulkSessionId, version:1, status:state.bulkVariant==='preparing'?'INITIALIZING':'READY_FOR_INPUT' };
     if (created && Date.now() - created > 700 && database.session.status === 'INITIALIZING') database.session.status = 'READY_FOR_INPUT';
     if (analysis && Date.now() - analysis > 1200 && database.session.status === 'ANALYZING') database.session.status = 'WAITING_CONFIRMATION';
     if (batch && Date.now() - batch > 1300) complete();
@@ -146,6 +147,9 @@ export async function queryRecords(runId,body){await wait();return copy(recordQu
 export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; database.order.allowed_actions=[{action:'CHECKOUT',enabled:false,reason_code:'PAYMENT_CONFIRMED'},{action:'RUN',enabled:true,reason_code:null}]; }
 export async function readPlan() { await wait(); return { plan: copy(database.plan), binding_id: database.binding, contract_id: database.contract, contract_hash: database.contract ? 'documentation-contract-hash' : null }; }
 export async function businessTransport(path,method='GET',body) {
+ if(path?.includes('/bulk-decision-options?'))return copy(bulkOptionsFixture(schema,records));
+ if(path?.endsWith('/bulk-decision-previews')&&method==='POST')return copy(bulkPreviewFixture(schema,records,body,state.bulkVariant));
+ if(path?.endsWith('/bulk-decisions')&&method==='POST'){if(body.confirm!==true||body.exceptions_acknowledged!==true)throw new Error('Synthetic bulk confirmation missing');state.bulkSubmitted=true;return {operation_id:'00000000-0000-4000-8000-000000170002',new_session_id:bulkSessionId,revision_intent_id:'00000000-0000-4000-8000-000000170003',requires_seven_step_flow:true};}
  if(path?.startsWith('/private-templates/')){const base=path.split('?')[0],parts=base.split('/'),id=parts[2];
   if(base.endsWith('/copies')&&method==='POST'){
    const original=privateSchemas.versions.find(v=>v.template_id===id&&v.template_version_id===body.source_version_id);if(!original||original.content_sha256!==body.expected_source_sha256||body.confirm!==true||!body.policy_consent_id)throw new Error('Synthetic explicit copy not confirmed');
@@ -166,7 +170,7 @@ export async function businessTransport(path,method='GET',body) {
 export async function refreshTask() { if (state.task) state.task = copy(database.task); return state.task; }
 export async function resultSchema() { state.resultSchema = copy(schema); return state.resultSchema; }
 export async function orderContext() { return { task_id: database.task.task_id, session_id: database.session.session_id }; }
-export async function prepareRework() { return { session_id: 'demo-rework' }; }
+export async function prepareRework() { return { session_id:bulkSessionId }; }
 export function clearDraft() { for (const k of Object.keys(state)) if (k !== 'capability') state[k] = null; }
 export async function restore() {}
 export function remember() {}

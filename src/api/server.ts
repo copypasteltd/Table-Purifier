@@ -5,6 +5,7 @@ import { z } from 'zod';
 import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import {registerRecoveryRoutes} from './recovery-routes.js';
+import {registerBulkDecisionRoutes} from './bulk-decision-routes.js';
 import {registerRecordQueryRoutes} from './record-query-routes.js';
 import {registerPrivateSchemaRoutes} from './private-schema-routes.js';
 import {privateConsent,privateVersion,REUSE_PRIVATE_SCHEMA_SCOPE} from '../domain/private-schema.js';
@@ -168,6 +169,7 @@ export async function buildServer(a:Application){
  registerOrderRecoveryRoutes(app,a,bearer);
  registerPrivateSchemaRoutes(app,a,bearer);
  registerRecordQueryRoutes(app,a,bearer);
+ registerBulkDecisionRoutes(app,a,bearer);
  registerCorrectionRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);

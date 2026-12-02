@@ -20,7 +20,7 @@ export async function buildPreview() {
       define: { __P07_PROVIDER__: JSON.stringify(provider), __TEMPLATES__: JSON.stringify(templates) },
       plugins: [{ name: 'documentation-only-fixtures', setup(builder) {
         builder.onResolve({ filter: /^\.\/(client|platform)\.js$/ }, args => {
-          if (['controller.js','private-schema-actions.js','record-query-actions.js'].some(name => args.importer.replaceAll(String.fromCharCode(92), '/').endsWith('/miniapp/src/'+name)))
+          if (['controller.js','private-schema-actions.js','record-query-actions.js','bulk-decision-actions.js'].some(name => args.importer.replaceAll(String.fromCharCode(92), '/').endsWith('/miniapp/src/'+name)))
             return { path: path.join(root, `docs/preview/${args.path.slice(2)}`) };
         });
       } }],

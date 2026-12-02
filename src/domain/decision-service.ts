@@ -1,58 +1,49 @@
+import {decisionFacts,lockDecisionParent,preparedDecisionSession} from './decision-scope.js';
+import type {BulkSnapshot} from '../shared/bulk-decision.js';
 import type { Transaction } from '../db/database.js';
 import { insertRow,one } from '../db/database.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,newId } from '../shared/crypto.js';
 import { invariant,notFound } from '../shared/errors.js';
-import { validateValue } from '../validation/schema.js';
-import { assertReadyInput } from '../shared/lifecycle.js';
-import { get,operationView,type Actor,type BindingRow,type OperationRow,type PlanRow,type RunRow,type SessionRow,type TaskRow } from './models.js';
+import { get,operationView,type Actor,type OperationRow,type PlanRow,type RunRow,type SessionRow,type TaskRow } from './models.js';
 import type { TaskService } from './task-service.js';
 import type { ResultService } from './result-service.js';
 import type { CommerceService } from './commerce-service.js';
 
-interface Preview {id:string;session_id:string;run_id:string;result_id:string;expected_result_version:number;preview_sha256:string;decisions:Schema['Decision'][];scope:Body<'24'>['scope'];expires_at:Date;}
+interface Preview {id:string;session_id:string;run_id:string;result_id:string;expected_result_version:number;preview_sha256:string;decisions:Schema['Decision'][];scope:Body<'24'>['scope'];impact:Schema['ChangePreview'];expires_at:Date;decision_facts_sha256:string|null;bulk_scope:BulkSnapshot|null;bulk_scope_sha256:string|null;superseded_at:Date|null;}
 export class DecisionService {
  constructor(readonly tasks:TaskService,readonly results:ResultService,readonly commerce:CommerceService){}
  async prepare(tx:Transaction,actor:Actor,id:string,body:Body<'54'>){
-  const result=await this.results.result(tx,id);await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[actor.owner+':rework:'+id]);
+  const {result}=await lockDecisionParent(this.results,tx,actor,id);await tx.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[actor.owner+':rework:'+id]);
   const pending=await one<SessionRow>(tx,`SELECT s.* FROM p07.revision_intents r JOIN p07.agent_sessions s ON s.id=r.session_id
    WHERE r.parent_run_id=$1 AND r.parent_result_id=$2 AND r.billing_class='USER_REVISION' AND r.batch_id IS NULL AND s.status IN('INITIALIZING','READY_FOR_INPUT') ORDER BY r.created_at DESC LIMIT 1`,[id,result.id]);
   if(pending)return {session_id:pending.id,status:pending.status,operation_id:pending.operation_id};
   const session=await this.tasks.session(tx,actor,body);
   await insertRow(tx,'revision_intents',{id:newId(),owner_id:actor.owner,parent_run_id:id,parent_result_id:result.id,session_id:session.session_id});return session;
  }
- async preview(tx:Transaction,actor:Actor,id:string,body:Body<'24'>):Promise<Schema['Data24']>{
-  const result=await this.results.result(tx,id,body.expected_result_version),binding=await get<BindingRow>(tx,'schema_bindings',result.binding_id);
-  const session=await one<SessionRow>(tx,`SELECT s.* FROM p07.revision_intents r JOIN p07.agent_sessions s ON s.id=r.session_id
-   WHERE r.parent_run_id=$1 AND r.parent_result_id=$2 AND r.billing_class='USER_REVISION' AND r.batch_id IS NULL AND s.status='READY_FOR_INPUT' ORDER BY r.created_at DESC LIMIT 1 FOR UPDATE OF s`,[id,result.id]);
-  invariant(session,'REWORK_SESSION_REQUIRED','请先新建调整会话，并等待完整技能加载。',409);assertReadyInput(session.status,session.preload_receipt,session.skill_manifest_sha256);
-  const targets=new Set(body.scope.target_record_ids),issues=new Set<string>();invariant(targets.size===body.scope.target_record_ids.length,'DECISION_SCOPE_INVALID','目标记录不能重复。',400);
-  const affected=new Set<string>(),fields=new Set<string>();
-  for(const decision of body.decisions){
-   invariant(!issues.has(decision.issue_id)&&targets.has(decision.record_id),'DECISION_SCOPE_INVALID','决定必须对应已选择的唯一问题和记录。',400);issues.add(decision.issue_id);
-   const issue=await one<{record_id:string|null;field_id:string|null;allowed_decisions:string[];details:{evidence_ids:string[]}}>(tx,'SELECT * FROM p07.issues WHERE id=$1 AND result_id=$2',[decision.issue_id,result.id]);
-   invariant(issue&&issue.record_id===decision.record_id&&issue.field_id===decision.field_id&&issue.allowed_decisions.includes(decision.action),'DECISION_NOT_ALLOWED','当前问题不支持此决定。',409);
-   const field=binding.content.fields.find(f=>f.field_id===decision.field_id);invariant(field,'DECISION_FIELD_INVALID','所选字段不在规范中。',400);
-   invariant(!field.value_rule||decision.action==='KEEP_UNRESOLVED','VALUE_RULE_OVERRIDE_UNAVAILABLE','计算输出不能直接覆盖，请调整依赖或重新确认规则。',409);
-   if(decision.action==='USER_VALUE')validateValue(field,decision.user_value!);
-   if(decision.action==='CHOOSE_EVIDENCE')invariant(issue.details.evidence_ids.includes(decision.evidence_id!)&&await one(tx,'SELECT id FROM p07.evidence WHERE id=$1 AND run_id=$2',[decision.evidence_id,id]),'DECISION_EVIDENCE_INVALID','只能选择该问题关联的来源证据。',400);
-   affected.add(decision.record_id);fields.add(decision.field_id);
-  }
-  invariant([...targets].every(t=>affected.has(t)),'DECISION_SCOPE_INVALID','目标范围中存在未关联决定的记录。',400);
+ async preview(tx:Transaction,actor:Actor,id:string,body:Body<'24'>,options?:{sessionId:string;bulkScope:BulkSnapshot}):Promise<Schema['Data24']>{
+  const {result,binding}=await lockDecisionParent(this.results,tx,actor,id,body.expected_result_version),session=await preparedDecisionSession(tx,id,result.id,options?.sessionId);
+  await this.tasks.processingConsent(tx);const facts=await decisionFacts(tx,id,result.id,binding,body.decisions,body.scope.target_record_ids);
+  const targets=new Set(body.scope.target_record_ids),affected=new Set(body.decisions.map(d=>d.record_id)),fields=new Set(body.decisions.map(d=>d.field_id));
   const impact:Schema['ChangePreview']={changed_field_ids:[...fields].sort(),affected_record_ids:[...affected].sort(),unmapped_important:[],new_issues:['修改后的数据仍需完整分析和独立验收。'],requires_recompute:true};
-  const previewId=newId(),expires=new Date(Date.now()+900_000),hash=contentHash({run_id:id,result_id:result.id,result_version:result.version,decisions:body.decisions,scope:body.scope,impact});
+  const previewId=newId(),expires=new Date(Date.now()+900_000),hash=contentHash({run_id:id,result_id:result.id,result_version:result.version,session_id:session.id,decisions:body.decisions,scope:body.scope,impact,decision_facts_sha256:facts,bulk_scope_sha256:options?contentHash(options.bulkScope):null});
   if(body.scope.predicate_hash)invariant(body.scope.predicate_hash===contentHash([...targets].sort()),'DECISION_SCOPE_STALE','筛选范围摘要已变化。',409);
-  await insertRow(tx,'decision_previews',{id:previewId,owner_id:actor.owner,session_id:session.id,run_id:id,result_id:result.id,expected_result_version:result.version,preview_sha256:hash,decisions:JSON.stringify(body.decisions),scope:body.scope,impact,expires_at:expires});
+  await tx.query('UPDATE p07.decision_previews SET superseded_at=clock_timestamp() WHERE session_id=$1 AND superseded_at IS NULL',[session.id]);
+  await insertRow(tx,'decision_previews',{id:previewId,owner_id:actor.owner,session_id:session.id,run_id:id,result_id:result.id,expected_result_version:result.version,preview_sha256:hash,decisions:JSON.stringify(body.decisions),scope:body.scope,impact,expires_at:expires,decision_facts_sha256:facts,bulk_scope:options?.bulkScope??null,bulk_scope_sha256:options?contentHash(options.bulkScope):null});
   return {preview_id:previewId,preview_hash:hash,expires_at:expires.toISOString(),affected_records:affected.size,exceptions:[],impact,will_reserve_rounds:0,billing_class:'USER_REVISION'};
  }
- async submit(tx:Transaction,actor:Actor,id:string,body:Body<'25'>):Promise<Schema['Data25']>{
-  const result=await this.results.result(tx,id,body.expected_result_version),preview=await get<Preview>(tx,'decision_previews',body.preview_id,true);
-  invariant(preview.run_id===id&&preview.result_id===result.id&&preview.expected_result_version===result.version&&preview.preview_sha256===body.preview_hash&&preview.expires_at.getTime()>Date.now(),
+ async submit(tx:Transaction,actor:Actor,id:string,body:Body<'25'>,bulkValidated=false):Promise<Schema['Data25']>{
+  const {result,binding}=await lockDecisionParent(this.results,tx,actor,id,body.expected_result_version),preview=await get<Preview>(tx,'decision_previews',body.preview_id,true);
+  invariant(!preview.superseded_at&&preview.run_id===id&&preview.result_id===result.id&&preview.expected_result_version===result.version&&preview.preview_sha256===body.preview_hash&&preview.expires_at.getTime()>Date.now(),
    'DECISION_PREVIEW_STALE','决定预览已失效，请重新检查影响。');
+  invariant(!preview.bulk_scope||bulkValidated,'BULK_CONFIRMATION_REQUIRED','批量预览必须明确确认完整范围和例外。',409);
   const old=await one<{id:string;session_id:string}>(tx,'SELECT id,session_id FROM p07.revision_intents WHERE batch_id IN(SELECT id FROM p07.decision_batches WHERE preview_id=$1)',[preview.id]);
   if(old){const session=await get<SessionRow>(tx,'agent_sessions',old.session_id);return {operation_id:session.operation_id,new_session_id:session.id,revision_intent_id:old.id,requires_seven_step_flow:true};}
-  const session=await get<SessionRow>(tx,'agent_sessions',preview.session_id,true);assertReadyInput(session.status,session.preload_receipt,session.skill_manifest_sha256);
-  invariant(session.status==='READY_FOR_INPUT','REWORK_SESSION_REQUIRED','该调整会话已经接收其他任务，请重新预览。',409);
+  const session=await preparedDecisionSession(tx,id,result.id,preview.session_id);await this.tasks.processingConsent(tx);
+  const facts=await decisionFacts(tx,id,result.id,binding,preview.decisions,preview.scope.target_record_ids);
+  invariant(preview.decision_facts_sha256&&facts===preview.decision_facts_sha256,'DECISION_SCOPE_STALE','原记录或问题资格已变化，请重新预览。',409);
+  const hash=contentHash({run_id:id,result_id:result.id,result_version:result.version,session_id:session.id,decisions:preview.decisions,scope:preview.scope,impact:preview.impact,decision_facts_sha256:facts,bulk_scope_sha256:preview.bulk_scope_sha256});
+  invariant(hash===preview.preview_sha256,'DECISION_PREVIEW_STALE','预览内容完整性不符，请重新预览。',409);
   const pending=await one<{id:string}>(tx,'SELECT id FROM p07.revision_intents WHERE session_id=$1 AND parent_run_id=$2 AND batch_id IS NULL FOR UPDATE',[session.id,id]);
   invariant(pending,'REWORK_SESSION_REQUIRED','请重新创建调整会话。',409);
   const batch=pending.id,intent=batch;await insertRow(tx,'decision_batches',{id:batch,owner_id:actor.owner,preview_id:preview.id,parent_run_id:id,parent_result_id:result.id,preview_sha256:preview.preview_sha256,billing_class:'USER_REVISION'});
