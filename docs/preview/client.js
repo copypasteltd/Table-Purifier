@@ -2,6 +2,8 @@
 import {quotationFixture} from './quotation-fixture.js';
 import {calculationFixture} from './calculation-fixture.js';
 import {schemaChangeFixture} from './schema-change-fixture.js';
+import {canonical,digestText} from '../../miniapp/src/journal.js';
+import {privateSchemaFixture,privateHistoryReceipt} from './private-schema-fixture.js';
 import {orderRecoveryFixture} from './order-recovery-fixture.js';
 export const state = {};
 export const sampleText = '【合成演示资料，不对应真实人员或交易】\n样例甲，插画组，报名费 29.90 元，2026-10-26。\n样例乙，摄影组，报名费 59.00 元，2026-10-27。\n样例丙，插画组，报名费待确认，2026-10-27。';
@@ -31,11 +33,13 @@ let evidence = { evidence_id: 'demo-evidence', source_unit_id: 'demo-unit-3',
   locator: { page_or_ordinal: 3, path: '文字资料 / 第 3 条' }, limitations: ['只保留结果所需摘录；此预览使用合成数据。'] };
 const artifactNames = ['standard.xlsx', 'standard.json', 'result.xlsx', 'accepted.csv', 'result.json', 'issues.xlsx', 'provenance.jsonl', 'validation.json', 'manifest.json'];
 const artifacts = artifactNames.map((name, i) => ({ artifact_id: `demo-file-${i}`, name, bytes: [9432, 1536, 10812, 186, 2974, 8012, 1390, 764, 2531][i], sha256: '0'.repeat(64) }));
+let privateSchemas=privateSchemaFixture();
 let database, created = 0, analysis = 0, batch = 0;
 const copy = x => x === undefined ? undefined : structuredClone(x);
 const registration={schema,records,issue,evidence};
 const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
+ privateSchemas=privateSchemaFixture(scenario.startsWith('private-')?scenario.slice(8):'standard');
  state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
   const fixture=scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=copy(fixture));
@@ -54,7 +58,7 @@ export function reset(stage = 'empty',scenario='registration') {
     order: { order_id: 'DEMO-NOT-A-REAL-ORDER', payment_status: 'PENDING', fulfillment_status: 'NOT_STARTED', refund_status: 'NONE', refunded_minor: 0,
       amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit },allowed_actions:[{action:'CHECKOUT',enabled:true,reason_code:null},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}] },
     run: { run_id: 'demo-run', version: 1, execution_status: 'RUNNING', stage: 'AGENT_BATCH', quality_status: 'NEEDS_REVIEW', result_version: null },
-    template: { template_id: 'demo-template', name: '活动报名信息规范', version: 1, schema }, binding: null, contract: null,
+    template: privateSchemas.head, binding: null, contract: null,
   };
   created = analysis = batch = 0;
   if (stage !== 'empty') {
@@ -133,12 +137,22 @@ export async function api(path, method = 'GET', body) {
   if (route.endsWith('/download-link')) return { signed_url: 'https://documentation-fixture.invalid/no-real-file' };
   if (route === '/private-templates') return { items: [copy(database.template)], next_cursor: null };
   if (route.startsWith('/private-templates/')) return copy(database.template);
+  if(route.endsWith('/standard')){if(method==='POST'){const version=privateSchemas.versions.find(v=>v.template_version_id===body.private_template_version_id);if(!version||version.content_sha256!==body.private_template_sha256||!body.reuse_consent_id)throw new Error('Synthetic exact private version required');database.task.version++;database.task.mode='PROVIDED';database.standard=copy(version.schema);database.standardReference={template_id:version.template_id,template_version_id:version.template_version_id,version:version.version,content_sha256:version.content_sha256,name_at_save:version.name_at_save};}return {draft_id:database.task.task_id,version:database.task.version,schema:copy(database.standard)??null,private_template_reference:copy(database.standardReference)??null,status:'FULL_DRAFT'};}
   if (route.startsWith('/tasks/')) return copy(database.task);
   throw new Error(`Unimplemented documentation fixture: ${method} ${route}`);
 }
 export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; database.order.allowed_actions=[{action:'CHECKOUT',enabled:false,reason_code:'PAYMENT_CONFIRMED'},{action:'RUN',enabled:true,reason_code:null}]; }
 export async function readPlan() { await wait(); return { plan: copy(database.plan), binding_id: database.binding, contract_id: database.contract, contract_hash: database.contract ? 'documentation-contract-hash' : null }; }
 export async function businessTransport(path,method='GET',body) {
+ if(path?.startsWith('/private-templates/')){const base=path.split('?')[0],parts=base.split('/'),id=parts[2];
+  if(base.endsWith('/copies')&&method==='POST'){
+   const original=privateSchemas.versions.find(v=>v.template_id===id&&v.template_version_id===body.source_version_id);if(!original||original.content_sha256!==body.expected_source_sha256||body.confirm!==true||!body.policy_consent_id)throw new Error('Synthetic explicit copy not confirmed');
+   const copyId='00000000-0000-4000-8000-000000140100',versionId='00000000-0000-4000-8000-000000140101',content=copy(original.schema);content.schema_id='00000000-0000-4000-8000-000000140102';content.version=1;const version={...copy(original),template_id:copyId,template_version_id:versionId,version:1,head_version:1,name:body.name,name_at_save:body.name,copied_from_version_id:original.template_version_id,copied_from_sha256:original.content_sha256,schema:content,content_sha256:digestText(canonical(content))};privateSchemas.versions.unshift(version);database.template={...version};return copy(database.template);
+  }
+  if(parts.length===4)return copy(privateHistoryReceipt(privateSchemas,id,path.split('?')[1]));
+  const exact=privateSchemas.versions.find(v=>v.template_id===id&&v.template_version_id===parts[4]);if(!exact)throw new Error('Synthetic private version missing');return copy(exact);
+ }
+
  if(path?.endsWith('/recovery'))return copy(orderRecoveryFixture(state.orderRecoveryStatus??(database.order.payment_status==='CONFIRMED'?'PAID_OR_REFUND':'ACTIVE'),database.order.order_id));
  if(path?.endsWith('/reconfirm')&&method==='POST'){
   if(state.orderRecoveryStatus!=='RECONFIRM_AVAILABLE'||body.confirm!==true||body.expected_order_version!==3||body.expected_task_version!==2||body.expected_session_version!==4)throw new Error('Synthetic receipt does not permit reconfirmation');

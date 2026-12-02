@@ -1,7 +1,8 @@
 <b-heading title="提供你的规范"/>
 <view class="muted">规范规定字段、类型、单位和规则。示例数据不会被当作本次事实。</view>
 <button class="button" data-action="add-template" onTap="onAction" disabled="{{loading||!ready||!capability.flags.template_input||!canChooseOffice}}">上传规范文件</button>
-<button class="button" data-action="go-MP14" onTap="onAction">从我的规范选择</button>
+<button class="button" data-action="go-MP14" onTap="onAction">从我的规范选择精确版本</button>
+<view p:if="{{privateVersion}}" data-selected-private-version="{{privateVersion.template_version_id}}"><b-version title="{{privateVersion.title}}" text="所选旧版不会自动替换成新版。明确应用只作为本次规范输入，仍须结合实际资料完整分析并再次采用确认。"/><view p:if="{{privateApplied}}" class="notice">已将这个精确版本用于当前规范输入，尚未开始分析或付款。</view><button p:if="{{!ready}}" class="button" data-action="prepare-private-session" onTap="onAction" disabled="{{loading}}">为所选版本明确新建整理会话</button><button class="button" data-action="go-MP17" onTap="onAction">阅读本次资料处理说明</button><button p:if="{{!privateApplied}}" class="button" data-action="clear-private-selection" onTap="onAction">取消尚未应用的选择</button><button p:if="{{!privateApplied}}" class="button primary" data-action="apply-private-version" onTap="onAction" disabled="{{loading||!ready}}">明确同意并应用所选 v{{privateVersion.version}}</button></view>
 <b-field p:for="{{fields}}" p:key="field_id" title="{{item.label}}" text="{{item.type}}"><view class="small">{{item.required?'必填':'非必填'}} · {{item.nullable?'可空':'不可空'}} · {{item.unit||'无单位'}}</view><view>{{item.description}}</view></b-field>
 <b-feedback p:if="{{!fields.length}}" title="还没有规范" text="可以回到首页选择“帮我生成规范”，先分析实际资料。"/>
-<button class="button" data-action="analyze" onTap="onAction" disabled="{{loading||!ready}}">使用规范并分析资料</button>
+<button class="button" data-action="analyze" onTap="onAction" disabled="{{loading||!ready||(privateVersion&&!privateApplied)}}">使用规范并分析资料</button>

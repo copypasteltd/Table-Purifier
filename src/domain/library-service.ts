@@ -1,3 +1,7 @@
+import {z} from 'zod';
+import {privateConsent,privateVersion,verifyPrivateVersion,type PrivateVersion} from './private-schema.js';
+import {PRIVATE_SCHEMA_PROTOCOL} from '../shared/private-schema-contract.js';
+import {readOpaquePayload,opaquePayload} from '../shared/crypto.js';
 import type { Transaction } from '../db/database.js';
 import { insertRow,one } from '../db/database.js';
 import type { Body,Contracts,Schema } from '../shared/contracts.js';
@@ -26,10 +30,7 @@ const SENSITIVE=/(?:\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|(?<!\d)1[3-9]\d{9}(?!\d)|
 export class LibraryService {
  constructor(readonly contracts:Contracts,readonly store:LocalStore,readonly tasks:TaskService,readonly commerce:CommerceService,readonly results:ResultService){}
  async consent(tx:Transaction,id:string,scope:string):Promise<void>{
-  const row=await one(tx,`SELECT c.id FROM p07.consents c JOIN p07.privacy_policies p ON p.id=c.policy_id
-   WHERE c.id=$1 AND c.scope=$2 AND c.action='GRANT' AND p.policy_version=$3 AND NOT EXISTS(
-    SELECT 1 FROM p07.consents n WHERE n.owner_id=c.owner_id AND n.scope=c.scope AND n.effective_at>c.effective_at AND n.action='WITHDRAW')`,
-   [id,scope,this.tasks.config.P07_POLICY_VERSION]);invariant(row,'CONSENT_REQUIRED','请先确认对应用途的保存说明。',403);
+   await privateConsent(tx,(await one<{owner:string}>(tx,"SELECT current_setting('p07.owner_id') owner"))!.owner,this.tasks.config.P07_POLICY_VERSION,id,scope);
  }
  async pureSchema(tx:Transaction,schema:Schema['SchemaDefinition'],name:string,binding?:BindingRow):Promise<Schema['SchemaDefinition']>{
   this.contracts.validate('SchemaDefinition',schema);validateSchema(schema);
@@ -53,23 +54,44 @@ export class LibraryService {
   // Resolve the existing immediate circular foreign keys without weakening either constraint.
   // The unpointed head is visible only inside this transaction; version failure rolls it back.
   await insertRow(tx,'private_templates',{id,owner_id:actor.owner,name:body.name,current_template_version_id:null});
-  await this.version(tx,actor,id,versionId,1,schema,body.policy_consent_id);
+  await this.version(tx,actor,id,versionId,1,schema,body.policy_consent_id,body.name);
   await tx.query('UPDATE p07.private_templates SET current_template_version_id=$2 WHERE id=$1',[id,versionId]);return this.read(tx,id);
  }
- private async version(tx:Transaction,actor:Actor,templateId:string,id:string,version:number,schema:Schema['SchemaDefinition'],consentId:string){
+ private async version(tx:Transaction,actor:Actor,templateId:string,id:string,version:number,schema:Schema['SchemaDefinition'],consentId:string,name:string,source?:PrivateVersion){
   await insertRow(tx,'private_template_versions',{id,owner_id:actor.owner,template_id:templateId,version,content:schema,content_sha256:contentHash(schema),
-   sanitizer_version:'P07-PURE-SCHEMA-1',consent_id:consentId});
+   sanitizer_version:'P07-PURE-SCHEMA-1',consent_id:consentId,name_at_save:name,copied_from_version_id:source?.id??null,copied_from_sha256:source?.content_sha256??null});
  }
  async read(tx:Transaction,id:string):Promise<Schema['PrivateTemplate']>{
   const template=await get<Template>(tx,'private_templates',id);if(template.deleted_at)notFound();
-  const v=await get<{content:Schema['SchemaDefinition'];sanitizer_version:string}>(tx,'private_template_versions',template.current_template_version_id);
-  return {template_id:id,version:template.version,name:template.name,schema:v.content,sanitizer_version:v.sanitizer_version,updated_at:template.updated_at.toISOString()};
+  const v=verifyPrivateVersion(await get<PrivateVersion>(tx,'private_template_versions',template.current_template_version_id));invariant(v.template_id===id&&v.version===template.version,'PRIVATE_SCHEMA_HEAD_INVALID','规范当前版本关联不符。',409);
+  return {template_id:id,template_version_id:v.id,content_sha256:v.content_sha256,version:template.version,name:template.name,schema:v.content,sanitizer_version:v.sanitizer_version,updated_at:template.updated_at.toISOString()};
  }
  async update(tx:Transaction,actor:Actor,id:string,body:Body<'48'>):Promise<Schema['PrivateTemplate']>{
+  await this.consent(tx,body.policy_consent_id,'SAVE_PRIVATE_TEMPLATE');
   const t=await get<Template>(tx,'private_templates',id,true);if(t.deleted_at)notFound();assertVersion(t.version,body.expected_template_version,'template_version');
-  await this.consent(tx,body.policy_consent_id,'SAVE_PRIVATE_TEMPLATE');const schema=await this.pureSchema(tx,body.schema,body.name);
-  const versionId=newId();await this.version(tx,actor,id,versionId,t.version+1,schema,body.policy_consent_id);
+  const schema=await this.pureSchema(tx,body.schema,body.name);
+  const versionId=newId();await this.version(tx,actor,id,versionId,t.version+1,schema,body.policy_consent_id,body.name);
   await tx.query('UPDATE p07.private_templates SET name=$2,version=version+1,current_template_version_id=$3,updated_at=now() WHERE id=$1',[id,body.name,versionId]);return this.read(tx,id);
+ }
+ async readVersion(tx:Transaction,id:string,versionId:string):Promise<Schema['PrivateTemplateVersion']>{
+  const {head,version}=await privateVersion(tx,versionId);if(head.id!==id)notFound();
+  return this.contracts.validate('PrivateTemplateVersion',{protocol:PRIVATE_SCHEMA_PROTOCOL,template_id:id,template_version_id:version.id,version:version.version,name_at_save:version.name_at_save,content_sha256:version.content_sha256,sanitizer_version:version.sanitizer_version,created_at:version.created_at.toISOString(),copied_from_version_id:version.copied_from_version_id,copied_from_sha256:version.copied_from_sha256,head_version:head.version,name:head.name,schema:version.content},true);
+ }
+ async history(tx:Transaction,actor:Actor,id:string,page:{limit?:number;cursor?:string}):Promise<Schema['PrivateTemplateHistory']>{
+  const head=await get<Template>(tx,'private_templates',id);if(head.deleted_at)notFound();const limit=page.limit??10;invariant(Number.isSafeInteger(limit)&&limit>=1&&limit<=20,'INVALID_REQUEST','历史分页每次一至二十项。',400);
+  let snapshot=head.version,before=head.version+1;invariant(Number.isSafeInteger(before),'VERSION_LIMIT','历史版本超出可分页范围。',409);
+  if(page.cursor){const c=z.object({protocol:z.literal('P07-PRIVATE-HISTORY-CURSOR-1'),owner:z.uuid(),template:z.uuid(),snapshot:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),before:z.number().int().positive().max(Number.MAX_SAFE_INTEGER),expires:z.number().int().positive()}).strict().parse(readOpaquePayload(this.tasks.config.P07_TOKEN_SECRET,page.cursor));
+   invariant(c.owner===actor.owner&&c.template===id&&c.snapshot<=head.version&&c.before<=c.snapshot+1&&c.expires>Date.now(),'CURSOR_SCOPE_MISMATCH','版本历史游标不属于当前规范或已过期。',409);snapshot=c.snapshot;before=c.before;
+  }
+  const rows=(await tx.query<PrivateVersion>('SELECT id,template_id,version,content_sha256,sanitizer_version,name_at_save,created_at,copied_from_version_id,copied_from_sha256 FROM p07.private_template_versions WHERE template_id=$1 AND version<=$2 AND version<$3 ORDER BY version DESC LIMIT $4',[id,snapshot,before,limit+1])).rows,slice=rows.slice(0,limit);
+  const versions=slice.map(v=>({template_id:id,template_version_id:v.id,version:v.version,name_at_save:v.name_at_save,content_sha256:v.content_sha256,sanitizer_version:v.sanitizer_version,created_at:v.created_at.toISOString(),copied_from_version_id:v.copied_from_version_id,copied_from_sha256:v.copied_from_sha256}));
+  return this.contracts.validate('PrivateTemplateHistory',{protocol:'P07-PRIVATE-SCHEMA-HISTORY-1',template_id:id,head_version:head.version,snapshot_version:snapshot,versions,next_cursor:rows.length>limit?opaquePayload(this.tasks.config.P07_TOKEN_SECRET,{protocol:'P07-PRIVATE-HISTORY-CURSOR-1',owner:actor.owner,template:id,snapshot,before:slice.at(-1)!.version,expires:Date.now()+900000}):null},true);
+ }
+ async copyVersion(tx:Transaction,actor:Actor,id:string,body:Schema['PrivateTemplateCopyRequest']):Promise<Schema['PrivateTemplate']>{
+  this.contracts.validate('PrivateTemplateCopyRequest',body);await this.consent(tx,body.policy_consent_id,'SAVE_PRIVATE_TEMPLATE');const {head,version}=await privateVersion(tx,body.source_version_id,true);if(head.id!==id)notFound();
+  invariant(body.confirm===true&&version.content_sha256===body.expected_source_sha256,'PRIVATE_SCHEMA_VERSION_STALE','请重新读取并明确选择需要复制的版本。',409);
+  const pure=await this.pureSchema(tx,version.content,body.name),copyId=newId(),versionId=newId(),schema={...pure,schema_id:newId(),version:1};
+  await insertRow(tx,'private_templates',{id:copyId,owner_id:actor.owner,name:body.name,current_template_version_id:null});await this.version(tx,actor,copyId,versionId,1,schema,body.policy_consent_id,body.name,version);await tx.query('UPDATE p07.private_templates SET current_template_version_id=$2 WHERE id=$1',[copyId,versionId]);return this.read(tx,copyId);
  }
  async remove(tx:Transaction,id:string,expected:number):Promise<Schema['Data49']>{
   const t=await get<Template>(tx,'private_templates',id,true);assertVersion(t.version,expected,'template_version');

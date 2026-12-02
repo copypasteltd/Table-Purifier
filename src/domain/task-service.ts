@@ -1,3 +1,4 @@
+import {bindPrivateReuse,privateConsent,privateVersion,REUSE_PRIVATE_SCHEMA_SCOPE} from './private-schema.js';
 import type { Transaction } from '../db/database.js';
 import { insertRow,one } from '../db/database.js';
 import { cleanup,enqueue,operation } from '../db/queue.js';
@@ -134,14 +135,14 @@ export class TaskService {
     return {task_version:(await get<TaskRow>(tx,'tasks',id)).version,source_set_version:set.version,removed_source_id:sourceId};
   }
   async standard(tx:Transaction,actor:Actor,id:string,body:Body<'07'>){
+    if(body.private_template_version_id){invariant(body.reuse_consent_id&&body.private_template_sha256,'PRIVATE_SCHEMA_REUSE_CONFIRMATION_REQUIRED','请明确确认所选私有规范版本的复用用途。',403);await privateConsent(tx,actor.owner,this.config.P07_POLICY_VERSION,body.reuse_consent_id,REUSE_PRIVATE_SCHEMA_SCOPE);}
     const {task,session}=await this.editable(tx,id,body.expected_task_version);let schema:Schema['SchemaDefinition']|null=null;
     let reference:TaskRow['standard_reference']=null;
     await tx.query("UPDATE p07.task_source_links SET removed_at=now() WHERE task_id=$1 AND role='TEMPLATE' AND removed_at IS NULL",[id]);
     if(body.fields_schema){schema=body.fields_schema;}
     else if(body.private_template_version_id){
-      const row=await one<{content:Schema['SchemaDefinition'];id:string}>(tx,`SELECT v.* FROM p07.private_template_versions v JOIN p07.private_templates t
-        ON t.id=v.template_id AND t.owner_id=v.owner_id WHERE v.id=$1 AND t.deleted_at IS NULL`,[body.private_template_version_id]);
-      if(!row)notFound();schema=row.content;reference={template_version_id:row.id};
+      const {head,version}=await privateVersion(tx,body.private_template_version_id,true);invariant(version.content_sha256===body.private_template_sha256,'PRIVATE_SCHEMA_VERSION_STALE','所选规范版本摘要不符，请重新读取。',409);
+      await bindPrivateReuse(tx,body.reuse_consent_id!,id,version);schema=version.content;reference={template_id:head.id,template_version:version.version,template_name_at_save:version.name_at_save,template_version_id:version.id,template_sha256:version.content_sha256,reuse_consent_id:body.reuse_consent_id};
     }else{
       const source=await get<SourceRow>(tx,'source_files',body.template_source_id!);
       invariant(source.session_id===session.id&&source.role==='TEMPLATE'&&source.byte_count<=5_000_000,'TEMPLATE_SCOPE_MISMATCH','请选择本会话的规范文件。',403);
@@ -153,10 +154,11 @@ export class TaskService {
     if(schema)validateSchema(schema);
     await tx.query('UPDATE p07.tasks SET standard_definition=$2,standard_reference=$3 WHERE id=$1',[id,schema,reference]);
     await this.newSourceSet(tx,actor,task);
-    return {draft_id:task.id,version:(await get<TaskRow>(tx,'tasks',id)).version,schema,clarifications:schema?[]:['Agent 将完整读取规范文件后生成字段定义供你确认。'],status:schema?'FULL_DRAFT' as const:'PARTIAL_DRAFT' as const};
+    return this.readStandard(tx,id);
   }
   async readStandard(tx:Transaction,id:string){const task=await get<TaskRow>(tx,'tasks',id);if(task.deleted_at)notFound();
-    return {draft_id:id,version:task.version,schema:task.standard_definition,clarifications:[],status:task.standard_definition?'FULL_DRAFT' as const:'PARTIAL_DRAFT' as const};}
+    const ref=task.standard_reference;const privateRef=ref?.template_id&&ref.template_version_id&&ref.template_version&&ref.template_sha256?{template_id:ref.template_id,template_version_id:ref.template_version_id,version:ref.template_version,content_sha256:ref.template_sha256,name_at_save:ref.template_name_at_save??null}:null;
+    return {draft_id:id,version:task.version,schema:task.standard_definition,private_template_reference:privateRef,clarifications:task.standard_definition?[]:ref?.source_id?['Agent 将完整读取规范文件后生成字段定义供你确认。']:[],status:task.standard_definition?'FULL_DRAFT' as const:'PARTIAL_DRAFT' as const};}
   async analyze(tx:Transaction,actor:Actor,id:string,body:Body<'09'>){
     const task=await get<TaskRow>(tx,'tasks',id,true);const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);
     invariant(task.agent_session_id===body.agent_session_id&&!task.deleted_at,'SESSION_SCOPE_MISMATCH','会话与任务不匹配。',403);

@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R014私有规范历史与精确复用 / Private schema history and exact-version reuse
+
+- 增加本人私有规范的分页历史、指定完整旧版读取和独立复制运输接口；签名游标固定owner／规范／历史快照，新版追加不挤掉旧页。前向0020拒绝改写版本、错误头指针和停用复活，明确隐私PURGING例外只清所选正文与名称。
+  Owner-scoped history, complete version reads and independent copies use snapshot-bound signed cursors. Forward migration 0020 protects immutable versions/head pointers and permanent disablement; explicit privacy purging removes only selected content and saved names.
+- 保存／复制与本次复用分开同意：精确version ID／摘要与15分钟REUSE_PRIVATE_TEMPLATE grant首次应用绑定task／version／hash；withdraw／删除串行核对，旧缓存不能绕过当前权限。任务独立保存已应用输入引用，重开不把停用模板当新授权。
+  Saving/copying and reuse consent are distinct. Exact version/digest plus a 15-minute reuse grant binds one task/version/hash, with ordered withdrawal/deletion and current-permission checks before cached responses. Applied task snapshots restore without reauthorizing disabled templates.
+- 双端先查看完整可读字段／全局规则，再明确选择、独立复制或应用；未就绪须主动新建完整会话，旧确认只在应用成功后清除，未知提交只查原动作。停止复用、撤回同意与主动删除分别提示，跨账号清空规则与草稿。
+  Native clients show complete readable definitions before deliberate selection/copy/use. Fresh sessions preload before input; success clears old confirmations, unknown writes query original actions, and disable/withdraw/delete have distinct effects with account-isolated drafts.
+- 8项原生数据库专项和57项双端journal回归通过；270布局／150交互核实际定义／控件，38张页面采集与84项媒体／110.24秒录屏仅为合成源码预览。保留迁移CASE、夹具token／版本／错误码／上传清单、恢复引用覆盖及首版不可读截图等失败，最终全量结果见R014机器记录。
+  Local evidence covers 8 native-database cases and 57 native-client journal tests; 270 layouts/150 interactions verify rendered definitions/controls. The 38-page capture and 84 media items/110.24-second recording remain synthetic preview. Migration, fixture, recovery-reference and presentation failures are retained; final full checks are in the R014 receipt.
+- 冻结规格／Skill／旧迁移和历史证据不改。真实模型适用性、真机、完整隐私恢复及其余编号继续待做；无部署、提审或启售。
+  Frozen specifications/Skill/migrations and prior evidence remain intact; live-model suitability, native devices, full privacy recovery and remaining numbered work stay open, without deployment, submission or sales.
+
 ### 2026-12-02 — R013原单过期恢复与晚付处置 / Original-order expiry recovery and late-money settlement
 
 - 新增版本化原单恢复凭据及明确重确认，严格核owner／原平台／原版本；报价到期不当未付，仅从未提交或近期明确未付关单才允许旧单永久停止新收银、原额度内重新分析／采用／确认新费用。当前真实适配器不声明明确未付关单，也不自动远程关单。

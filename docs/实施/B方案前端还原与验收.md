@@ -36,6 +36,12 @@ MP06用原B组件展示完整字段／全局前后定义，明确原／新用途
 
 MP04／MP16分别展示7类原单恢复状态、报价／环境期限、未知只查与晚付解释；只有服务端当前许可显示明确重确认入口，取消／冲突不丢原确认。支付返回后只按原查单RUN动作刷新生产入口，客户端success不授权。新[设计收据](<验证记录/ui-design-fidelity-2026-12-02-R013.json>)250布局／114交互核验实际正文、控件和无新收银；[支付宝可恢复](<../media/design-review/MP16-alipay-order-expiry-reconfirm_available.png>)／[抖音只查原单](<../media/design-review/MP16-douyin-order-expiry-query_original.png>)等6张新状态图与录屏为合成源码预览。初次媒体因canRun刷新缺口未完成，修复并补实际动作回归后重新采集；不将合成平台状态当真实付款／退款、关单或真机验收，旧收据不改。
 
+## 2026-12-02 R014私有规范历史 / Private schema history
+
+MP14分页历史、指定旧版完整字段／全局规则、独立副本名称与明确复制；MP03先选版再分别同意／应用到本次任务，未就绪须明确新建完整会话，重开读取已应用快照；MP17单列未来复用同意撤回。停止复用与主动隐私删除分别提示。首版截图满屏JSON／中段滚动，改为完整可读定义并重新定位采集，未删规则或将样本当事实。
+
+[本轮设计收据](<验证记录/ui-design-fidelity-2026-12-02-R014.json>)270布局／150交互实际核对每字段／全局定义、明确应用、独立复制；[支付宝](<../media/design-review/MP14-alipay-private-history.png>)／[抖音](<../media/design-review/MP14-douyin-private-history.png>)为同源码合成预览，真机、输入法、屏幕阅读器和实际模型适用性仍待验，旧收据不改。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

@@ -1454,6 +1454,9 @@ export interface components {
             sanitizer_version: string;
             /** Format: date-time */
             updated_at: string;
+            /** Format: uuid */
+            template_version_id?: string;
+            content_sha256?: string;
         };
         DeletionJob: {
             /** Format: uuid */
@@ -1490,6 +1493,15 @@ export interface components {
             schema: components["schemas"]["SchemaDefinition"] | null;
             clarifications: string[];
             status: components["schemas"]["SchemaStatus"];
+            private_template_reference?: {
+                /** Format: uuid */
+                template_id: string;
+                /** Format: uuid */
+                template_version_id: string;
+                version: number;
+                content_sha256: string;
+                name_at_save: string | null;
+            } | null;
         };
         Ticket: {
             /** Format: uuid */
@@ -1586,14 +1598,17 @@ export interface components {
             request_id: string;
             data: components["schemas"]["Data06"];
         };
-        Request07: {
+        Request07: ({
             expected_task_version: number;
             /** Format: uuid */
             template_source_id?: string;
             /** Format: uuid */
             private_template_version_id?: string;
             fields_schema?: components["schemas"]["SchemaDefinition"];
-        } & (unknown | unknown | unknown);
+            /** Format: uuid */
+            reuse_consent_id?: string;
+            private_template_sha256?: string;
+        } & unknown) & (unknown | unknown | unknown);
         Data07: components["schemas"]["StandardDraft"];
         Response07: {
             request_id: string;
@@ -2382,6 +2397,58 @@ export interface components {
             unknowns: ("ALL_RECORD_IMPACT_NOT_ESTABLISHED" | "SAMPLE_IDENTITIES_NOT_ALIGNED" | "SEMANTIC_MEMBERSHIP_NOT_ASSESSED" | "AGENT_UNMAPPED_IMPORTANCE_NOT_INDEPENDENTLY_ASSESSED" | "SOURCE_SCOPE_CHANGED")[];
             /** @constant */
             requires_recompute: true;
+        };
+        PrivateTemplateVersion: {
+            /** @constant */
+            protocol: "P07-PRIVATE-SCHEMA-VERSION-1";
+            /** Format: uuid */
+            template_id: string;
+            /** Format: uuid */
+            template_version_id: string;
+            version: number;
+            name_at_save: string | null;
+            content_sha256: string;
+            sanitizer_version: string;
+            /** Format: date-time */
+            created_at: string;
+            copied_from_version_id: string | null;
+            copied_from_sha256: string | null;
+            head_version: number;
+            name: string;
+            schema: components["schemas"]["SchemaDefinition"];
+        };
+        PrivateTemplateHistory: {
+            /** @constant */
+            protocol: "P07-PRIVATE-SCHEMA-HISTORY-1";
+            /** Format: uuid */
+            template_id: string;
+            head_version: number;
+            snapshot_version: number;
+            versions: {
+                /** Format: uuid */
+                template_id: string;
+                /** Format: uuid */
+                template_version_id: string;
+                version: number;
+                name_at_save: string | null;
+                content_sha256: string;
+                sanitizer_version: string;
+                /** Format: date-time */
+                created_at: string;
+                copied_from_version_id: string | null;
+                copied_from_sha256: string | null;
+            }[];
+            next_cursor: string | null;
+        };
+        PrivateTemplateCopyRequest: {
+            /** Format: uuid */
+            source_version_id: string;
+            expected_source_sha256: string;
+            name: string;
+            /** Format: uuid */
+            policy_consent_id: string;
+            /** @constant */
+            confirm: true;
         };
     };
     responses: never;

@@ -1,0 +1,470 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R014",
+  "date": "2026-12-02",
+  "baseline": "a479cd6cc3cc071c9ae25741c3a5b5d01ab41a82",
+  "phase": "IN_PROGRESS",
+  "scope": "OWNER_PRIVATE_SCHEMA_HISTORY_INDEPENDENT_COPY_AND_EXACT_REUSE_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "first private-schema history/task native DB migration check",
+      "status": "FAILED_NEW_FORWARD_TRIGGER_CASE_SYNTAX",
+      "exit_code": 1,
+      "test_files_failed": 2,
+      "tests_skipped": 10,
+      "reason": "The new 0020 PL/pgSQL IF comparison needed its CASE expression explicitly parenthesized. Only this unapplied forward migration was corrected; no old migration/state machine was changed and skipped cases were not counted as passed."
+    },
+    {
+      "command": "first corrected migration native history suite",
+      "status": "FAILED_SYNTHETIC_FIXTURE_CONTRACT_ERRORS",
+      "exit_code": 1,
+      "tests_passed": 2,
+      "tests_failed": 4,
+      "reason": "Fixtures expected NOT_FOUND instead of the established RESOURCE_NOT_FOUND, used a 72-character UUID token instead of the established 64-hex token, and attempted another live session without cleaning the earlier synthetic one. Corrected fixtures; the production token, owner and active-session restrictions remained unchanged."
+    },
+    {
+      "command": "history plus existing task/value workflow suites",
+      "status": "FAILED_COPY_RECOVERY_REFERENCE_PRECEDENCE",
+      "exit_code": 1,
+      "tests_passed": 11,
+      "tests_failed": 1,
+      "reason": "Copy succeeded but original-action recovery overwrote the new response template_id with the source template_id in the path. Corrected only the explicit POST private-template /copies precedence; legacy order/action semantics remain unchanged."
+    },
+    {
+      "command": "exact-copy recovery and disabled replay",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 6
+    },
+    {
+      "command": "first consent binding typecheck and native tests",
+      "status": "FAILED_TEST_FIXTURE_SESSION_VERSION",
+      "exit_code": 2,
+      "reason": "A fixture used the session creation response as the current version, then used await in a non-async callback during correction. It now reads current session state before closing. Production versions were not relaxed."
+    },
+    {
+      "command": "binding and native private-schema boundary suites",
+      "status": "FAILED_UNREVIEWED_TABLE_AND_INCOMPLETE_UPLOAD_FIXTURE",
+      "exit_code": 1,
+      "tests_passed": 58,
+      "tests_failed": 3,
+      "reason": "The new binding helper used the generic resource getter for a non-allowlisted consents table. Replaced that access with an explicit fixed SQL SELECT FOR UPDATE under RLS without widening the generic table allowlist. Native success fixtures were updated with the real complete upload-list protocol."
+    },
+    {
+      "command": "first explicit private-session client case",
+      "status": "FAILED_TEST_FIXTURE_LOGIN_COUNT",
+      "exit_code": 1,
+      "tests_passed": 55,
+      "tests_failed": 2,
+      "reason": "The fixture counted authentication POST alongside business bootstrap; assertion now identifies the actual bootstrap endpoint. No schema/customer body is submitted by session preparation."
+    },
+    {
+      "command": "final readback/replay concurrency fixture typecheck",
+      "status": "FAILED_TEST_FIXTURE_LITERAL_CONFIRM",
+      "exit_code": 2,
+      "reason": "The copy fixture widened confirm to boolean; it now keeps the required literal true. Production explicit-confirm validation remains strict."
+    },
+    {
+      "command": "final cached-save and exact readback suites before correcting response status assertion",
+      "status": "FAILED_TEST_FIXTURE_CREATED_STATUS",
+      "exit_code": 1,
+      "tests_passed": 64,
+      "tests_failed": 1,
+      "reason": "The existing frozen save operation correctly returns 201; the fixture incorrectly expected 200. The assertion now matches the existing contract, without changing endpoint behavior."
+    },
+    {
+      "check": "initial visual history review",
+      "status": "MECHANICAL_PASS_BUT_PRESENTATION_REVISED",
+      "reason": "An initial screenshot exposed full JSON implementation metadata and scrolled to a long middle section. Replaced product display with complete readable field/global definitions and recaptured the version/control area; preserved exact patterns, constants/default conditions, units, precision, rounding and expressions."
+    },
+    {
+      "command": "final typecheck plus private-history native DB and native-client request suites",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 65,
+      "native_database_cases": 8,
+      "native_client_cases": 57,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "final build:miniapps and design:audit",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 270,
+      "interaction_regressions": 150,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "final docs:capture and docs:media",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 84,
+      "total_bytes": 20780626,
+      "video_seconds": 110.24,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable Node recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-158ccaf87f094b2c",
+      "exit_code": 0,
+      "test_files": 34,
+      "tests_passed": 489,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "native_database_history_cases": 8,
+      "native_client_journal_cases": 57,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1047684,
+      "douyin_bytes": 1054386,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T14:23:02.138Z",
+          "finished_at": "2026-12-02T14:33:05.764Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T14:33:05.765Z",
+          "finished_at": "2026-12-02T14:33:08.540Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "durable_check_log": "runtime/build-progress/R014/final-check.log",
+      "durable_native_log": "runtime/build-progress/R014/final-native-build.log",
+      "durable_result": "runtime/build-progress/R014/final-result.json"
+    },
+    {
+      "command": "python document tools and frozen repository baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "python_tests": 11,
+      "static_checks_passed": 2382,
+      "static_checks_failed": 0,
+      "scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_FINAL_DOCUMENT_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2482,
+      "checks_failed": 0,
+      "links_checked": 348
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "6c748da202d1a5e47f6bd679bc32f89ebe2f677f45f29a0a9ddce13106710ab3",
+      "project_root_matches": true
+    },
+    {
+      "check": "owned process inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "numbered inventory and final source/generated/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 38
+    }
+  ],
+  "implementation": {
+    "history_protocol": "P07-PRIVATE-SCHEMA-HISTORY-1",
+    "version_protocol": "P07-PRIVATE-SCHEMA-VERSION-1",
+    "history_page_default": 10,
+    "history_page_max": 20,
+    "history_cursor_scope": [
+      "owner",
+      "template",
+      "snapshot version",
+      "before version",
+      "15-minute expiry"
+    ],
+    "history_metadata_only": true,
+    "old_version_complete_schema_and_digest_rechecked": true,
+    "legacy_saved_name": "NULL_WITH_EXPLICIT_UNKNOWN_LABEL_NO_INVENTED_HISTORY",
+    "new_transport_routes": 3,
+    "frozen_business_operations": 56,
+    "forward_migration": "0020_private_schema_history.sql",
+    "immutable_version_and_head_guards": true,
+    "copy": {
+      "source": "EXACT_SELECTED_VERSION_AND_SHA256",
+      "new_template_id": true,
+      "new_schema_id": true,
+      "starts_at_version": 1,
+      "independent_future_versions": true,
+      "source_version_hash_lineage": true,
+      "records_evidence_access_links_orders_entitlements_copied": false,
+      "pure_definition_allowlist_preserved": true
+    },
+    "reuse": {
+      "scope": "REUSE_PRIVATE_TEMPLATE",
+      "separate_from_save_consent": true,
+      "grant_seconds": 900,
+      "first_success_binding": [
+        "task ID",
+        "version ID",
+        "content SHA256"
+      ],
+      "current_account_policy_scope_withdrawal_checks": true,
+      "exact_original_version_request": true,
+      "task_input_snapshot_and_reference_readback": true,
+      "reopen_reauthorizes_disabled_template": false,
+      "bootstrap_submits_schema_or_customer_body": false,
+      "automatic_model_analysis_or_payment": false
+    },
+    "privacy": {
+      "future_disable_permanent": true,
+      "withdraw_preserves_existing_applied_snapshots": true,
+      "explicit_purge_clears_version_content_and_saved_name": true,
+      "purge_requires_worker_and_covering_PURGING_request": true,
+      "independent_copies_and_applied_task_snapshots_require_separate_deletion": true,
+      "complete_backup_restore_and_processor_erasure_acceptance": false
+    },
+    "request_recovery": {
+      "copies_route_exact_allowlist": true,
+      "response_new_copy_ref_precedes_source_path_ref": true,
+      "unknown_write_auto_replayed": false,
+      "client_journal_stores_definition_or_name": false,
+      "current_permission_checks_before_cached_copy_save_version_replay": true
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0020_private_schema_history.sql",
+      "bytes": 6140,
+      "sha256": "14d914e9458e7730fd470829a8e2e8aa823090c3e1932a31107acd67d7271dd1"
+    },
+    {
+      "path": "src/shared/private-schema-contract.ts",
+      "bytes": 3329,
+      "sha256": "cf53636fbc1fb6cf6ff6a27498cf70179e47f22b08b6a6e965adacac404de6d1"
+    },
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 5687,
+      "sha256": "3ecfe7dfbeafde04d4c50aaf90d73f2ee46d64023371aaaf9c5ef6c04d87b1c6"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 22771,
+      "sha256": "3d98d85054a1ef15f84739071a70fbd476e82f0cd9df567d939f0cc8abc35279"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 299477,
+      "sha256": "84cc670f2d1c1b2a4932cb7b96f82703ef5d40339066502321499981c89dc590"
+    },
+    {
+      "path": "src/domain/private-schema.ts",
+      "bytes": 3620,
+      "sha256": "6de9781e6d5340d5303b22dc5589a5b3cb02de370f44055e4e01f769441b1ce3"
+    },
+    {
+      "path": "src/domain/library-service.ts",
+      "bytes": 15170,
+      "sha256": "b94267a7b81402197dcddee791308cffc47ed609087eaffb95fbd595628b3c5f"
+    },
+    {
+      "path": "src/domain/privacy-service.ts",
+      "bytes": 9541,
+      "sha256": "1d9242fb94a008cfefb419b5cef8cf8c4ad7a14ef0f1459a4ccb5fb53e314f68"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 7920,
+      "sha256": "133e53e41864ddeb5909a7ce4a7187e5d0c3053736eb63c5d34907fb015f3d1d"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 37208,
+      "sha256": "6011ea2e4586e5b38d71820ee981d308ea2c619378c512c504015e32b99be424"
+    },
+    {
+      "path": "src/api/private-schema-routes.ts",
+      "bytes": 3089,
+      "sha256": "3f7bf9599a74dcfb3e3705df9c89914213da237c7840a223b94b04b8af4a3bf0"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 24272,
+      "sha256": "63b700461c1de2d6a70466345a1537f78186eaa0255329b984e42ccf34a22b5f"
+    },
+    {
+      "path": "src/api/recovery-routes.ts",
+      "bytes": 7028,
+      "sha256": "79b3610e3a4b8c7e26d8b337c8f4cec98d9fcb03da841026bf6dbbc295385264"
+    },
+    {
+      "path": "src/shared/request-recovery.ts",
+      "bytes": 3025,
+      "sha256": "5a2744919165df544d505f8a7ad2ea437f619a115cfaa8964cb0d200906dc872"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6377,
+      "sha256": "d1c5b0bfa8b41176b7b65c7f195989f3c0ce30d411f14265d22410c8d703bf3f"
+    },
+    {
+      "path": "src/worker/deletion.ts",
+      "bytes": 7512,
+      "sha256": "2c716a6b9cfc325e6bcbc200704dc89b32ca3381fbc307360a07ba5b5a047382"
+    },
+    {
+      "path": "miniapp/src/private-schema-view.js",
+      "bytes": 6886,
+      "sha256": "fc04e49ef025ad8381cd46c42bda5ada942a19dd6a5ca81c94c34a52d51d152d"
+    },
+    {
+      "path": "miniapp/src/private-schema-actions.js",
+      "bytes": 9195,
+      "sha256": "734df0f0c9ebecf4eec2ac493565c4067bb1bf8d1b357064a5cd646a770ab590"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 54299,
+      "sha256": "ba19d6248bec8b6daaf7a9793dc48b7dbc94bc83aff9374f0ff1f4c1010f20ec"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "bytes": 21115,
+      "sha256": "92b537c1c5d0d559983d18fd4bd1a94644320f8d3f5dcff6c407a2afd47082f1"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "bytes": 5381,
+      "sha256": "c36703672d4e99d0f3ee0a41e283d26fd607f548d7028e5ae4c6c555769a8bc2"
+    },
+    {
+      "path": "miniapp/src/pages/MP03.xml",
+      "bytes": 2081,
+      "sha256": "a354ce0473c47d905f63eabd1cce3e5627e196d8e3eda98e48f735b40f2eb883"
+    },
+    {
+      "path": "miniapp/src/pages/MP14.xml",
+      "bytes": 3821,
+      "sha256": "94078f9e7fa4f4b3b2c16bdbdc59718398cc292e7b78bfe5f4bb14ecc8fe8d78"
+    },
+    {
+      "path": "miniapp/src/pages/MP17.xml",
+      "bytes": 2613,
+      "sha256": "970f4fa9ea41f8d9fb0ffee01212c46e55972543eb35327da9fb1c33e607d69e"
+    },
+    {
+      "path": "tests/integration/private-schema-history.test.ts",
+      "bytes": 21617,
+      "sha256": "9bafbce9f2d12e840c909c440bdc29ca91bb9687b1d0fbb709bd23664205ab7e"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 39486,
+      "sha256": "005a3d8b18b5a185b45323e9f3d0937960e200582877bdff5dab2b27dd3cf847"
+    },
+    {
+      "path": "docs/preview/private-schema-fixture.js",
+      "bytes": 3452,
+      "sha256": "2adcfa3b743d68faf39bfa2bc5482aea4742720284a48bb56cb553c1873a7d34"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 15333,
+      "sha256": "a80565b9b18f5c1ed5d74d7a87532b95fb72864dd2c61b567bd5646ca6a371e5"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 19181,
+      "sha256": "36b90a10c15bde3de7705f1d66ad5460eb60c4c99a802a5d54cff353ccc5c453"
+    },
+    {
+      "path": "docs/preview/build.mjs",
+      "bytes": 2013,
+      "sha256": "4a073e9beb1f00612279c9eb74416ae228eeedcee3429c46d2266230164419e1"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 31409,
+      "sha256": "54e249294677bcb584fbc13db287b660f7f94ff0f804652632276e76f6e6e2aa"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 15268,
+      "sha256": "782fa5ad297bae6532dba3293201abdb063b62da79a151d8eb9b9cc7b370dd38"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 20261,
+      "sha256": "61e4a38f7abd8ed2b695ad77100d34cf324c05f52f964795f4bc30f40d248862"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 53615,
+      "sha256": "c36ad4d02e2dc2ee233f08e7ca31e6962d261f5670c0bfe6a753c961ca548a90"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 53618,
+      "sha256": "5197ff48158df072b38acb2b842d58055ba130bb4f080e8436e042a39044c9ed"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 21347,
+      "sha256": "613d69398025073d0b8282496b26b48174df04d43eea9d3120b8d4a9355c66d1"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 36620,
+      "sha256": "082f1834615d0bc6c9612144719f59ac387fd8c043dd3bf284886315ad8bc974"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R014.json",
+      "bytes": 167616,
+      "sha256": "5b69e74e428db741c79ad2af07249a09a826dce32386b2928fc2b36d48a293c5"
+    }
+  ],
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_DEVICE_MODEL_PRIVACY_OR_PERFORMANCE_ACCEPTANCE",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R014.json",
+    "layout_cases": 270,
+    "interaction_regressions": 150,
+    "media_files": 84,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 110.24,
+    "older_round_receipts_preserved": true
+  },
+  "remaining": [
+    "G30 history/copy/exact-reuse production source subset is locally verified; comprehensive privacy/backup recovery, unusual legacy data, scale/crash and native-device acceptance remain open.",
+    "Pure-schema allowlisting and known sensitive-content checks are not complete PII identification or proof that rules suit new business data.",
+    "Exact version selection still requires complete session preload, current processing consent, full analysis, deliberate adoption/confirmation/pricing and server-verified payment for production.",
+    "G28/G31 and all V01-V15 retain their separate outstanding acceptance; no live model/platform money/device proof is inferred from fixtures.",
+    "Remaining numbered code gaps continue in current.json."
+  ],
+  "not_run": [
+    "live Codex/model suitability",
+    "real platform authentication/payment/refund",
+    "native Android/iOS device acceptance",
+    "screen reader/native IME acceptance",
+    "production deployment",
+    "complete privacy backup/restore or provider erasure acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false
+}

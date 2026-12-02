@@ -9,7 +9,7 @@ export interface SessionRow {id:string;owner_id:string;task_id:string|null;run_i
   result_id:string|null;idle_expires_at:Date|null;adjustment_rounds:number;codex_thread_id:string|null;active_job_id:string|null;process_id:number|null;}
 export interface TaskRow {id:string;owner_id:string;mode:Schema['Mode'];goal:string|null;goal_version:number;version:number;epoch:number;
   current_source_set_id:string|null;current_run_id:string|null;current_result_id:string|null;current_plan_id:string|null;agent_session_id:string;
-  updated_at:Date;deleted_at:Date|null;standard_definition:Schema['SchemaDefinition']|null;standard_reference:{source_id?:string;template_version_id?:string}|null;}
+  updated_at:Date;deleted_at:Date|null;standard_definition:Schema['SchemaDefinition']|null;standard_reference:{source_id?:string;template_version_id?:string;template_id?:string;template_version?:number;template_name_at_save?:string|null;template_sha256?:string;reuse_consent_id?:string}|null;}
 export interface SourceRow {id:string;owner_id:string;session_id:string;role:'SOURCE'|'TEMPLATE';kind:'FILE'|'TEXT';display_name:string;
   media_type:string;byte_count:number;content_sha256:string;object_key:string;status:Schema['Source']['status'];expires_at:Date|null;
   deleted_at:Date|null;readability_reason:string|null;measurement:Record<string,unknown>;}

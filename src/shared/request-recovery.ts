@@ -19,6 +19,6 @@ export function recoveryRefs(method:string,path:string,payload:unknown,response:
  }
  if(sessionId&&!refs.session_id)add('session_id',sessionId);
  const match=/^\/(?:v1\/p07|transport\/v1)\/(tasks|agent-sessions|runs|orders|private-templates|uploads|data-deletion-requests)\/([a-f0-9-]{36})(?:\/|$|\?)/i.exec(path);
- if(match){const key:Record<string,string>={tasks:'task_id','agent-sessions':'session_id',runs:'run_id',orders:'order_id','private-templates':'template_id',uploads:'upload_id','data-deletion-requests':'deletion_request_id'};add(key[match[1]!]!,match[2]);}
+ if(match){const key:Record<string,string>={tasks:'task_id','agent-sessions':'session_id',runs:'run_id',orders:'order_id','private-templates':'template_id',uploads:'upload_id','data-deletion-requests':'deletion_request_id'};if(!(method==='POST'&&match[1]==='private-templates'&&path.endsWith('/copies')&&refs.template_id))add(key[match[1]!]!,match[2]);}
  return recoveryReferencesSchema.parse(refs);
 }

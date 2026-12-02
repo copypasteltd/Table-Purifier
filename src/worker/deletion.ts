@@ -53,7 +53,7 @@ export class DeletionWorker {
     }
     if(row.scope.kind!=='TASK_CONTENT'){
      await tx.query(`UPDATE p07.idempotency_records SET response_body=NULL WHERE ($1::boolean OR response_body->>'template_id'=ANY($2::text[]))`,[row.scope.kind==='ACCOUNT',row.scope.resource_ids]);
-     await tx.query(`UPDATE p07.private_template_versions SET content='{}' WHERE ($1::boolean OR template_id=ANY($2::uuid[]))`,[row.scope.kind==='ACCOUNT',row.scope.resource_ids]);
+     await tx.query(`UPDATE p07.private_template_versions SET content='{}',name_at_save=NULL WHERE ($1::boolean OR template_id=ANY($2::uuid[]))`,[row.scope.kind==='ACCOUNT',row.scope.resource_ids]);
      await tx.query(`UPDATE p07.private_templates SET name='已删除规范' WHERE ($1::boolean OR id=ANY($2::uuid[]))`,[row.scope.kind==='ACCOUNT',row.scope.resource_ids]);
     }
     await tx.query("UPDATE p07.support_tickets SET note_object_key=NULL,category='已删除工单' WHERE id=ANY($1::uuid[])",[plan.notes.map(n=>n.id)]);

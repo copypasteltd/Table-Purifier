@@ -155,6 +155,13 @@ window.__preview = {
     if(current!==instance||instance.data.loading||instance.data.error||instance.data.orderRecovery?.status!==status)throw new Error('Order expiry fixture needs completed native page and matching original receipt');
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async privateHistory(variant='standard',id='MP14'){
+    dispose();reset('analysis','private-'+variant);state.session.status='INPUT_RECEIVED';state.task.mode='PROVIDED';await navigate('MP14');const instance=current,start=performance.now();while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(instance.data.error||instance.data.loading)throw new Error('History fixture needs completed native page');
+    const template=instance.data.templates[0];await instance.act('template-history',template.template_id);if(variant!=='list'){await instance.act('more-template-history');const old=instance.data.historyRows.at(-1);await instance.act('read-template-version',old.template_version_id);}
+    if(id==='MP03'){await instance.act('select-private-version');const target=current,begin=performance.now();while(current===target&&target.data.loading&&performance.now()-begin<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(target.data.error||!target.data.privateVersion)throw new Error('Selected private version was not preserved on MP03');}
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

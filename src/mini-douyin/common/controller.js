@@ -104,11 +104,11 @@ async function loginCode() {
   const r = await invoke("login", { force: true });
   return r.code;
 }
-async function request(path, method, body, token2, key) {
+async function request(path2, method, body, token2, key) {
   var _a3, _b2, _c, _d, _e, _f;
   if (!apiBase || !/^https:\/\//.test(apiBase)) throw new Error("\u670D\u52A1\u5730\u5740\u5C1A\u672A\u914D\u7F6E\uFF0C\u8BF7\u8054\u7CFB\u670D\u52A1\u63D0\u4F9B\u65B9\u3002");
   const header = __spreadValues(__spreadValues({ "Content-Type": "application/json" }, token2 ? { Authorization: "Bearer " + token2 } : {}), key ? { "Idempotency-Key": key } : {});
-  const response = await invoke("request", __spreadProps(__spreadValues({ url: apiBase + path, method }, method === "GET" || method === "DELETE" && body == null ? {} : { data: body != null ? body : {} }), { [provider === "ALIPAY" ? "headers" : "header"]: header, timeout: 2e4, dataType: "json" }));
+  const response = await invoke("request", __spreadProps(__spreadValues({ url: apiBase + path2, method }, method === "GET" || method === "DELETE" && body == null ? {} : { data: body != null ? body : {} }), { [provider === "ALIPAY" ? "headers" : "header"]: header, timeout: 2e4, dataType: "json" }));
   const status = (_a3 = response.status) != null ? _a3 : response.statusCode;
   let payload = response.data;
   if (typeof payload === "string") try {
@@ -154,17 +154,17 @@ async function chooseOffice() {
   }
   throw new Error("\u6B64\u6784\u5EFA\u672A\u63D0\u4F9B\u5DF2\u6838\u9A8C\u7684\u529E\u516C\u6587\u4EF6\u5165\u53E3\u3002");
 }
-async function fileBytes(path) {
+async function fileBytes(path2) {
   var _a3;
   const fs = (_a3 = host.getFileSystemManager) == null ? void 0 : _a3.call(host);
   if (!fs) throw new Error("\u5F53\u524D\u7248\u672C\u6682\u4E0D\u80FD\u8BFB\u53D6\u6587\u4EF6\u6458\u8981\uFF0C\u8BF7\u4F7F\u7528\u7C98\u8D34\u6587\u5B57\u5165\u53E3\u3002");
-  return new Promise((resolve, reject) => fs.readFile({ filePath: path, success: (r) => resolve(new Uint8Array(r.data)), fail: () => reject(new Error("\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")) }));
+  return new Promise((resolve, reject) => fs.readFile({ filePath: path2, success: (r) => resolve(new Uint8Array(r.data)), fail: () => reject(new Error("\u6587\u4EF6\u8BFB\u53D6\u5931\u8D25\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002")) }));
 }
-async function upload(path, grant) {
+async function upload(path2, grant) {
   var _a3;
   const r = await invoke("uploadFile", __spreadProps(__spreadValues({
     url: grant.limited_upload_target,
-    filePath: path,
+    filePath: path2,
     [provider === "ALIPAY" ? "fileName" : "name"]: "file"
   }, provider === "ALIPAY" ? { fileType: "image" } : {}), {
     [provider === "ALIPAY" ? "headers" : "header"]: { Authorization: "Bearer " + grant.upload_token }
@@ -191,8 +191,8 @@ async function fetchFile(url) {
   if (status !== 200) throw new Error("\u9886\u53D6\u94FE\u63A5\u5DF2\u5931\u6548\uFF0C\u8BF7\u91CD\u65B0\u9886\u53D6\u3002");
   return (_b2 = r.apFilePath) != null ? _b2 : r.tempFilePath;
 }
-async function openFile(path) {
-  return invoke("openDocument", provider === "ALIPAY" ? { filePath: path, fileType: "xlsx" } : { filePath: path, showMenu: true });
+async function openFile(path2) {
+  return invoke("openDocument", provider === "ALIPAY" ? { filePath: path2, fileType: "xlsx" } : { filePath: path2, showMenu: true });
 }
 function copyFileLink(url) {
   return provider === "ALIPAY" ? invoke("setClipboard", { text: url }) : invoke("setClipboardData", { data: url });
@@ -275,12 +275,12 @@ function canonical(value) {
   throw new Error("\u63D0\u4EA4\u5185\u5BB9\u4E0D\u662F\u6709\u6548JSON\u3002");
 }
 var digestText = (text) => sha256(utf8(text));
-var requestDigest = (method, path, body, key) => digestText("P07-INTENT-1\n" + key + "\n" + method + "\n" + path + "\n" + canonical(body != null ? body : null));
-function safeRequestPath(path) {
-  if (typeof path !== "string" || path.length > 1400 || path.includes("%") || path.includes("..") || path.includes("#") || path.includes("\\")) return false;
-  const parts = path.split("?");
-  if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path)) return false;
-  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
+var requestDigest = (method, path2, body, key) => digestText("P07-INTENT-1\n" + key + "\n" + method + "\n" + path2 + "\n" + canonical(body != null ? body : null));
+function safeRequestPath(path2) {
+  if (typeof path2 !== "string" || path2.length > 1400 || path2.includes("%") || path2.includes("..") || path2.includes("#") || path2.includes("\\")) return false;
+  const parts = path2.split("?");
+  if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path2)) return false;
+  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "copies", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
   if (!parts[0].split("/").slice(1).every((s) => staticParts.has(s) || UUID.test(s))) return false;
   return !parts[1] || parts[1].split("&").every((q) => /^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
 }
@@ -309,14 +309,14 @@ function createJournal(storage, scope2, owner) {
   };
   return {
     current,
-    begin(method, path, body, key) {
+    begin(method, path2, body, key) {
       if (current()) {
         const e = new Error("\u4E0A\u6B21\u63D0\u4EA4\u7ED3\u679C\u5C1A\u672A\u6838\u5BF9\u3002\u8BF7\u5148\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF0C\u4E0D\u8981\u91CD\u590D\u63D0\u4EA4\u3002");
         e.code = "RECOVERY_REQUIRED";
         throw e;
       }
-      if (!UUID.test(key) || !safeRequestPath(path)) throw new Error("\u8BF7\u6C42\u6807\u8BC6\u6216\u8DEF\u5F84\u65E0\u6548\uFF0C\u672A\u53D1\u9001\u3002");
-      const entry = { protocol: "P07-REQUEST-JOURNAL-1", scope: scope2, owner_id: owner, key, intent_sha256: requestDigest(method, path, body, key), method, path, created_at: Date.now(), status: "UNKNOWN" };
+      if (!UUID.test(key) || !safeRequestPath(path2)) throw new Error("\u8BF7\u6C42\u6807\u8BC6\u6216\u8DEF\u5F84\u65E0\u6548\uFF0C\u672A\u53D1\u9001\u3002");
+      const entry = { protocol: "P07-REQUEST-JOURNAL-1", scope: scope2, owner_id: owner, key, intent_sha256: requestDigest(method, path2, body, key), method, path: path2, created_at: Date.now(), status: "UNKNOWN" };
       storage.set(name, entry);
       const observed = validateEntry(storage.get(name), scope2, owner);
       if (!observed || canonical(observed) !== canonical(entry)) throw new Error("\u539F\u8BF7\u6C42\u51ED\u636E\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u672A\u53D1\u9001\u3002");
@@ -436,7 +436,7 @@ var loginKey = "p07-login-" + service;
 var authKey = "p07-auth-required-" + service;
 var savedLogin = getStored(loginKey);
 var savedBlock = getStored(authKey);
-var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, capability: null, consent: null, reworkSession: null, reworkForRun: null, accountId: null, authRequired: !!savedBlock, accountChanged: false, recoveryResult: null, uploadReceipts: [] };
+var state = { session: null, task: null, draftGoal: "", draftMode: "DISCOVER", proposal: null, confirmation: null, quote: null, order: null, run: null, resultSchema: null, resultVersion: null, selectedIssue: null, selectedTemplate: null, selectedPrivateVersion: null, privateApplied: null, capability: null, consent: null, reworkSession: null, reworkForRun: null, accountId: null, authRequired: !!savedBlock, accountChanged: false, recoveryResult: null, uploadReceipts: [] };
 var token = savedLogin && typeof savedLogin.token === "string" && /^[a-f0-9]{64}$/.test(savedLogin.token) ? savedLogin.token : null;
 var _a;
 var expires = (_a = savedLogin == null ? void 0 : savedLogin.expires) != null ? _a : null;
@@ -454,7 +454,7 @@ function fault(code, message) {
   return e;
 }
 function resetMemory() {
-  for (const k of ["session", "task", "proposal", "confirmation", "quote", "order", "run", "resultSchema", "resultVersion", "selectedIssue", "selectedTemplate", "capability", "consent", "reworkSession", "reworkForRun", "recoveryResult"]) state[k] = null;
+  for (const k of ["session", "task", "proposal", "confirmation", "quote", "order", "run", "resultSchema", "resultVersion", "selectedIssue", "selectedTemplate", "selectedPrivateVersion", "privateApplied", "capability", "consent", "reworkSession", "reworkForRun", "recoveryResult"]) state[k] = null;
   state.draftGoal = "";
   state.draftMode = "DISCOVER";
   state.correction = false;
@@ -469,10 +469,10 @@ function expire() {
   forget(loginKey);
   store(authKey, { owner_id: (_b2 = (_a3 = state.accountId) != null ? _a3 : expectedOwner) != null ? _b2 : null });
 }
-async function raw(path, method = "GET", body, key) {
+async function raw(path2, method = "GET", body, key) {
   const epoch = identityEpoch;
   try {
-    const result = await request(path, method, body, token, key);
+    const result = await request(path2, method, body, token, key);
     if (epoch !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u8D26\u53F7\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u8FDF\u5230\u54CD\u5E94\u4E0D\u4F1A\u5E94\u7528\u5230\u5F53\u524D\u8D26\u53F7\u3002");
     return result;
   } catch (e) {
@@ -551,50 +551,50 @@ function saveIds(ids) {
   const observed = readStoredStrict(currentKey());
   if (JSON.stringify(observed) !== JSON.stringify(expected)) throw fault("RECOVERY_STORAGE_INVALID", "\u5F53\u524D\u8D44\u6E90\u5F15\u7528\u672A\u53EF\u9760\u4FDD\u5B58\uFF0C\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
 }
-function responseRefs(path, body, result) {
+function responseRefs(path2, body, result) {
   var _a3, _b2, _c, _d, _e;
   const old = safeIds(getStored(currentKey())), ids = __spreadValues({}, old);
   for (const row of [body, result]) if (row && typeof row === "object") {
     for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID3.test(row[from])) ids[to] = row[from];
   }
-  if (path.endsWith("/rework-sessions")) {
+  if (path2.endsWith("/rework-sessions")) {
     ids.session = old.session;
     ids.reworkSession = result.session_id;
-    ids.reworkForRun = path.split("/").at(-2);
+    ids.reworkForRun = path2.split("/").at(-2);
   }
-  if (path.endsWith("/agent-sessions") || path.endsWith("/correction-sessions") || path.endsWith("/decisions")) {
+  if (path2.endsWith("/agent-sessions") || path2.endsWith("/correction-sessions") || path2.endsWith("/decisions")) {
     delete ids.task;
     delete ids.run;
     delete ids.order;
-    if (path.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
+    if (path2.endsWith("/correction-sessions")) ids.purpose = "PLATFORM_CORRECTION";
   }
-  if (UUID3.test(result == null ? void 0 : result.upload_id) && path.endsWith("/upload-sessions")) {
-    const task = path.split("/").at(-2), session = (_b2 = (_a3 = state.session) == null ? void 0 : _a3.session_id) != null ? _b2 : old.session;
+  if (UUID3.test(result == null ? void 0 : result.upload_id) && path2.endsWith("/upload-sessions")) {
+    const task = path2.split("/").at(-2), session = (_b2 = (_a3 = state.session) == null ? void 0 : _a3.session_id) != null ? _b2 : old.session;
     if (!UUID3.test(task) || !UUID3.test(session) || !body || ((_c = result.limits) == null ? void 0 : _c.sha256) !== body.sha256 || ((_d = result.limits) == null ? void 0 : _d.bytes) !== body.bytes || ((_e = result.limits) == null ? void 0 : _e.mime) !== body.mime) throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u8BF7\u6C42\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
     uploadQueue.register({ upload_id: result.upload_id, task_id: task, session_id: session, role: body.role, expected_bytes: body.bytes, expected_sha256: body.sha256, mime: body.mime });
   }
   if (UUID3.test(result == null ? void 0 : result.deletion_request_id)) rememberDeletion(result);
   saveIds(ids);
 }
-async function send(path, method = "GET", body, key) {
+async function send(path2, method = "GET", body, key) {
   await authenticate();
-  if (method === "GET") return raw(path, method, body);
-  const originalJournal = journal, entry = originalJournal.begin(method, path, body, key != null ? key : uuid());
+  if (method === "GET") return raw(path2, method, body);
+  const originalJournal = journal, entry = originalJournal.begin(method, path2, body, key != null ? key : uuid());
   let result;
   try {
-    result = await raw(path, method, body, entry.key);
+    result = await raw(path2, method, body, entry.key);
   } catch (e) {
     const ambiguous = ["IDEMPOTENCY_CONFLICT", "IDEMPOTENCY_EXPIRED", "AUTH_REQUIRED", "REQUEST_CANCELED"];
-    if (!path.endsWith("/checkout") && Number.isInteger(e.httpStatus) && e.httpStatus >= 400 && e.httpStatus < 500 && ![408].includes(e.httpStatus) && !ambiguous.includes(e.code)) originalJournal.clear();
+    if (!path2.endsWith("/checkout") && Number.isInteger(e.httpStatus) && e.httpStatus >= 400 && e.httpStatus < 500 && ![408].includes(e.httpStatus) && !ambiguous.includes(e.code)) originalJournal.clear();
     throw e;
   }
-  responseRefs(path, body, result);
+  responseRefs(path2, body, result);
   originalJournal.clear();
   return result;
 }
-async function api(path, method = "GET", body, key, publicCall = false) {
-  if (publicCall) return request("/v1/p07" + path, method, body, null, null);
-  return send("/v1/p07" + path, method, body, key);
+async function api(path2, method = "GET", body, key, publicCall = false) {
+  if (publicCall) return request("/v1/p07" + path2, method, body, null, null);
+  return send("/v1/p07" + path2, method, body, key);
 }
 function remember() {
   var _a3;
@@ -641,8 +641,8 @@ async function resultSchema() {
 async function prepareRework(id, key, clientRequestId, skillReleaseId) {
   return send("/transport/v1/runs/" + id + "/rework-sessions", "POST", { client_request_id: clientRequestId, skill_release_id: skillReleaseId }, key);
 }
-async function businessTransport(path, method = "GET", body, key) {
-  return send("/transport/v1" + path, method, body, key);
+async function businessTransport(path2, method = "GET", body, key) {
+  return send("/transport/v1" + path2, method, body, key);
 }
 function deletionReference() {
   const value = scope ? getStored("p07-deletion-" + scope) : null;
@@ -785,7 +785,7 @@ function matchingUpload(role, bytes, digest) {
     return i.task_id === ((_a4 = state.task) == null ? void 0 : _a4.task_id) && i.role === role && i.expected_bytes === bytes && i.expected_sha256 === digest && !["REMOVED", "ABANDONED", "CLOSED"].includes(i.phase);
   })) != null ? _a3 : null;
 }
-async function transferOriginalUpload(path, grant) {
+async function transferOriginalUpload(path2, grant) {
   var _a3, _b2, _c, _d, _e;
   await authenticate();
   if (journal.current()) throw fault("RECOVERY_REQUIRED", "\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21JSON\u63D0\u4EA4\uFF0C\u5F53\u524D\u4E0D\u4F1A\u4F20\u8F93\u6587\u4EF6\u3002");
@@ -793,7 +793,7 @@ async function transferOriginalUpload(path, grant) {
   if (!known || known.task_id !== ((_a3 = state.task) == null ? void 0 : _a3.task_id) || known.session_id !== ((_b2 = state.session) == null ? void 0 : _b2.session_id) || grant.limited_upload_target !== apiBase + "/transport/v1/uploads/" + known.upload_id || ((_c = grant.limits) == null ? void 0 : _c.bytes) !== known.expected_bytes || ((_d = grant.limits) == null ? void 0 : _d.sha256) !== known.expected_sha256 || ((_e = grant.limits) == null ? void 0 : _e.mime) !== known.mime || typeof grant.upload_token !== "string") throw fault("UPLOAD_RECOVERY_INVALID", "\u4E0A\u4F20\u8BB8\u53EF\u4E0E\u539F\u4EFB\u52A1\u8BA1\u91CF\u4E0D\u7B26\uFF0C\u672A\u53D1\u9001\u6587\u4EF6\u3002");
   originalQueue.markUnknown(known.upload_id);
   try {
-    const observed = await upload(path, grant);
+    const observed = await upload(path2, grant);
     if (epoch !== identityEpoch) throw fault("AUTH_CONTEXT_CHANGED", "\u8D26\u53F7\u5DF2\u53D8\u5316\uFF0C\u65E7\u4E0A\u4F20\u56DE\u6267\u4E0D\u4F1A\u7528\u4E8E\u65B0\u8D26\u53F7\u3002");
     if ((observed == null ? void 0 : observed.upload_id) !== known.upload_id || observed.observed_bytes !== known.expected_bytes || observed.observed_sha256 !== known.expected_sha256) throw fault("UPLOAD_RECEIPT_MISMATCH", "\u4E0A\u4F20\u54CD\u5E94\u4E0E\u539F\u8BB8\u53EF\u4E0D\u7B26\uFF0C\u8BF7\u67E5\u8BE2\u539F\u56DE\u6267\u3002");
     return readUploadReceipt(known.upload_id);
@@ -802,14 +802,14 @@ async function transferOriginalUpload(path, grant) {
     throw e;
   }
 }
-async function resumeOriginalUpload(id, path, bytes, digest) {
+async function resumeOriginalUpload(id, path2, bytes, digest) {
   const receipt = await readUploadReceipt(id);
   if (!receipt.can_resume) throw fault("UPLOAD_RESUME_UNAVAILABLE", "\u539F\u4E0A\u4F20\u4E0D\u662F\u5F85\u7EED\u4F20\u72B6\u6001\uFF0C\u8BF7\u5148\u6838\u5BF9\u56DE\u6267\u3002");
   const item = uploadQueue.get(id);
   if (bytes !== item.expected_bytes || digest !== item.expected_sha256) throw fault("UPLOAD_IDENTITY_MISMATCH", "\u8BF7\u91CD\u65B0\u9009\u62E9\u4E0E\u539Fupload\u5927\u5C0F\u3001\u6458\u8981\u5B8C\u5168\u4E00\u81F4\u7684\u6587\u4EF6\u3002\u4E0D\u4F1A\u521B\u5EFA\u65B0\u4E0A\u4F20\u3002");
   const grant = await businessTransport("/uploads/" + id + "/resume", "POST", { expected_bytes: bytes, expected_sha256: digest }, item.resume_key);
   uploadQueue.rotate(id, "resume");
-  return transferOriginalUpload(path, grant);
+  return transferOriginalUpload(path2, grant);
 }
 async function finishOriginalUpload(id) {
   var _a3;
@@ -1001,6 +1001,227 @@ function ruleFromForm(schema, form) {
   return condition;
 }
 
+// miniapp/src/private-schema-view.js
+var UUID4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH3 = /^[a-f0-9]{64}$/;
+var number = (x) => Number.isSafeInteger(x) && x > 0;
+function metadata(v, id) {
+  if (!v || v.template_id !== id || !UUID4.test(v.template_version_id) || !number(v.version) || !HASH3.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID4.test(v.copied_from_version_id) && HASH3.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  return v;
+}
+function privateHistoryView(value, id) {
+  if (!UUID4.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
+  let last = value.snapshot_version + 1;
+  const rows = value.versions.map((row) => {
+    var _a3;
+    metadata(row, id);
+    if (row.version >= last) throw new Error("\u5386\u53F2\u7248\u672C\u987A\u5E8F\u6216\u5FEB\u7167\u4E0D\u7B26\u3002");
+    last = row.version;
+    return __spreadProps(__spreadValues({}, row), { title: ((_a3 = row.name_at_save) != null ? _a3 : "\u65E9\u671F\u7248\u672C\u672A\u8BB0\u5F55\u540D\u79F0") + " \xB7 v" + row.version });
+  });
+  return __spreadProps(__spreadValues({}, value), { versions: rows });
+}
+function privateVersionView(value, id, versionId) {
+  var _a3;
+  metadata(value, id);
+  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID4.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  const schema = value.schema;
+  return __spreadProps(__spreadValues({}, value), { title: ((_a3 = value.name_at_save) != null ? _a3 : "\u65E9\u671F\u7248\u672C\u672A\u8BB0\u5F55\u540D\u79F0") + " \xB7 v" + value.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) });
+}
+var types = { TEXT: "\u6587\u672C", INTEGER: "\u6574\u6570", DECIMAL: "\u7CBE\u786E\u5C0F\u6570", BOOLEAN: "\u662F\u6216\u5426", ENUM: "\u679A\u4E3E\u9009\u9879", DATE: "\u65E5\u671F", DATETIME: "\u542B\u65F6\u533A\u65F6\u95F4" };
+var fieldName = (id, fields) => {
+  var _a3, _b2;
+  return (_b2 = (_a3 = fields.find((f) => f.field_id === id)) == null ? void 0 : _a3.label) != null ? _b2 : id;
+};
+var yes = (value) => value ? "\u662F" : "\u5426";
+var literal = (value) => value === null ? "\u7A7A\u503C" : typeof value === "boolean" ? value ? "\u662F\uFF08true\uFF09" : "\u5426\uFF08false\uFF09" : typeof value === "string" ? "\u300C" + value + "\u300D" : String(value);
+function expression(node, fields, depth = 0) {
+  var _a3, _b2;
+  if (!node || depth > 32) throw new Error("\u89C4\u5219\u5C42\u7EA7\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (node.op === "FIELD") return "\u5B57\u6BB5\u300C" + fieldName(node.field_id, fields) + "\u300D";
+  if (node.op === "CONST") return literal(node.value) + (node.value_type ? "\uFF08" + ((_a3 = types[node.value_type]) != null ? _a3 : node.value_type) + (node.unit ? "\uFF0C\u5355\u4F4D " + node.unit : "\uFF0C\u65E0\u5355\u4F4D") + "\uFF09" : "");
+  const args = ((_b2 = node.args) != null ? _b2 : []).map((n) => expression(n, fields, depth + 1));
+  if (node.op === "REQUIRED_IF") return "\u5F53 " + args[0] + " \u65F6\uFF0C\u300C" + fieldName(node.field_id, fields) + "\u300D\u5FC5\u586B";
+  if (node.op === "COMPARE") {
+    const label2 = { EQ: "\u7B49\u4E8E", NE: "\u4E0D\u7B49\u4E8E", GT: "\u5927\u4E8E", GE: "\u5927\u4E8E\u7B49\u4E8E", LT: "\u5C0F\u4E8E", LE: "\u5C0F\u4E8E\u7B49\u4E8E" }[node.comparator];
+    if (!label2) throw new Error("\u89C4\u5219\u6BD4\u8F83\u65B9\u5F0F\u4E0D\u53EF\u6838\u5BF9\u3002");
+    return "(" + args.join(" " + label2 + " ") + ")";
+  }
+  const label = { AND: " \u5E76\u4E14 ", OR: " \u6216\u8005 ", DECIMAL_ADD: " \u52A0 ", DECIMAL_SUBTRACT: " \u51CF ", DECIMAL_MULTIPLY: " \u4E58 ", DECIMAL_DIVIDE: " \u9664\u4EE5 " }[node.op];
+  if (!label) throw new Error("\u89C4\u5219\u8FD0\u7B97\u4E0D\u53EF\u6838\u5BF9\u3002");
+  return "(" + args.join(label) + ")";
+}
+function fieldDefinition(field, fields) {
+  var _a3, _b2;
+  const lines = ["\u6570\u636E\u7C7B\u578B\uFF1A" + ((_a3 = types[field.type]) != null ? _a3 : field.type), "\u7B2C " + (field.order + 1) + " \u5217", "\u5FC5\u586B\uFF1A" + yes(field.required), "\u5141\u8BB8\u7A7A\u503C\uFF1A" + yes(field.nullable), "\u5355\u4F4D\uFF1A" + ((_b2 = field.unit) != null ? _b2 : "\u65E0\u5355\u4F4D"), "\u5B57\u6BB5\u8BF4\u660E\uFF1A" + (field.description || "\u672A\u586B\u5199")];
+  if (Object.hasOwn(field, "scale")) lines.push("\u5C0F\u6570\u7CBE\u5EA6\uFF1A" + (field.scale === null ? "\u672A\u6307\u5B9A" : field.scale + " \u4F4D"));
+  if (field.enum_values) lines.push("\u679A\u4E3E\u9009\u9879\uFF1A" + field.enum_values.map(literal).join("\u3001"));
+  if (Object.hasOwn(field, "closed_enum")) lines.push("\u4EC5\u5141\u8BB8\u679A\u4E3E\u4E2D\u7684\u9009\u9879\uFF1A" + yes(field.closed_enum));
+  if (field.text_format) lines.push("\u6574\u503C\u683C\u5F0F\uFF1A" + field.text_format.pattern, "\u6700\u591A\u5B57\u7B26\u6570\uFF1A" + field.text_format.max_codepoints);
+  if (field.value_rule) {
+    const rule = field.value_rule;
+    lines.push("\u8BA1\u7B97\u65B9\u5F0F\uFF1A" + (rule.mode === "DEFAULT" ? "\u660E\u786E\u7F3A\u5931\u65F6\u6761\u4EF6\u9ED8\u8BA4" : "\u4ECE\u53EF\u9760\u5B57\u6BB5\u6D3E\u751F"), "\u6279\u51C6\u8BF4\u660E\uFF1A" + rule.reason);
+    if (rule.mode === "DEFAULT") lines.push("\u5148\u590D\u5236\u6709\u503C\u7684\u539F\u5B57\u6BB5\uFF1A" + fieldName(rule.source_field_id, fields), "\u53EA\u6709\u539F\u5B57\u6BB5\u7F3A\u5931\u4E14\u539F\u6458\u5F55\u5B8C\u5168\u7B49\u4E8E\uFF1A" + literal(rule.missing_text), "\u5E76\u4E14\u539F\u5B57\u6BB5\u300C" + fieldName(rule.when.field_id, fields) + "\u300D\u7B49\u4E8E " + literal(rule.when.equals) + "\uFF0C\u624D\u5141\u8BB8\u9ED8\u8BA4");
+    lines.push((rule.mode === "DEFAULT" ? "\u660E\u786E\u9ED8\u8BA4\u503C\uFF1A" : "\u6279\u51C6\u8868\u8FBE\u5F0F\uFF1A") + expression(rule.expression, fields));
+  }
+  return lines.join("\n");
+}
+function globalDefinition(schema) {
+  var _a3;
+  const rounding = { NONE: "\u4E0D\u5141\u8BB8\u820D\u5165", HALF_UP: "\u4E2D\u70B9\u8FDC\u79BB\u96F6", HALF_EVEN: "\u4E2D\u70B9\u53D6\u5076" };
+  return ["\u6574\u7406\u7528\u9014\uFF1A" + schema.purpose, "\u4E00\u884C\u4EE3\u8868\uFF1A" + schema.row_kind, "\u8BC6\u522B\u8BB0\u5F55\u7684\u5B57\u6BB5\uFF1A" + (schema.identity_keys.length ? schema.identity_keys.map((id) => fieldName(id, schema.fields)).join("\u3001") : "\u672A\u8BBE\u7F6E"), "\u8BED\u8A00\uFF1A" + schema.locale, "\u65F6\u533A\uFF1A" + schema.timezone, "\u820D\u5165\u7B56\u7565\uFF1A" + ((_a3 = rounding[schema.rounding]) != null ? _a3 : schema.rounding), "\u5BFC\u51FA\u516C\u5F0F\u9632\u62A4\uFF1A" + yes(schema.export_policy.formula_protection), "CSV\u7F16\u7801\uFF1A" + schema.export_policy.csv_encoding, "CSV\u5206\u9694\u7B26\uFF1A" + literal(schema.export_policy.csv_separator), "\u8DE8\u5B57\u6BB5\u89C4\u5219\uFF1A" + (schema.rules.length ? "\n" + schema.rules.map((rule, i) => i + 1 + ". " + expression(rule, schema.fields)).join("\n") : "\u672A\u8BBE\u7F6E")].join("\n");
+}
+function appliedPrivateView(draft) {
+  var _a3, _b2;
+  const ref = draft == null ? void 0 : draft.private_template_reference;
+  if (ref === null || ref === void 0) return null;
+  if (!UUID4.test(ref.template_id) || !UUID4.test(ref.template_version_id) || !number(ref.version) || !HASH3.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
+  const schema = draft.schema;
+  return { template_id: ref.template_id, template_version_id: ref.template_version_id, version: ref.version, name: (_a3 = ref.name_at_save) != null ? _a3 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303", name_at_save: ref.name_at_save, content_sha256: ref.content_sha256, schema, title: ((_b2 = ref.name_at_save) != null ? _b2 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303") + " \xB7 v" + ref.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) };
+}
+
+// miniapp/src/private-schema-actions.js
+var writable = () => state.session && ["READY_FOR_INPUT", "INPUT_RECEIVED", "WAITING_CONFIRMATION", "QUOTABLE"].includes(state.session.status);
+var path = (id) => "/private-templates/" + id;
+async function loadPrivateHistory(page, id, cursor) {
+  var _a3;
+  if (!cursor) page.setData({ templateHistory: null, historyRows: [], historyCursor: null, historyTemplateId: id, privateVersion: null, privateFieldOpen: "", privateGlobalsOpen: false, privateName: "" });
+  const result = privateHistoryView(await businessTransport(path(id) + "/versions?limit=10" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "")), id);
+  if (cursor && (page.data.historyTemplateId !== id || ((_a3 = page.data.templateHistory) == null ? void 0 : _a3.snapshot_version) !== result.snapshot_version)) throw new Error("\u5386\u53F2\u5FEB\u7167\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6253\u5F00\u7248\u672C\u5386\u53F2\u3002");
+  const rows = cursor ? [...page.data.historyRows, ...result.versions] : result.versions;
+  if (new Set(rows.map((v) => v.template_version_id)).size !== rows.length) throw new Error("\u7248\u672C\u5206\u9875\u5B58\u5728\u91CD\u590D\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  page.setData({ templateHistory: result, historyRows: rows, historyCursor: result.next_cursor, historyTemplateId: id });
+}
+async function loadPrivateVersion(page, id, versionId) {
+  page.setData({ privateVersion: null, privateFieldOpen: "", privateGlobalsOpen: false });
+  const view = privateVersionView(await businessTransport(path(id) + "/versions/" + versionId), id, versionId);
+  page.setData({ privateVersion: view, privateName: page.data.privateName || view.name });
+  return view;
+}
+async function policy() {
+  return api("/privacy/policies?environment=" + environment().provider + "_" + environment().os, "GET", null, null, true);
+}
+async function fresh(page, chosen) {
+  const exact = await loadPrivateVersion(page, chosen.template_id, chosen.template_version_id);
+  if (exact.content_sha256 !== chosen.content_sha256) throw new Error("\u6240\u9009\u7248\u672C\u6458\u8981\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u3002");
+  return exact;
+}
+async function privateSchemaAction(action, id) {
+  var _a3, _b2, _c, _d, _e, _f, _g;
+  if (action === "template-history" || action === "use-template") {
+    await loadPrivateHistory(this, id);
+    return true;
+  }
+  if (action === "more-template-history") {
+    if (this.data.historyCursor) await loadPrivateHistory(this, this.data.historyTemplateId, this.data.historyCursor);
+    return true;
+  }
+  if (action === "read-template-version") {
+    if (!this.data.historyRows.some((v) => v.template_version_id === id)) throw new Error("\u8BF7\u4ECE\u5F53\u524D\u5386\u53F2\u5FEB\u7167\u9009\u62E9\u7248\u672C\u3002");
+    await loadPrivateVersion(this, this.data.historyTemplateId, id);
+    return true;
+  }
+  if (action === "toggle-private-field") {
+    this.setData({ privateFieldOpen: this.data.privateFieldOpen === id ? "" : id });
+    return true;
+  }
+  if (action === "toggle-private-globals") {
+    this.setData({ privateGlobalsOpen: !this.data.privateGlobalsOpen });
+    return true;
+  }
+  if (action === "close-template-history") {
+    this.setData({ templateHistory: null, historyRows: [], historyCursor: null, historyTemplateId: "", privateVersion: null, privateName: "" });
+    return true;
+  }
+  if (action === "select-private-version") {
+    const chosen = this.data.privateVersion;
+    if (!chosen) throw new Error("\u8BF7\u5148\u6253\u5F00\u9700\u8981\u590D\u7528\u7684\u5386\u53F2\u7248\u672C\u5E76\u6838\u5BF9\u5B9A\u4E49\u3002");
+    const exact = await fresh(this, chosen);
+    if (!await confirm("\u9009\u62E9\u8FD9\u4E2A\u89C4\u8303\u7248\u672C", "\u9009\u62E9 v" + exact.version + "\uFF0C\u7A0D\u540E\u4ECD\u9700\u5728\u5DF2\u51C6\u5907\u597D\u7684\u672C\u6B21\u4F1A\u8BDD\u4E2D\u660E\u786E\u540C\u610F\u590D\u7528\u3002\u4E0D\u4F1A\u81EA\u52A8\u5206\u6790\u3001\u4ED8\u6B3E\u6216\u66FF\u6362\u4E3A\u6700\u65B0\u7248\u672C\u3002", "\u9009\u62E9\u6B64\u7248\u672C")) return true;
+    state.selectedPrivateVersion = exact;
+    state.privateApplied = null;
+    state.draftMode = "PROVIDED";
+    this.setData({ mode: (_b2 = (_a3 = state.task) == null ? void 0 : _a3.mode) != null ? _b2 : "PROVIDED" });
+    await navigate("MP03");
+    return true;
+  }
+  if (action === "prepare-private-session") {
+    const chosen = state.selectedPrivateVersion, owner = state.accountId, oldId = (_c = state.session) == null ? void 0 : _c.session_id;
+    if (!chosen) throw new Error("\u8BF7\u5148\u9009\u62E9\u79C1\u6709\u89C4\u8303\u7248\u672C\u3002");
+    this.setData({ mode: "PROVIDED" });
+    await this.act("new");
+    if (state.accountId !== owner) throw new Error("\u8D26\u53F7\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9009\u62E9\u672C\u4EBA\u89C4\u8303\u3002");
+    if (((_d = state.session) == null ? void 0 : _d.session_id) && state.session.session_id !== oldId) {
+      state.selectedPrivateVersion = chosen;
+      state.draftMode = "PROVIDED";
+      this.setData({ mode: "PROVIDED", privateVersion: chosen, privateApplied: false, notice: "\u65B0\u4F1A\u8BDD\u6B63\u5728\u5B8C\u6574\u51C6\u5907\uFF1B\u5C1A\u672A\u63D0\u4EA4\u6240\u9009\u89C4\u8303\u6216\u4EFB\u4F55\u8D44\u6599\u3002" });
+      await this.refresh();
+    }
+    return true;
+  }
+  if (action === "clear-private-selection") {
+    if (state.privateApplied && state.privateApplied.task_id === ((_e = state.task) == null ? void 0 : _e.task_id)) throw new Error("\u8FD9\u4E2A\u7248\u672C\u5DF2\u6210\u4E3A\u5F53\u524D\u89C4\u8303\u8F93\u5165\uFF1B\u9700\u8981\u4FEE\u6539\u8BF7\u91CD\u65B0\u9009\u62E9\u5E76\u660E\u786E\u5E94\u7528\u3002");
+    state.selectedPrivateVersion = null;
+    state.privateApplied = null;
+    this.setData({ privateVersion: null, privateApplied: false, fields: [] });
+    await this.refresh();
+    return true;
+  }
+  if (action === "copy-private-version") {
+    const chosen = this.data.privateVersion, name = this.data.privateName.trim();
+    if (!chosen || !name) throw new Error("\u8BF7\u6253\u5F00\u7248\u672C\u5E76\u586B\u5199\u72EC\u7ACB\u526F\u672C\u540D\u79F0\u3002");
+    const exact = await fresh(this, chosen);
+    if (!await confirm("\u590D\u5236\u4E3A\u72EC\u7ACB\u79C1\u6709\u89C4\u8303", "\u53EA\u590D\u5236 v" + exact.version + " \u7684\u5B8C\u6574\u5B57\u6BB5\u548C\u89C4\u5219\uFF0C\u4E0D\u590D\u5236\u8BB0\u5F55\u3001\u8BC1\u636E\u3001\u6765\u6E90\u6216\u4EFB\u52A1\u6743\u76CA\u3002\u526F\u672C\u4EE5\u540E\u72EC\u7ACB\u7F16\u8F91\uFF1B\u8BF7\u786E\u8BA4\u540D\u79F0\u548C\u89C4\u5219\u6CA1\u6709\u5177\u4F53\u4E2A\u4EBA\u8D44\u6599\u3002", "\u660E\u786E\u4FDD\u5B58\u526F\u672C")) return true;
+    const current = await policy(), consent = await this.write("private-copy-consent", "/privacy/consents", { policy_version: current.policy_version, scopes: ["SAVE_PRIVATE_TEMPLATE"], action: "GRANT" });
+    const result = await businessTransport(path(exact.template_id) + "/copies", "POST", { source_version_id: exact.template_version_id, expected_source_sha256: exact.content_sha256, name, policy_consent_id: consent.consent_id, confirm: true }, this.key("private-copy"));
+    if (!/^[a-f0-9-]{36}$/i.test((_f = result == null ? void 0 : result.template_id) != null ? _f : "") || !/^[a-f0-9-]{36}$/i.test((_g = result.template_version_id) != null ? _g : "") || result.template_id === exact.template_id) throw new Error("\u526F\u672C\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
+    this.done("private-copy");
+    this.setData({ notice: "\u5DF2\u4FDD\u5B58\u72EC\u7ACB\u526F\u672C\uFF1B\u539F\u89C4\u8303\u548C\u5DF2\u91C7\u7528\u4EFB\u52A1\u6CA1\u6709\u53D8\u5316\u3002" });
+    await this.refresh();
+    await loadPrivateHistory(this, result.template_id);
+    return true;
+  }
+  if (action === "apply-private-version") {
+    const chosen = state.selectedPrivateVersion;
+    if (!chosen) throw new Error("\u8BF7\u5148\u9009\u62E9\u9700\u8981\u590D\u7528\u7684\u7CBE\u786E\u7248\u672C\u3002");
+    if (!writable()) throw new Error("\u8BF7\u5148\u65B0\u5EFA\u4F1A\u8BDD\u5E76\u7B49\u5F85\u5B8C\u6574\u51C6\u5907\u5B8C\u6210\u3002");
+    if (!state.consent) throw new Error("\u8BF7\u5148\u5728\u9690\u79C1\u4E0E\u6570\u636E\u786E\u8BA4\u672C\u6B21\u8D44\u6599\u5904\u7406\u7528\u9014\u3002");
+    const exact = await fresh(this, chosen);
+    if (!await confirm("\u672C\u6B21\u590D\u7528\u79C1\u6709\u89C4\u8303 v" + exact.version, "\u53EA\u6388\u6743\u5C06\u8FD9\u4E2A\u7CBE\u786E\u7248\u672C\u7528\u4E8E\u672C\u6B21\u4EFB\u52A1\u7684\u5B8C\u6574\u5206\u6790\uFF1B\u4E0D\u8868\u793A\u89C4\u5219\u5DF2\u9002\u5408\u65B0\u8D44\u6599\u3002\u4E4B\u540E\u4ECD\u9700\u5BA1\u9605\u5206\u6790\u548C\u91C7\u7528\u89C4\u8303\u3001\u786E\u8BA4\u8D39\u7528\u3002\u672C\u6B21\u590D\u7528\u540C\u610F15\u5206\u949F\u5185\u6709\u6548\uFF0C\u53EF\u5728\u9690\u79C1\u4E0E\u6570\u636E\u64A4\u56DE\u672A\u6765\u590D\u7528\u3002", "\u540C\u610F\u672C\u6B21\u590D\u7528")) return true;
+    const task = await this.ensureTask(), current = await policy(), consent = await this.write("private-reuse-consent", "/privacy/consents", { policy_version: current.policy_version, scopes: ["REUSE_PRIVATE_TEMPLATE"], action: "GRANT" });
+    await this.write("private-reuse", "/tasks/" + task.task_id + "/standard", { private_template_version_id: exact.template_version_id, private_template_sha256: exact.content_sha256, reuse_consent_id: consent.consent_id, expected_task_version: task.version });
+    state.selectedPrivateVersion = exact;
+    state.quote = null;
+    state.confirmation = null;
+    state.proposal = null;
+    state.plan = null;
+    state.privateApplied = { task_id: task.task_id, version_id: exact.template_version_id };
+    remember();
+    await refreshTask();
+    await this.refresh();
+    this.setData({ notice: "\u5DF2\u5C06\u6240\u9009\u7248\u672C\u7528\u4E8E\u5F53\u524D\u89C4\u8303\u8F93\u5165\u3002\u8BF7\u6DFB\u52A0\u5B9E\u9645\u8D44\u6599\u5E76\u5B8C\u6574\u5206\u6790\uFF0C\u518D\u5BA1\u9605\u786E\u8BA4\u3002" });
+    return true;
+  }
+  if (action === "delete-private-template") {
+    const template = this.data.templates.find((t) => t.template_id === id);
+    if (!template) throw new Error("\u8BF7\u4ECE\u672C\u4EBA\u5F53\u524D\u89C4\u8303\u5217\u8868\u9009\u62E9\u5220\u9664\u5BF9\u8C61\u3002");
+    if (!await confirm("\u5220\u9664\u79C1\u6709\u89C4\u8303\u7684\u5168\u90E8\u5386\u53F2\u5185\u5BB9", "\u7ACB\u5373\u505C\u6B62\u8BE5\u89C4\u8303\u7684\u672A\u6765\u590D\u7528\uFF0C\u6E05\u9664\u5B83\u4FDD\u5B58\u7684\u6240\u6709\u7248\u672C\u6B63\u6587\u4E0E\u540D\u79F0\u3002\u72EC\u7ACB\u590D\u5236\u7684\u89C4\u8303\u548C\u5DF2\u7ECF\u91C7\u7528\u7684\u4EFB\u52A1\u5FEB\u7167\u7EE7\u7EED\u4FDD\u7559\uFF1B\u5B83\u4EEC\u9700\u8981\u5206\u522B\u9009\u62E9\u5220\u9664\u3002", "\u660E\u786E\u5220\u9664\u89C4\u8303\u5185\u5BB9")) return true;
+    const result = await this.write("private-delete-" + id, "/data-deletion-requests", { resource_scope: { kind: "PRIVATE_TEMPLATE", resource_ids: [id] }, confirmation: true });
+    rememberDeletion(result);
+    this.setData({ templateHistory: null, historyRows: [], historyCursor: null, privateVersion: null, historyTemplateId: "", privateName: "", notice: "\u6240\u9009\u89C4\u8303\u5DF2\u505C\u6B62\u8BBF\u95EE\uFF0C\u6B63\u5728\u6E05\u7406\u5168\u90E8\u5386\u53F2\u5185\u5BB9\uFF1B\u53EF\u5728\u9690\u79C1\u4E0E\u6570\u636E\u67E5\u8BE2\u8FDB\u5EA6\u3002" });
+    await this.refresh();
+    return true;
+  }
+  if (action === "withdraw-private-reuse") {
+    if (!await confirm("\u64A4\u56DE\u4EE5\u540E\u590D\u7528\u79C1\u6709\u89C4\u8303", "\u505C\u6B62\u5DF2\u6709\u590D\u7528\u540C\u610F\u7528\u4E8E\u65B0\u7684\u590D\u7528\u8BF7\u6C42\uFF1B\u5DF2\u7ECF\u91C7\u7528\u7684\u4EFB\u52A1\u5FEB\u7167\u548C\u5DF2\u4FDD\u5B58\u89C4\u8303\u7EE7\u7EED\u4FDD\u7559\u3002\u9700\u8981\u5220\u9664\u5185\u5BB9\u65F6\u8BF7\u4F7F\u7528\u4E3B\u52A8\u9690\u79C1\u5220\u9664\u3002", "\u64A4\u56DE\u590D\u7528\u540C\u610F")) return true;
+    const current = await policy();
+    await this.write("private-reuse-withdraw", "/privacy/consents", { policy_version: current.policy_version, scopes: ["REUSE_PRIVATE_TEMPLATE"], action: "WITHDRAW" });
+    this.setData({ notice: "\u5DF2\u64A4\u56DE\u4EE5\u540E\u590D\u7528\u79C1\u6709\u89C4\u8303\u7684\u540C\u610F\uFF1B\u5386\u53F2\u5FEB\u7167\u4FDD\u7559\u3002" });
+    return true;
+  }
+  return false;
+}
+
 // miniapp/src/order-recovery-view.js
 var states2 = { ACTIVE: ["\u539F\u62A5\u4EF7\u4ECD\u6709\u6548", "\u8BF7\u6309\u539F\u786E\u8BA4\u8303\u56F4\u6838\u5BF9\u8D39\u7528\uFF0C\u662F\u5426\u4ED8\u6B3E\u4EE5\u539F\u5E73\u53F0\u670D\u52A1\u7AEF\u4E8B\u5B9E\u4E3A\u51C6\u3002"], QUERY_ORIGINAL: ["\u62A5\u4EF7\u5DF2\u8FC7\u671F\uFF0C\u5148\u6838\u5BF9\u539F\u8BA2\u5355", "\u72B6\u6001\u672A\u77E5\u3001\u4ED8\u6B3E\u5904\u7406\u4E2D\u3001\u5931\u8D25\u6216\u666E\u901A\u4EA4\u6613\u5173\u95ED\u90FD\u4E0D\u80FD\u5F53\u4F5C\u786E\u5B9A\u672A\u4ED8\u3002\u4E0D\u8981\u91CD\u590D\u4ED8\u6B3E\uFF1B\u8BF7\u7EE7\u7EED\u67E5\u8BE2\u6B64\u539F\u8BA2\u5355\u6216\u8054\u7CFB\u552E\u540E\u3002"], RECONFIRM_AVAILABLE: ["\u53EF\u660E\u786E\u505C\u6B62\u65E7\u5355\u6536\u94F6\u5E76\u91CD\u65B0\u786E\u8BA4", "\u670D\u52A1\u7AEF\u5DF2\u6838\u5BF9\u539F\u5355\u4ECE\u672A\u63D0\u4EA4\uFF0C\u6216\u53D6\u5F97\u8FD1\u671F\u660E\u786E\u672A\u4ED8\u5173\u5355\u8BC1\u660E\u3002\u7EE7\u7EED\u540E\u4F1A\u6C38\u4E45\u505C\u6B62\u65E7\u5355\u7684\u65B0\u6536\u94F6\uFF0C\u91CD\u65B0\u5206\u6790\u3001\u5BA1\u9605\u5DEE\u5F02\u3001\u91C7\u7528\u89C4\u8303\u548C\u786E\u8BA4\u65B0\u8D39\u7528\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u6263\u6B3E\u3002"], RUNTIME_CLOSED: ["\u539F\u4EFB\u52A1\u73AF\u5883\u5DF2\u505C\u6B62\u6216\u5230\u671F", "\u4E0D\u4F1A\u590D\u6D3B\u5DF2\u6E05\u7406\u7684\u4EFB\u52A1\u3002\u7EE7\u7EED\u6838\u5BF9\u539F\u4ED8\u6B3E\u4E0E\u9000\u6B3E\uFF1B\u786E\u9700\u91CD\u65B0\u6574\u7406\u65F6\u8BF7\u660E\u786E\u65B0\u5EFA\u4F1A\u8BDD\u5E76\u91CD\u65B0\u63D0\u4EA4\u8D44\u6599\u3002"], RETIRED: ["\u539F\u5355\u5DF2\u505C\u6B62\u65B0\u6536\u94F6", "\u539F\u8BA2\u5355\u7EE7\u7EED\u4FDD\u7559\u67E5\u8BE2\u548C\u552E\u540E\uFF0C\u4E0D\u80FD\u91CD\u65B0\u6253\u5F00\u65E7\u6536\u94F6\u3002\u4E4B\u540E\u82E5\u6838\u5B9E\u665A\u5230\u4ED8\u6B3E\uFF0C\u5C06\u6309\u539F\u5355\u4E8B\u5B9E\u5904\u7406\uFF0C\u4E0D\u80FD\u7528\u4E8E\u65B0\u5408\u540C\u3002"], PAID_OR_REFUND: ["\u6309\u539F\u5B9E\u4ED8\u4E0E\u9000\u6B3E\u4E8B\u5B9E\u5904\u7406", "\u672C\u5730\u62A5\u4EF7\u5230\u671F\u4E0D\u62B9\u9664\u4ED8\u6B3E\u3002\u662F\u5426\u4ECD\u53EF\u751F\u4EA7\u7531\u670D\u52A1\u7AEF\u5F53\u524D\u6743\u76CA\u51B3\u5B9A\uFF1B\u65E7\u73AF\u5883\u4E0D\u80FD\u7EE7\u7EED\u65F6\u6838\u5BF9\u539F\u8DEF\u9000\u6B3E\uFF0C\u672A\u77E5\u4E0D\u4EE3\u8868\u5DF2\u9000\u6B3E\u3002"], UNAVAILABLE: ["\u5F53\u524D\u8303\u56F4\u4E0D\u652F\u6301\u539F\u5355\u6062\u590D", "\u786E\u8BA4\u8303\u56F4\u6216\u751F\u4EA7\u72B6\u6001\u5DF2\u6539\u53D8\u3002\u8BF7\u67E5\u8BE2\u539F\u8BA2\u5355\u4E0E\u552E\u540E\uFF0C\u4E0D\u8981\u91CD\u5F00\u65E7\u6536\u94F6\u6216\u81EA\u884C\u91CD\u590D\u4ED8\u6B3E\u3002"] };
 function originalOrderRecovery(value, orderId) {
@@ -1046,7 +1267,7 @@ function changeView(proposal) {
 }
 
 // miniapp/src/presentation.js
-var types = { TEXT: "\u6587\u672C", INTEGER: "\u6574\u6570", DECIMAL: "\u91D1\u989D / \u6570\u503C", DATE: "\u65E5\u671F", DATETIME: "\u65E5\u671F\u65F6\u95F4", BOOLEAN: "\u662F / \u5426", ENUM: "\u9009\u9879" };
+var types2 = { TEXT: "\u6587\u672C", INTEGER: "\u6574\u6570", DECIMAL: "\u91D1\u989D / \u6570\u503C", DATE: "\u65E5\u671F", DATETIME: "\u65E5\u671F\u65F6\u95F4", BOOLEAN: "\u662F / \u5426", ENUM: "\u9009\u9879" };
 function fileSize(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return "\u5927\u5C0F\u5F85\u6838\u5BF9";
   return bytes < 1e3 ? bytes + " B" : bytes < 1e6 ? (bytes / 1e3).toFixed(bytes < 1e4 ? 1 : 0) + " KB" : (bytes / 1e6).toFixed(1) + " MB";
@@ -1058,7 +1279,7 @@ function sourceView(source) {
 function fieldView(field) {
   return __spreadProps(__spreadValues({}, field), {
     icon: ["DATE", "DATETIME"].includes(field.type) ? "calendar" : ["INTEGER", "DECIMAL"].includes(field.type) ? "currency" : "text",
-    meta: (types[field.type] || field.type) + " \xB7 " + (field.required ? "\u5FC5\u586B" : "\u9009\u586B"),
+    meta: (types2[field.type] || field.type) + " \xB7 " + (field.required ? "\u5FC5\u586B" : "\u9009\u586B"),
     reason: field.description || "\u6309\u5F53\u524D\u89C4\u8303\u6574\u7406"
   });
 }
@@ -1189,7 +1410,7 @@ var checkoutEnabled = (order) => {
   var _a3;
   return ((_a3 = order == null ? void 0 : order.allowed_actions) == null ? void 0 : _a3.some((a) => a.action === "CHECKOUT" && a.enabled === true)) === true;
 };
-var writable = () => state.session && ["READY_FOR_INPUT", "INPUT_RECEIVED", "WAITING_CONFIRMATION", "QUOTABLE"].includes(state.session.status);
+var writable2 = () => state.session && ["READY_FOR_INPUT", "INPUT_RECEIVED", "WAITING_CONFIRMATION", "QUOTABLE"].includes(state.session.status);
 function values(record, schema) {
   return record.fields.map((f) => {
     var _a3, _b2;
@@ -1227,6 +1448,15 @@ function createPage(page) {
       note: "",
       category: "\u8D44\u6599\u6574\u7406\u95EE\u9898",
       supportAccess: false,
+      templateHistory: null,
+      historyRows: [],
+      historyCursor: null,
+      historyTemplateId: "",
+      privateVersion: null,
+      privateFieldOpen: "",
+      privateGlobalsOpen: false,
+      privateApplied: false,
+      privateName: "",
       uploadItems: [],
       sources: [],
       homeSources: [],
@@ -1347,15 +1577,15 @@ function createPage(page) {
     done(action) {
       delete this.pendingKeys[action];
     },
-    async write(action, path, body) {
-      const r = await api(path, "POST", body, this.key(action));
+    async write(action, path2, body) {
+      const r = await api(path2, "POST", body, this.key(action));
       this.done(action);
       return r;
     },
     onInput(e) {
       const field = e.currentTarget.dataset.field;
       if (field === "revisionGoal") this.setData({ revisionGoalDirty: true });
-      if (field === "goal" && writable() && !state.task) state.draftGoal = e.detail.value;
+      if (field === "goal" && writable2() && !state.task) state.draftGoal = e.detail.value;
       this.setData({ [field]: e.detail.value });
     },
     onChoice(e) {
@@ -1412,7 +1642,7 @@ function createPage(page) {
     },
     async ensureTask() {
       var _a3;
-      if (!writable()) throw new Error("\u8BF7\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u5E76\u7B49\u5F85\u51C6\u5907\u5B8C\u6210\u3002");
+      if (!writable2()) throw new Error("\u8BF7\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u5E76\u7B49\u5F85\u51C6\u5907\u5B8C\u6210\u3002");
       if (!state.task) {
         const goal = (_a3 = state.draftGoal) != null ? _a3 : this.data.goal;
         state.task = await this.write("create-task", "/tasks", __spreadValues({ mode: this.data.mode, client_request_id: this.key("task-request"), agent_session_id: state.session.session_id }, goal ? { optional_goal: goal } : {}));
@@ -1426,7 +1656,7 @@ function createPage(page) {
       if (state.order) this.setData({ orderRecovery: originalOrderRecovery(await businessTransport("/orders/" + state.order.order_id + "/recovery"), state.order.order_id) });
     },
     async refresh() {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F;
       await authenticate();
       if (this.scopeOwner && this.scopeOwner !== state.accountId) {
         this.route = {};
@@ -1486,18 +1716,24 @@ function createPage(page) {
         homeSources: homeSources.slice(0, 3),
         sourceCount: homeSources.length,
         goal: (_h = (_g = (_f = state.task) == null ? void 0 : _f.goal) != null ? _g : state.draftGoal) != null ? _h : "",
-        ready: !!writable(),
+        ready: !!writable2(),
         mode: (_k = (_j = (_i = state.task) == null ? void 0 : _i.mode) != null ? _j : state.draftMode) != null ? _k : this.data.mode,
         phase: (_m = STATUS[(_l = state.session) == null ? void 0 : _l.status]) != null ? _m : "\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u51C6\u5907\u597D\u540E\u518D\u6DFB\u52A0\u8D44\u6599\u3002",
         capability: state.capability
       });
+      if (page === "MP03") {
+        const standard = state.task ? await api("/tasks/" + state.task.task_id + "/standard") : null, applied = appliedPrivateView(standard);
+        state.privateApplied = applied ? { task_id: state.task.task_id, version_id: applied.template_version_id } : null;
+        if (!state.selectedPrivateVersion && applied) state.selectedPrivateVersion = applied;
+        const selected = state.selectedPrivateVersion;
+        this.setData({ fields: (_p = (_o = selected == null ? void 0 : selected.schema.fields) != null ? _o : (_n = standard == null ? void 0 : standard.schema) == null ? void 0 : _n.fields) != null ? _p : [], name: (_q = selected == null ? void 0 : selected.name) != null ? _q : "", privateVersion: selected != null ? selected : null, privateApplied: !!applied && (selected == null ? void 0 : selected.template_version_id) === applied.template_version_id && (selected == null ? void 0 : selected.content_sha256) === applied.content_sha256 });
+      }
       if (["MP03", "MP06", "MP07"].includes(page) && state.task) {
-        if (page === "MP03" && state.selectedTemplate) this.setData({ fields: state.selectedTemplate.schema.fields, name: state.selectedTemplate.name });
-        else if (((_n = state.session) == null ? void 0 : _n.status) === "WAITING_CONFIRMATION" || ((_o = state.session) == null ? void 0 : _o.status) === "QUOTABLE") {
+        if (!(page === "MP03" && state.selectedPrivateVersion) && (((_r = state.session) == null ? void 0 : _r.status) === "WAITING_CONFIRMATION" || ((_s = state.session) == null ? void 0 : _s.status) === "QUOTABLE")) {
           state.proposal = await api("/tasks/" + state.task.task_id + "/schema-proposal");
-          const diff = changeView(state.proposal), sameChange = ((_p = this.data.change) == null ? void 0 : _p.sha256) === (diff == null ? void 0 : diff.sha256);
+          const diff = changeView(state.proposal), sameChange = ((_t = this.data.change) == null ? void 0 : _t.sha256) === (diff == null ? void 0 : diff.sha256);
           this.setData({ change: diff, changeAcknowledged: sameChange ? this.data.changeAcknowledged : false, expandedChange: sameChange ? this.data.expandedChange : "" });
-          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_q = state.task.goal) != null ? _q : "" });
+          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_u = state.task.goal) != null ? _u : "" });
           this.setData(__spreadProps(__spreadValues({
             proposal: state.proposal,
             fields: state.proposal.schema.fields,
@@ -1517,11 +1753,11 @@ function createPage(page) {
         state.correction = correction.is_correction;
         this.setData({ correction });
         if (p.contract_id) state.confirmation = { contract_id: p.contract_id, contract_hash: p.contract_hash, confirmed_plan: p.plan };
-        if (p.order_id || ((_r = state.order) == null ? void 0 : _r.order_id)) state.order = await api("/orders/" + ((_s = p.order_id) != null ? _s : state.order.order_id));
+        if (p.order_id || ((_v = state.order) == null ? void 0 : _v.order_id)) state.order = await api("/orders/" + ((_w = p.order_id) != null ? _w : state.order.order_id));
         await this.readOriginalRecovery();
-        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_t = state.capability) == null ? void 0 : _t.commercial_enabled) === true && ((_u = state.quote) == null ? void 0 : _u.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_v = state.quote) == null ? void 0 : _v.access_mode) === "PAID" && ((_w = state.capability) == null ? void 0 : _w.commercial_enabled) !== true });
+        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_x = state.capability) == null ? void 0 : _x.commercial_enabled) === true && ((_y = state.quote) == null ? void 0 : _y.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_z = state.quote) == null ? void 0 : _z.access_mode) === "PAID" && ((_A = state.capability) == null ? void 0 : _A.commercial_enabled) !== true });
       }
-      if (((_x = state.task) == null ? void 0 : _x.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
+      if (((_B = state.task) == null ? void 0 : _B.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
       if (state.run && ["MP05", "MP08", "MP09", "MP10", "MP12"].includes(page)) {
         state.run = await api("/runs/" + state.run.run_id);
         this.setData({ run: state.run, stageLabel: state.run.stage === "AGENT_BATCH" ? "\u6574\u7406\u4E0E\u6821\u9A8C" : state.run.execution_status === "SUCCEEDED" ? "\u7ED3\u679C\u5DF2\u4FDD\u5B58" : "\u7B49\u5F85\u5904\u7406" });
@@ -1590,12 +1826,12 @@ function createPage(page) {
       }
       if (page === "MP17") {
         this.setData({ policy: await api("/privacy/policies?environment=" + env.provider + "_" + env.os, "GET", null, null, true) });
-        const deletionId = (_z = (_y = this.data.deletion) == null ? void 0 : _y.deletion_request_id) != null ? _z : deletionReference();
+        const deletionId = (_D = (_C = this.data.deletion) == null ? void 0 : _C.deletion_request_id) != null ? _D : deletionReference();
         if (deletionId) this.setData({ deletion: await api("/data-deletion-requests/" + deletionId) });
       }
       if (page === "MP18" && state.correction) this.setData({ category: "\u5E73\u53F0\u7EA0\u9519", notice: "\u8BF7\u8BF4\u660E\u539F\u8D44\u6599\u4E2D\u7684\u9057\u6F0F\u6216\u9519\u8BEF\uFF0C\u5E76\u9009\u62E9\u662F\u5426\u6388\u6743\u552E\u540E\u9650\u65F6\u6838\u5BF9\u5F53\u524D\u4EFB\u52A1\u3002\u5BA1\u6838\u53EA\u8986\u76D6\u5DF2\u786E\u8BA4\u7684\u539F\u8D44\u6599\u7EA0\u9519\u8303\u56F4\u3002" });
       remember();
-      if (this.visible && (((_A = state.session) == null ? void 0 : _A.status) === "INITIALIZING" || page === "MP10" && ((_B = state.reworkSession) == null ? void 0 : _B.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
+      if (this.visible && (((_E = state.session) == null ? void 0 : _E.status) === "INITIALIZING" || page === "MP10" && ((_F = state.reworkSession) == null ? void 0 : _F.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
         clearTimeout(this.poller);
         this.poller = setTimeout(() => {
           if (this.visible) this.perform(() => this.refresh());
@@ -1608,9 +1844,10 @@ function createPage(page) {
       this.perform(() => this.act(action, id));
     },
     async act(action, id) {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
       const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
       if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
+      if (await privateSchemaAction.call(this, action, id)) return;
       if (action === "refresh") {
         if (!state.session) await restore();
         await this.refresh();
@@ -1815,8 +2052,8 @@ function createPage(page) {
       if (action === "save-template-version") {
         if (!this.data.name.trim()) throw new Error("\u8BF7\u586B\u5199\u89C4\u8303\u540D\u79F0\u3002");
         if (!await confirm("\u4FDD\u5B58\u89C4\u8303\u7684\u65B0\u7248\u672C", "\u8BF7\u786E\u8BA4\u5B57\u6BB5\u8BF4\u660E\u548C\u89C4\u5219\u4E2D\u6CA1\u6709\u5177\u4F53\u8BB0\u5F55\u6216\u4E2A\u4EBA\u8D44\u6599\u3002\u5386\u53F2\u4EFB\u52A1\u4ECD\u4F7F\u7528\u5404\u81EA\u5DF2\u786E\u8BA4\u7684\u7248\u672C\u3002", "\u4FDD\u5B58\u65B0\u7248\u672C")) return;
-        const policy = await api("/privacy/policies?environment=" + environment().provider + "_" + environment().os, "GET", null, null, true);
-        const consent = await this.write("template-version-consent", "/privacy/consents", { policy_version: policy.policy_version, scopes: ["SAVE_PRIVATE_TEMPLATE"], action: "GRANT" });
+        const policy2 = await api("/privacy/policies?environment=" + environment().provider + "_" + environment().os, "GET", null, null, true);
+        const consent = await this.write("template-version-consent", "/privacy/consents", { policy_version: policy2.policy_version, scopes: ["SAVE_PRIVATE_TEMPLATE"], action: "GRANT" });
         const template = state.selectedTemplate;
         await this.write("template-version", "/private-templates/" + template.template_id + "/versions", { expected_template_version: template.version, name: this.data.name, schema: this.data.draft, policy_consent_id: consent.consent_id });
         await navigate("MP14");
@@ -1880,6 +2117,10 @@ function createPage(page) {
           await transferOriginalUpload(selected.path, grant);
           await finishOriginalUpload(grant.upload_id);
         }
+        if (action === "add-template") {
+          state.selectedPrivateVersion = null;
+          state.privateApplied = null;
+        }
         await this.refresh();
         return;
       }
@@ -1891,7 +2132,7 @@ function createPage(page) {
         return;
       }
       if (action === "clear-sources") {
-        if (!writable()) throw new Error("\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u8C03\u6574\u8D44\u6599\u3002");
+        if (!writable2()) throw new Error("\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u8C03\u6574\u8D44\u6599\u3002");
         const sources = (_h = (_g = state.task) == null ? void 0 : _g.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _h : [];
         if (!sources.length) return;
         if (!await confirm("\u6E05\u7A7A\u6765\u6E90\u8D44\u6599", "\u79FB\u9664\u672C\u6B21\u5168\u90E8\u6765\u6E90\u8D44\u6599\uFF1B\u89C4\u8303\u6587\u4EF6\u4FDD\u7559\u3002\u540E\u7EED\u65B9\u6848\u548C\u672A\u4ED8\u62A5\u4EF7\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u3002", "\u6E05\u7A7A\u8D44\u6599")) return;
@@ -1907,6 +2148,7 @@ function createPage(page) {
         return;
       }
       if (action === "analyze") {
+        if (state.selectedPrivateVersion && (((_i = state.privateApplied) == null ? void 0 : _i.task_id) !== ((_j = state.task) == null ? void 0 : _j.task_id) || ((_k = state.privateApplied) == null ? void 0 : _k.version_id) !== state.selectedPrivateVersion.template_version_id)) throw new Error("\u8BF7\u5148\u660E\u786E\u540C\u610F\u5C06\u6240\u9009\u7CBE\u786E\u89C4\u8303\u7248\u672C\u7528\u4E8E\u672C\u6B21\u4EFB\u52A1\u3002");
         const task = await this.ensureTask();
         if (!state.consent) {
           await navigate("MP17");
@@ -1915,18 +2157,6 @@ function createPage(page) {
         }
         await this.write("analyze", "/tasks/" + task.task_id + "/preflight", { agent_session_id: state.session.session_id, source_set_version: task.source_set_version, goal_version: task.goal_version });
         await navigate("MP05");
-        return;
-      }
-      if (action === "use-template") {
-        state.selectedTemplate = await api("/private-templates/" + id);
-        if (!writable()) {
-          await navigate("MP01");
-          this.setData({ notice: "\u5DF2\u9009\u62E9\u89C4\u8303\u3002\u8BF7\u5148\u65B0\u5EFA\u4F1A\u8BDD\u3002" });
-          return;
-        }
-        const task = await this.ensureTask();
-        await this.write("use-template", "/tasks/" + task.task_id + "/standard", { fields_schema: state.selectedTemplate.schema, expected_task_version: task.version });
-        await navigate("MP03");
         return;
       }
       if (action === "toggle-change") {
@@ -1941,8 +2171,8 @@ function createPage(page) {
       if (action === "adopt") {
         const p = state.proposal, t = await refreshTask();
         if (!p) throw new Error("\u89C4\u8303\u8349\u6848\u5C1A\u672A\u51C6\u5907\u597D\u3002");
-        const change = (_i = p.change_preview) == null ? void 0 : _i.schema_change;
-        if (change && (!this.data.changeAcknowledged || ((_j = this.data.change) == null ? void 0 : _j.sha256) !== change.sha256)) throw new Error("\u8BF7\u5C55\u5F00\u5BA1\u9605\u5B8C\u6574\u5DEE\u5F02\uFF0C\u6838\u5BF9\u6837\u672C\u4E0E\u672A\u77E5\u8303\u56F4\u540E\u660E\u786E\u786E\u8BA4\u3002");
+        const change = (_l = p.change_preview) == null ? void 0 : _l.schema_change;
+        if (change && (!this.data.changeAcknowledged || ((_m = this.data.change) == null ? void 0 : _m.sha256) !== change.sha256)) throw new Error("\u8BF7\u5C55\u5F00\u5BA1\u9605\u5B8C\u6574\u5DEE\u5F02\uFF0C\u6838\u5BF9\u6837\u672C\u4E0E\u672A\u77E5\u8303\u56F4\u540E\u660E\u786E\u786E\u8BA4\u3002");
         await this.write("adopt", "/tasks/" + t.task_id + "/schema-adoptions", __spreadProps(__spreadValues({}, change ? { expected_change_sha256: change.sha256 } : {}), { session_id: state.session.session_id, expected_proposal_version: p.version, expected_source_set_version: t.source_set_version, expected_goal_version: t.goal_version }));
         await navigate("MP04");
         return;
@@ -1956,7 +2186,7 @@ function createPage(page) {
           if (!patch.length) throw new Error("\u8FD8\u6CA1\u6709\u4FEE\u6539\u5B57\u6BB5\u3001\u89C4\u5219\u6216\u884C\u5BF9\u8C61\u3002");
           request2 = __spreadProps(__spreadValues({}, request2), { patch });
         } else if (action === "revise-goal") {
-          if (!this.data.revisionGoalDirty || this.data.revisionGoal === ((_k = t.goal) != null ? _k : "")) throw new Error("\u7528\u9014\u5C1A\u672A\u6539\u53D8\u3002");
+          if (!this.data.revisionGoalDirty || this.data.revisionGoal === ((_n = t.goal) != null ? _n : "")) throw new Error("\u7528\u9014\u5C1A\u672A\u6539\u53D8\u3002");
           request2 = __spreadProps(__spreadValues({}, request2), { new_goal: this.data.revisionGoal, instruction: "\u6309\u7528\u6237\u660E\u786E\u7684\u65B0\u7528\u9014\u91CD\u65B0\u5206\u6790\u5168\u90E8\u5DF2\u63D0\u4EA4\u8D44\u6599\uFF0C\u5E76\u63D0\u4EA4\u5B8C\u6574\u5DEE\u5F02\u4F9B\u786E\u8BA4\u3002" });
         } else {
           if (!this.data.instruction.trim()) throw new Error("\u8BF7\u8BF4\u660E\u9700\u8981\u8C03\u6574\u7684\u5B57\u6BB5\u3001\u89C4\u5219\u6216\u4E00\u884C\u4EE3\u8868\u7684\u5BF9\u8C61\u3002");
@@ -2004,7 +2234,7 @@ function createPage(page) {
         const original = this.data.orderRecovery;
         if (!(original == null ? void 0 : original.canReconfirm)) throw new Error("\u539F\u5355\u5C1A\u4E0D\u80FD\u5B89\u5168\u91CD\u786E\u8BA4\uFF0C\u8BF7\u5148\u6838\u5BF9\u4ED8\u6B3E\uFF0F\u5173\u5355\u4E8B\u5B9E\u3002");
         if (!await confirm("\u505C\u6B62\u65E7\u5355\u65B0\u6536\u94F6\u5E76\u91CD\u65B0\u786E\u8BA4", "\u6B64\u64CD\u4F5C\u6D88\u8017\u539F\u4F1A\u8BDD\u5269\u4F59\u8C03\u6574\u989D\u5EA6\uFF0C\u4E0D\u5EF6\u957F\u95F2\u7F6E\u671F\u9650\u3002\u65E7\u5355\u6C38\u4E45\u53EA\u67E5\uFF0C\u4E0D\u4F1A\u590D\u7528\u65E7\u8BA2\u5355\u3001\u81EA\u52A8\u4ED8\u6B3E\u6216\u8DE8\u5E73\u53F0\u4ED8\u6B3E\u3002\u9700\u91CD\u65B0\u5206\u6790\u5168\u90E8\u8D44\u6599\u3001\u5BA1\u9605\u5DEE\u5F02\u3001\u91C7\u7528\u89C4\u8303\u5E76\u660E\u786E\u65B0\u8D39\u7528\uFF1B\u665A\u5230\u4ED8\u6B3E\u4ECD\u6309\u539F\u8BA2\u5355\u4E8B\u5B9E\u5904\u7F6E\u3002", "\u660E\u786E\u91CD\u65B0\u5206\u6790\u4E0E\u786E\u8BA4")) return;
-        if (((_l = state.order) == null ? void 0 : _l.order_id) !== originalId || original.order_id !== originalId) throw new Error("\u539F\u5355\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6062\u590D\u51ED\u636E\u3002");
+        if (((_o = state.order) == null ? void 0 : _o.order_id) !== originalId || original.order_id !== originalId) throw new Error("\u539F\u5355\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6062\u590D\u51ED\u636E\u3002");
         const result = await businessTransport("/orders/" + originalId + "/reconfirm", "POST", { expected_order_version: original.order_version, expected_task_version: original.task_version, expected_session_version: original.session_version, confirm: true }, this.key("reconfirm-original-order"));
         if ((result == null ? void 0 : result.order_id) !== originalId || result.old_order_reused !== false || result.batch_started !== false || [result.task_id, result.session_id, result.operation_id].some((id2) => typeof id2 !== "string" || !/^[a-f0-9-]{36}$/i.test(id2))) throw new Error("\u6062\u590D\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF0C\u4E0D\u80FD\u91CD\u590D\u63D0\u4EA4\u3002");
         this.done("reconfirm-original-order");
@@ -2025,7 +2255,7 @@ function createPage(page) {
       if (action === "checkout" || action === "continue-checkout") {
         if (state.correction) throw new Error("\u539F\u5355\u7EA0\u9519\u8BF7\u8D70\u552E\u540E\u5BA1\u6838\u4E0E\u539F\u5B9E\u4ED8\u6743\u76CA\u6838\u9A8C\u3002");
         if (!state.order) {
-          if (!((_m = state.quote) == null ? void 0 : _m.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
+          if (!((_p = state.quote) == null ? void 0 : _p.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
           state.order = await this.write("order", "/orders", { quote_id: state.quote.quote_id, contract_hash: state.confirmation.contract_hash });
           remember();
         }
@@ -2093,7 +2323,7 @@ function createPage(page) {
         let d = { issue_id: i.issue_id, record_id: i.record_id, field_id: i.field_id, action: this.data.selectedAction };
         if (d.action === "USER_VALUE") {
           if (!this.data.value.trim()) throw new Error("\u8BF7\u8F93\u5165\u660E\u786E\u7684\u8865\u5145\u503C\u3002");
-          const field = (_n = state.resultSchema) == null ? void 0 : _n.fields.find((f) => f.field_id === i.field_id);
+          const field = (_q = state.resultSchema) == null ? void 0 : _q.fields.find((f) => f.field_id === i.field_id);
           let value = this.data.value;
           if ((field == null ? void 0 : field.type) === "INTEGER") {
             value = Number(value);
@@ -2121,7 +2351,7 @@ function createPage(page) {
         return;
       }
       if (action === "copy-file-link") {
-        if (!((_o = state.capability) == null ? void 0 : _o.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
+        if (!((_r = state.capability) == null ? void 0 : _r.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id);
         if (!file) throw new Error("\u8BF7\u5237\u65B0\u6587\u4EF6\u5217\u8868\u3002");
         if (!await confirm("\u590D\u5236\u6B64\u6587\u4EF6\u7684\u77ED\u671F\u9886\u53D6\u94FE\u63A5", "\u6B64\u94FE\u63A5\u4E94\u5206\u949F\u5185\u6709\u6548\uFF0C\u6301\u6709\u94FE\u63A5\u7684\u4EBA\u53EF\u4EE5\u9886\u53D6\u8BE5\u6587\u4EF6\u3002\u8BF7\u53EA\u5728\u81EA\u5DF1\u7684\u8BBE\u5907\u6216\u53EF\u4FE1\u63A5\u6536\u65B9\u4F7F\u7528\u3002", "\u590D\u5236\u94FE\u63A5")) return;
@@ -2131,7 +2361,7 @@ function createPage(page) {
         return;
       }
       if (action === "download") {
-        if (!((_p = state.capability) == null ? void 0 : _p.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
+        if (!((_s = state.capability) == null ? void 0 : _s.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id), attempt = uuid();
         if (!file) throw new Error("\u6587\u4EF6\u4FE1\u606F\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5237\u65B0\u3002");
         const observe = async (status) => this.write("export-" + status, "/artifacts/" + id + "/export-attempts", { client_attempt_id: attempt, observed_action: status, receipt_source: "CLIENT", environment: environment(), observed_at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -2158,9 +2388,9 @@ function createPage(page) {
       }
       if (action === "save-template") {
         if (!this.data.name.trim()) throw new Error("\u8BF7\u586B\u5199\u89C4\u8303\u540D\u79F0\u3002");
-        const policy = await api("/privacy/policies?environment=" + environment().provider + "_" + environment().os, "GET", null, null, true);
+        const policy2 = await api("/privacy/policies?environment=" + environment().provider + "_" + environment().os, "GET", null, null, true);
         if (!await confirm("\u4FDD\u5B58\u4E3A\u6211\u7684\u89C4\u8303", "\u4EC5\u4FDD\u5B58\u5B57\u6BB5\u548C\u89C4\u5219\u3002\u8BF7\u786E\u8BA4\u540D\u79F0\u3001\u5B57\u6BB5\u8BF4\u660E\u4E0E\u89C4\u5219\u4E2D\u6CA1\u6709\u672C\u6B21\u5177\u4F53\u4E8B\u5B9E\u6216\u4E2A\u4EBA\u8D44\u6599\u3002", "\u4FDD\u5B58\u89C4\u8303")) return;
-        const consent = await this.write("template-consent", "/privacy/consents", { policy_version: policy.policy_version, scopes: ["SAVE_PRIVATE_TEMPLATE"], action: "GRANT" });
+        const consent = await this.write("template-consent", "/privacy/consents", { policy_version: policy2.policy_version, scopes: ["SAVE_PRIVATE_TEMPLATE"], action: "GRANT" });
         await this.write("save-template", "/private-templates", { binding_id: state.run.binding_id, name: this.data.name, policy_consent_id: consent.consent_id });
         this.setData({ notice: "\u89C4\u8303\u5DF2\u4FDD\u5B58\uFF0C\u4EC5\u5F53\u524D\u8D26\u53F7\u53EF\u89C1\u3002" });
         return;
@@ -2228,21 +2458,21 @@ function createPage(page) {
       if (action === "load-more") {
         if (!this.data.nextCursor) return;
         const cursor = encodeURIComponent(this.data.nextCursor);
-        let path, key;
+        let path2, key;
         if (page === "MP13") {
-          path = "/tasks?limit=20&cursor=" + cursor;
+          path2 = "/tasks?limit=20&cursor=" + cursor;
           key = "tasks";
         } else if (page === "MP14") {
-          path = "/private-templates?limit=20&cursor=" + cursor + (this.data.name ? "&query=" + encodeURIComponent(this.data.name) : "");
+          path2 = "/private-templates?limit=20&cursor=" + cursor + (this.data.name ? "&query=" + encodeURIComponent(this.data.name) : "");
           key = "templates";
         } else if (page === "MP15") {
-          path = "/orders?limit=20&cursor=" + cursor;
+          path2 = "/orders?limit=20&cursor=" + cursor;
           key = "orders";
         } else {
           key = page === "MP09" ? "issues" : "records";
-          path = "/runs/" + state.run.run_id + "/" + key + "?result_version=" + state.run.result_version + "&limit=20&cursor=" + cursor + (this.data.filter ? "&severity=" + this.data.filter : "");
+          path2 = "/runs/" + state.run.run_id + "/" + key + "?result_version=" + state.run.result_version + "&limit=20&cursor=" + cursor + (this.data.filter ? "&severity=" + this.data.filter : "");
         }
-        const r = await api(path), items = (_q = r.items) != null ? _q : r[key];
+        const r = await api(path2), items = (_t = r.items) != null ? _t : r[key];
         this.setData({ [key]: [...this.data[key], ...key === "records" ? items.map((x) => recordView(x, state.resultSchema)) : items], nextCursor: r.next_cursor });
         return;
       }

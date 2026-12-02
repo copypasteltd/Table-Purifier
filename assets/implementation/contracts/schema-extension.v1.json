@@ -1,6 +1,340 @@
 {
   "protocol": "P07-SCHEMA-EXTENSION-1",
   "base": "P07-DEV-3.0.0",
+  "private_schema": {
+    "protocol": "P07-PRIVATE-SCHEMA-VERSION-1",
+    "reuse_scope": "REUSE_PRIVATE_TEMPLATE",
+    "reuse_grant_seconds": 900,
+    "definitions": {
+      "PrivateTemplateVersion": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "const": "P07-PRIVATE-SCHEMA-VERSION-1"
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "template_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name_at_save": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "content_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "sanitizer_version": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "copied_from_version_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "copied_from_sha256": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "head_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "schema": {
+            "$ref": "#/components/schemas/SchemaDefinition"
+          }
+        },
+        "required": [
+          "protocol",
+          "template_id",
+          "template_version_id",
+          "version",
+          "name_at_save",
+          "content_sha256",
+          "sanitizer_version",
+          "created_at",
+          "copied_from_version_id",
+          "copied_from_sha256",
+          "head_version",
+          "name",
+          "schema"
+        ]
+      },
+      "PrivateTemplateHistory": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "const": "P07-PRIVATE-SCHEMA-HISTORY-1"
+          },
+          "template_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "head_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "snapshot_version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 9007199254740991
+          },
+          "versions": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "template_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "template_version_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "name_at_save": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "content_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "sanitizer_version": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "copied_from_version_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "copied_from_sha256": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[a-f0-9]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "template_id",
+                "template_version_id",
+                "version",
+                "name_at_save",
+                "content_sha256",
+                "sanitizer_version",
+                "created_at",
+                "copied_from_version_id",
+                "copied_from_sha256"
+              ]
+            }
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 3000
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "protocol",
+          "template_id",
+          "head_version",
+          "snapshot_version",
+          "versions",
+          "next_cursor"
+        ]
+      },
+      "PrivateTemplateCopyRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "source_version_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_source_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          },
+          "policy_consent_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "confirm": {
+            "const": true
+          }
+        },
+        "required": [
+          "source_version_id",
+          "expected_source_sha256",
+          "name",
+          "policy_consent_id",
+          "confirm"
+        ]
+      }
+    },
+    "extensions": {
+      "StandardDraft": {
+        "private_template_reference": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "template_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "template_version_id": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "content_sha256": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                },
+                "name_at_save": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 200
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "template_id",
+                "template_version_id",
+                "version",
+                "content_sha256",
+                "name_at_save"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "PrivateTemplate": {
+        "template_version_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "content_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      },
+      "Request07": {
+        "reuse_consent_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "private_template_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        }
+      }
+    }
+  },
   "extensions": {
     "SchemaField": {
       "text_format": {

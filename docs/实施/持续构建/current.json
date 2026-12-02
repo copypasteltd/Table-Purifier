@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R013",
+  "round": "R014",
   "full_goal_complete": false,
-  "code_baseline": "3655f6a644d49302b966b8493b25a1b985448c99",
+  "code_baseline": "a479cd6cc3cc071c9ae25741c3a5b5d01ab41a82",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R013-verification.json",
+  "last_evidence": "R014-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -271,12 +271,13 @@
     {
       "id": "G30",
       "title": "私有规范历史版本查看与复制未完整提供",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_SAVE_VERSION_SUBSET",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_HISTORY_COPY_EXACT_REUSE_SUBSET",
       "evidence": [
         "R010-verification.json",
-        "R011-verification.json"
+        "R011-verification.json",
+        "R014-verification.json"
       ],
-      "remaining": "First-save circular foreign-key ordering fixed without weakening constraints, exact format definitions and immutable prior versions verified after result/runtime cleanup. Historical version browse/read/copy endpoints and UI, reuse consent and comprehensive privacy/device acceptance remain open."
+      "remaining": "Owner-scoped bounded snapshot history, exact complete-version reads, immutable version/head guards, independent old-version copies, distinct 15-minute reuse grants bound to one task/version/hash, future disable/withdrawal/privacy purge, current-permission cache checks and native explicit selection/applied snapshot readback verified locally. Comprehensive privacy/backup recovery, unusual legacy data, scale/crash, real new-data rule suitability and native-device acceptance remain open."
     },
     {
       "id": "G31",
@@ -292,7 +293,8 @@
         "R010-verification.json",
         "R011-verification.json",
         "R012-verification.json",
-        "R013-verification.json"
+        "R013-verification.json",
+        "R014-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -894,6 +896,9 @@
       ],
       "verification_ids": [
         "V06"
+      ],
+      "local_evidence": [
+        "R014-verification.json"
       ]
     },
     {
@@ -991,6 +996,9 @@
       ],
       "verification_ids": [
         "V12"
+      ],
+      "local_evidence": [
+        "R014-verification.json"
       ]
     },
     {
@@ -1464,6 +1472,9 @@
       ],
       "verification_ids": [
         "V06"
+      ],
+      "local_evidence": [
+        "R014-verification.json"
       ]
     },
     {
@@ -1554,6 +1565,9 @@
       ],
       "verification_ids": [
         "V12"
+      ],
+      "local_evidence": [
+        "R014-verification.json"
       ]
     },
     {

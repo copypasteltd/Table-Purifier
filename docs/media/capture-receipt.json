@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-02T09:44:35.502Z",
+  "captured_at": "2026-12-02T14:21:47.202Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,11 +10,11 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "f1604dded352331ef76ef1bfe7258695d1834e320f97ecf8efe15e6dcb5cc8dc"
+      "sha256": "ba19d6248bec8b6daaf7a9793dc48b7dbc94bc83aff9374f0ff1f4c1010f20ec"
     },
     {
       "path": "miniapp/src/client.js",
-      "sha256": "81592f81bcfcdd412be95f98fe61e877302afea34bc748370ab209611724897a"
+      "sha256": "92b537c1c5d0d559983d18fd4bd1a94644320f8d3f5dcff6c407a2afd47082f1"
     },
     {
       "path": "miniapp/src/platform.js",
@@ -22,7 +22,7 @@
     },
     {
       "path": "miniapp/src/journal.js",
-      "sha256": "7ade1f269639e5022809e80c458a53c9e5e95838e4b666af4138f6b475a4c83f"
+      "sha256": "c36703672d4e99d0f3ee0a41e283d26fd607f548d7028e5ae4c6c555769a8bc2"
     },
     {
       "path": "miniapp/src/recovery-view.js",
@@ -69,6 +69,14 @@
       "sha256": "413b353e5f02ed5825fe45061df212f1944f7c605123659bfef7715a8ad87f1e"
     },
     {
+      "path": "miniapp/src/private-schema-actions.js",
+      "sha256": "734df0f0c9ebecf4eec2ac493565c4067bb1bf8d1b357064a5cd646a770ab590"
+    },
+    {
+      "path": "miniapp/src/private-schema-view.js",
+      "sha256": "fc04e49ef025ad8381cd46c42bda5ada942a19dd6a5ca81c94c34a52d51d152d"
+    },
+    {
       "path": "miniapp/src/brand.js",
       "sha256": "0ef976e4e24ab9a7c9500273e062c3d5fe14c68eaebfb393e6b87db6faa5027a"
     },
@@ -82,11 +90,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "339ca853a9332b1b8dc7a610ab723888ed3aa688d3da978ba866e9610a512e6c"
+      "sha256": "a80565b9b18f5c1ed5d74d7a87532b95fb72864dd2c61b567bd5646ca6a371e5"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "07ebaa8689e56910da87a8558b5ef1fbf7a559c0b5dfe12d73178ef541245e3f"
+      "sha256": "36b90a10c15bde3de7705f1d66ad5460eb60c4c99a802a5d54cff353ccc5c453"
     },
     {
       "path": "docs/preview/platform.js",
@@ -109,8 +117,12 @@
       "sha256": "01441969d198669f7f2086761c588e4f152b8453362c83007ff5b4d157fb6fe2"
     },
     {
+      "path": "docs/preview/private-schema-fixture.js",
+      "sha256": "2adcfa3b743d68faf39bfa2bc5482aea4742720284a48bb56cb553c1873a7d34"
+    },
+    {
       "path": "docs/preview/build.mjs",
-      "sha256": "449581ce63049cbeca546b3e5a3b5fd8834a61ded7b3af8a4b0066f84d1bc250"
+      "sha256": "4a073e9beb1f00612279c9eb74416ae228eeedcee3429c46d2266230164419e1"
     },
     {
       "path": "docs/preview/server.mjs",
@@ -134,7 +146,7 @@
     },
     {
       "path": "miniapp/src/pages/MP03.xml",
-      "sha256": "5016d6dd2983f0a821df51ccbba5904b96339e7d1c777c48298c1871091c629b"
+      "sha256": "a354ce0473c47d905f63eabd1cce3e5627e196d8e3eda98e48f735b40f2eb883"
     },
     {
       "path": "miniapp/src/pages/MP04.xml",
@@ -178,7 +190,7 @@
     },
     {
       "path": "miniapp/src/pages/MP14.xml",
-      "sha256": "24db8566cb9577216cd6ec688c249d4ce259bb47b3b47d7aea785e06526a3900"
+      "sha256": "94078f9e7fa4f4b3b2c16bdbdc59718398cc292e7b78bfe5f4bb14ecc8fe8d78"
     },
     {
       "path": "miniapp/src/pages/MP15.xml",
@@ -190,7 +202,7 @@
     },
     {
       "path": "miniapp/src/pages/MP17.xml",
-      "sha256": "4c0db4e39663a772df62eda2c5511181f44a7cb9d81e50c6b0410dbed514a304"
+      "sha256": "970f4fa9ea41f8d9fb0ffee01212c46e55972543eb35327da9fb1c33e607d69e"
     },
     {
       "path": "miniapp/src/pages/MP18.xml",
@@ -224,8 +236,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP03.png",
-      "bytes": 44069,
-      "sha256": "bac872acb0766ea7e42adfee00d97f680b3f0ab13567299af69f110430d71d0f",
+      "bytes": 44946,
+      "sha256": "36258adf764a118b15a849e1a3be8874a356eaeb0efa34bb3032b5a09959b923",
       "provider": "支付宝 · Alipay",
       "page": "MP03",
       "viewport": {
@@ -356,8 +368,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP14.png",
-      "bytes": 31835,
-      "sha256": "91c0d1d10c0d5281fdefed4b0641b6389c84536df48d02c3c7824ee59180effe",
+      "bytes": 35047,
+      "sha256": "d4c9e62112fdce673fabee4caacb3e12b23a87168807f193866ada1ca69f87e7",
       "provider": "支付宝 · Alipay",
       "page": "MP14",
       "viewport": {
@@ -392,8 +404,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP17.png",
-      "bytes": 56626,
-      "sha256": "425de3c9d58e0f4b5b571806ab997a13c292f394c229760c9b2b4ab5cb992b68",
+      "bytes": 57713,
+      "sha256": "5fd9f1d407544bfb8cfe55c1f09408f26a005e6c780d7e5d860de1e423049486",
       "provider": "支付宝 · Alipay",
       "page": "MP17",
       "viewport": {
@@ -440,8 +452,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP03.png",
-      "bytes": 43957,
-      "sha256": "08be4628e496fb016b5ed0643583b5a935cfa391cc6e1f01cdd421daeb5a1624",
+      "bytes": 44832,
+      "sha256": "775db96e43220b09765231ab0a73ea509d81c62a8189a4d1e40bd3e2a6f5e8a2",
       "provider": "抖音 · Douyin",
       "page": "MP03",
       "viewport": {
@@ -572,8 +584,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP14.png",
-      "bytes": 31721,
-      "sha256": "e39a7a29ef5ae0da1683b85a470a9bb57197a303a71315e904ba52387d8b689f",
+      "bytes": 34936,
+      "sha256": "b52d12b90e2772d5238baca20c1096a51facb2f70479c1daa467903faeb6a4ed",
       "provider": "抖音 · Douyin",
       "page": "MP14",
       "viewport": {
@@ -608,8 +620,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP17.png",
-      "bytes": 56506,
-      "sha256": "c87bd4e94f953e9aad3c4e95403478ff356004f742943602e2e17dbb59380667",
+      "bytes": 57594,
+      "sha256": "f1c5781848e6a09405bca2bc617beaa72d5187b3cef4d7df4e528236c9c96fca",
       "provider": "抖音 · Douyin",
       "page": "MP17",
       "viewport": {

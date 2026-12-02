@@ -4,6 +4,8 @@ import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
 import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm,calculationModes,calculationOps,valueDependencies,valueRuleFromForm } from './schema-editor.js';
+import {privateSchemaAction} from './private-schema-actions.js';
+import {appliedPrivateView} from './private-schema-view.js';
 import {originalOrderRecovery} from './order-recovery-view.js';
 import {changeView} from './schema-change-view.js';
 import {describeCalculation} from './value-rule-editor.js';
@@ -19,7 +21,7 @@ function values(record,schema){return record.fields.map(f=>({id:f.field_id,label
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,canRun:false,orderRecovery:null,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
-  uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
+  templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   change:null,changeAcknowledged:false,expandedChange:'',revisionGoal:'',revisionGoalDirty:false,draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
@@ -68,9 +70,13 @@ export function createPage(page){return {
   const sources=(state.task?.sources??[]).map(sourceView),homeSources=sources.filter(s=>s.role!=='TEMPLATE');
   this.setData({session:state.session,task:state.task,sources,homeSources:homeSources.slice(0,3),sourceCount:homeSources.length,goal:state.task?.goal??state.draftGoal??'',ready:!!writable(),mode:state.task?.mode??state.draftMode??this.data.mode,
    phase:STATUS[state.session?.status]??'先新建会话，准备好后再添加资料。',capability:state.capability});
+  if(page==='MP03'){
+   const standard=state.task?await api('/tasks/'+state.task.task_id+'/standard'):null,applied=appliedPrivateView(standard);state.privateApplied=applied?{task_id:state.task.task_id,version_id:applied.template_version_id}:null;
+   if(!state.selectedPrivateVersion&&applied)state.selectedPrivateVersion=applied;const selected=state.selectedPrivateVersion;
+   this.setData({fields:selected?.schema.fields??standard?.schema?.fields??[],name:selected?.name??'',privateVersion:selected??null,privateApplied:!!applied&&selected?.template_version_id===applied.template_version_id&&selected?.content_sha256===applied.content_sha256});
+  }
   if(['MP03','MP06','MP07'].includes(page)&&state.task){
-   if(page==='MP03'&&state.selectedTemplate)this.setData({fields:state.selectedTemplate.schema.fields,name:state.selectedTemplate.name});
-   else if(state.session?.status==='WAITING_CONFIRMATION'||state.session?.status==='QUOTABLE'){
+   if(!(page==='MP03'&&state.selectedPrivateVersion)&&(state.session?.status==='WAITING_CONFIRMATION'||state.session?.status==='QUOTABLE')){
     state.proposal=await api('/tasks/'+state.task.task_id+'/schema-proposal');const diff=changeView(state.proposal),sameChange=this.data.change?.sha256===diff?.sha256;this.setData({change:diff,changeAcknowledged:sameChange?this.data.changeAcknowledged:false,expandedChange:sameChange?this.data.expandedChange:''});if(!this.data.revisionGoalDirty)this.setData({revisionGoal:state.task.goal??''});this.setData({proposal:state.proposal,fields:state.proposal.schema.fields,fieldCards:fieldExamples(state.proposal.schema.fields),calculationViews:state.proposal.schema.fields.filter(f=>f.value_rule).map(f=>({field_id:f.field_id,label:f.label,summary:describeCalculation(f.value_rule,state.proposal.schema.fields),reason:f.value_rule.reason,mode:f.value_rule.mode})),roundingSummary:{NONE:'不允许舍入',HALF_UP:'中点远离零',HALF_EVEN:'中点取偶'}[state.proposal.schema.rounding],
      ...tableView(state.proposal.preview_records,state.proposal.schema),records:state.proposal.preview_records.map(r=>({...r,values:values(r,state.proposal.schema)}))});}
    if(page==='MP07'&&state.proposal)this.loadEditor(state.proposal.schema,'proposal:'+state.proposal.proposal_id+':'+state.proposal.version);
@@ -112,6 +118,7 @@ export function createPage(page){return {
  async act(action,id){
   const recoveryActions=['reauthorize','recover-original','cancel-original','acknowledge-recovery','refresh'];
   if(!recoveryActions.includes(action)&&pendingRecovery())throw new Error('请先核对上次提交的原动作，当前不会清除草稿或再次提交。');
+   if(await privateSchemaAction.call(this,action,id))return;
   if(action==='refresh'){if(!state.session)await restore();await this.refresh();return;}
    if(action==='reauthorize'){const result=await reauthenticate();if(!result.changed)await restore();await this.refresh();return;}
    if(action==='recover-original'){await recoverOriginal();this.setData({recovery:recoveryView()});return;}
@@ -202,6 +209,7 @@ export function createPage(page){return {
     }else{const grant=await this.write('upload-grant','/tasks/'+task.task_id+'/upload-sessions',{name:selected.name,bytes:bytes.length,sha256:digest,mime,role});
      await transferOriginalUpload(selected.path,grant);await finishOriginalUpload(grant.upload_id);}
 
+   if(action==='add-template'){state.selectedPrivateVersion=null;state.privateApplied=null;}
    await this.refresh();return;
   }
   if(action==='remove-source'){if(!await confirm('移除资料','只从当前任务的确认范围移除此项，后续方案与费用需要重新确认。','移除资料'))return;
@@ -210,13 +218,11 @@ export function createPage(page){return {
    if(!await confirm('清空来源资料','移除本次全部来源资料；规范文件保留。后续方案和未付报价需要重新确认。','清空资料'))return;
    try{for(const source of sources){await refreshTask();await api('/tasks/'+state.task.task_id+'/sources/'+source.source_id+'?expected_task_version='+state.task.version,'DELETE',null,this.key('remove-'+source.source_id));this.done('remove-'+source.source_id);}}finally{await this.refresh();}return;}
   if(action==='analyze'){
+   if(state.selectedPrivateVersion&&(state.privateApplied?.task_id!==state.task?.task_id||state.privateApplied?.version_id!==state.selectedPrivateVersion.template_version_id))throw new Error('请先明确同意将所选精确规范版本用于本次任务。');
    const task=await this.ensureTask();if(!state.consent){await navigate('MP17');this.setData({notice:'请先阅读并确认资料处理用途，再回来开始分析。'});return;}
    await this.write('analyze','/tasks/'+task.task_id+'/preflight',{agent_session_id:state.session.session_id,source_set_version:task.source_set_version,goal_version:task.goal_version});await navigate('MP05');return;
   }
-  if(action==='use-template'){
-   state.selectedTemplate=await api('/private-templates/'+id);if(!writable()){await navigate('MP01');this.setData({notice:'已选择规范。请先新建会话。'});return;}
-   const task=await this.ensureTask();await this.write('use-template','/tasks/'+task.task_id+'/standard',{fields_schema:state.selectedTemplate.schema,expected_task_version:task.version});await navigate('MP03');return;
-  }
+
   if(action==='toggle-change'){this.setData({expandedChange:this.data.expandedChange===id?'':id});return;}
   if(action==='acknowledge-change'){if(!this.data.change)throw new Error('请先读取当前完整差异。');this.setData({changeAcknowledged:!this.data.changeAcknowledged});return;}
   if(action==='adopt'){

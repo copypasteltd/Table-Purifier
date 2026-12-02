@@ -5,6 +5,8 @@ import { z } from 'zod';
 import type { Application } from '../application.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import {registerRecoveryRoutes} from './recovery-routes.js';
+import {registerPrivateSchemaRoutes} from './private-schema-routes.js';
+import {privateConsent,privateVersion,REUSE_PRIVATE_SCHEMA_SCOPE} from '../domain/private-schema.js';
 import {registerOrderRecoveryRoutes} from './order-recovery-routes.js';
 import {registerUploadRecoveryRoutes} from './upload-recovery-routes.js';
 import {intentDigest} from '../shared/request-recovery.js';
@@ -77,13 +79,17 @@ export async function buildServer(a:Application){
      const account=await one<{status:string}>(tx,'SELECT status FROM p07.accounts WHERE id=$1',[actor.owner]);
      invariant(account?.status==='ACTIVE'||account?.status==='DELETION_PENDING'&&['26','50','51','15','31','52'].includes(n)||account?.status==='CLOSED'&&['26','50'].includes(n),'ACCOUNT_UNAVAILABLE','账号正在删除或已关闭。',403);
     }
+     if(n==='07'&&(body as Body<'07'>).private_template_version_id){const input=body as Body<'07'>;invariant(input.reuse_consent_id&&input.private_template_sha256,'PRIVATE_SCHEMA_REUSE_CONFIRMATION_REQUIRED','请明确确认私有规范复用。',403);await privateConsent(tx,actor.owner,a.config.P07_POLICY_VERSION,input.reuse_consent_id,REUSE_PRIVATE_SCHEMA_SCOPE);const {version}=await privateVersion(tx,input.private_template_version_id!);invariant(version.content_sha256===input.private_template_sha256,'PRIVATE_SCHEMA_VERSION_STALE','私有规范版本摘要不符。',409);}
+     if(n==='32')await a.library.consent(tx,(body as Body<'32'>).policy_consent_id,'SAVE_PRIVATE_TEMPLATE');
+     if(n==='48'){await a.library.consent(tx,(body as Body<'48'>).policy_consent_id,'SAVE_PRIVATE_TEMPLATE');await a.library.read(tx,id);}
     const action=async()=>{
      const value=await dispatch(a,tx,actor,n,id,params,query,body);
      a.contracts.validate('Data'+n,value,true);return value;
     };
     if(op.method==='GET')return action();
     const session=await linkedSession(tx,n,id,body);
-    return idempotent(tx,actor.owner,op.operationId+':'+op.path,key,{params,query,body:body??null},action,session,{method:op.method as 'POST'|'DELETE',path:req.url,sha256:intentDigest(op.method,req.url,body,key),payload:body});
+    const response=await idempotent(tx,actor.owner,op.operationId+':'+op.path,key,{params,query,body:body??null},action,session,{method:op.method as 'POST'|'DELETE',path:req.url,sha256:intentDigest(op.method,req.url,body,key),payload:body});
+     if(n==='32'||n==='48')await a.library.read(tx,(response as Schema['PrivateTemplate']).template_id);return response;
    });
    return reply.code(op.status).send(a.contracts.validate('Response'+n,{request_id:req.id,data},true));
   }});
@@ -159,6 +165,7 @@ export async function buildServer(a:Application){
  registerRecoveryRoutes(app,a,bearer);
  registerUploadRecoveryRoutes(app,a,bearer);
  registerOrderRecoveryRoutes(app,a,bearer);
+ registerPrivateSchemaRoutes(app,a,bearer);
  registerCorrectionRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);
