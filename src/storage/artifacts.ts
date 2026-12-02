@@ -57,7 +57,7 @@ export async function buildArtifacts(store:LocalStore,sessionId:string,resultId:
     {name:'_excluded',headers:['记录ID','原顺序','排除原因'],rows:validated.records.filter(r=>r.disposition==='EXCLUDED').map(r=>[r.record_id,r.ordinal,r.exclusion_reason])}]));
   files.set('accepted.csv',Buffer.from('\uFEFF'+[fields.map(f=>csvCell(f.label)).join(separator),...accepted.map(row=>row.map(csvCell).join(separator))].join('\r\n')+'\r\n'));
   files.set('result.json',json({protocol:'P07-RESULT-1',result_id:resultId,schema:validated.schema,records:validated.records,issues:validated.issues,
-    counts:validated.counts,quality:validated.quality,coverage:validated.coverage,limitations:validated.limitations}));
+    counts:validated.counts,quality:validated.quality,coverage:validated.coverage,limitations:validated.limitations,...(validated.valueRuleChecks?{value_rule_checks:validated.valueRuleChecks}:{})}));
   files.set('issues.xlsx',await xlsx([{name:'问题清单',headers:['问题ID','记录ID','字段','严重程度','问题代码','说明','状态'],
     rows:validated.issues.map(i=>[i.issue_id,i.record_id,i.field_id,i.severity,i.code,i.message,i.status])}]));
   files.set('provenance.jsonl',Buffer.from(validated.evidence.map(e=>JSON.stringify({...e,source_id:units.get(e.unit_id)!.source_id,

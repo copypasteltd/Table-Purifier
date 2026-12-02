@@ -86,7 +86,11 @@ class DocumentReaderTests(unittest.TestCase):
                                      "version": "P07-TEXT-FORMAT-1", "pattern": "^[A-Z]{2}[0-9]{4}$", "max_codepoints": 6}}],
                       "rules": [{"op": "COMPARE", "comparator": "GE", "args": [
                           {"op": "FIELD", "field_id": "amount"}, {"op": "CONST", "value": "0.00"}]}],
-                      "timezone": "Asia/Shanghai", "identity_keys": ["amount"]}
+                      "timezone": "Asia/Shanghai", "identity_keys": ["amount"], "rounding": "HALF_EVEN"}
+        definition["fields"][0]["value_rule"] = {
+            "version": "P07-VALUE-RULE-1", "rule_id": "28aefbd7-a75b-4661-9ac4-f216f90eaf24",
+            "mode": "DERIVE", "reason": "Synthetic approved same-record copy",
+            "expression": {"op": "FIELD", "field_id": "original_amount"}}
         raw = json.dumps(definition, ensure_ascii=False).encode("utf-8")
         digest, encoded = hashlib.sha256(raw).hexdigest(), base64.b64encode(raw).decode("ascii")
         workbook = '<workbook xmlns="%s" xmlns:r="%s"><sheets><sheet name="__P07_SCHEMA__" sheetId="1" r:id="rId1"/></sheets></workbook>' % (reader.NS["s"], reader.NS["r"])

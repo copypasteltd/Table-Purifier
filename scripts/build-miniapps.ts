@@ -26,7 +26,7 @@ for(const provider of ['ALIPAY','DOUYIN'] as const){
  const alipay=provider==='ALIPAY',folder=alipay?'mini-alipay':'mini-douyin',out=join(PROJECT_ROOT,'src',folder),ext=alipay?'axml':'ttml',style=alipay?'acss':'ttss';
  const outputs:{path:string;sha256:string;bytes:number}[]=[];
  const put=async(name:string,text:string)=>{const file=join(out,name);await mkdir(join(file,'..'),{recursive:true});await writeFile(file,text);outputs.push({path:name,bytes:Buffer.byteLength(text),sha256:sha256(text)});};
- const xml=(text:string)=>text.replaceAll('p:',alipay?'a:':'tt:').replaceAll('onTap=',alipay?'onTap=':'bindtap=').replaceAll('onInput=',alipay?'onInput=':'bindinput=').replaceAll('onAction=',alipay?'onAction=':'bind:action=');
+ const xml=(text:string)=>{for(const match of text.matchAll(/<\/?(b-[a-z][a-z0-9-]*)(?=[\s/>])/g))if(!Object.hasOwn(components,match[1]!))throw new Error('Unregistered native component: '+match[1]);return text.replaceAll('p:',alipay?'a:':'tt:').replaceAll('onTap=',alipay?'onTap=':'bindtap=').replaceAll('onInput=',alipay?'onInput=':'bindinput=').replaceAll('onAction=',alipay?'onAction=':'bind:action=');};
  const componentRefs=Object.fromEntries(Object.keys(components).map(name=>[name,'/components/'+name+'/index']));
  const stringProps=['title','text','action','itemId','variant','icon','meta'],boolProps=['disabled','loading','selected'],props:Record<string,unknown>={};
  for(const p of stringProps)props[p]='';for(const p of boolProps)props[p]=false;props.count=0;

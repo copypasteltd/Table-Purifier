@@ -11,6 +11,15 @@ import type { CommerceService } from './commerce-service.js';
 import type { Page,ResultService } from './result-service.js';
 
 interface Template {id:string;name:string;version:number;current_template_version_id:string;deleted_at:Date|null;updated_at:Date;}
+/** Inspect only content-bearing rule values, never serialized property names, UUIDs or boolean syntax. */
+function valueRuleContent(rule:NonNullable<Schema['SchemaField']['value_rule']>):string[]{
+ const text=[rule.reason,...(rule.mode==='DEFAULT'?[rule.missing_text]:[])],nodes=[rule.expression];
+ if(rule.mode==='DEFAULT'&&(typeof rule.when.equals==='string'||typeof rule.when.equals==='number'))text.push(String(rule.when.equals));
+ while(nodes.length){const node=nodes.pop()!;if(node.op==='CONST'&&(typeof node.value==='string'||typeof node.value==='number'))text.push(String(node.value));
+  if('args' in node)nodes.push(...node.args);
+ }
+ return text;
+}
 const SENSITIVE=/(?:\b[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}\b|(?<!\d)1[3-9]\d{9}(?!\d)|(?<!\d)\d{17}[\dXx](?!\d)|(?:身份证|银行卡|收件地址|联系电话)[：:]\s*\S+)/u;
 
 /** Saves schema definitions only. No records, examples, evidence or source bodies enter the template store. */
@@ -27,14 +36,14 @@ export class LibraryService {
   const text=JSON.stringify({name,schema});invariant(!SENSITIVE.test(text),'TEMPLATE_REVIEW_REQUIRED','规范描述可能包含个人资料，请移除具体事实后再保存。',422);
   if(binding){const values=(await tx.query<{raw_text:string}>(`SELECT DISTINCT v.raw_text FROM p07.field_values v JOIN p07.records r ON r.id=v.record_id
     JOIN p07.result_versions x ON x.id=r.result_id WHERE x.binding_id=$1 AND length(v.raw_text)>=4 LIMIT 5000`,[binding.id])).rows;
-   const labels=[name,schema.purpose,schema.row_kind,...schema.fields.flatMap(f=>[f.label,f.description,...f.enum_values??[],...(f.text_format?[f.text_format.pattern]:[])])];
+   const labels=[name,schema.purpose,schema.row_kind,...schema.fields.flatMap(f=>[f.label,f.description,...f.enum_values??[],...(f.text_format?[f.text_format.pattern]:[]),...(f.value_rule?valueRuleContent(f.value_rule):[])])];
    invariant(!values.some(v=>labels.some(label=>label.includes(v.raw_text))),'TEMPLATE_REVIEW_REQUIRED','规范中包含本次记录的具体取值，请修改字段说明后保存。',422);
   }
   // Explicit allowlist; validation rejects unrecognized properties before projection.
   return {schema_id:schema.schema_id,version:schema.version,origin:'PRIVATE_TEMPLATE',purpose:schema.purpose,row_kind:schema.row_kind,
    fields:schema.fields.map(f=>({field_id:f.field_id,label:f.label,order:f.order,type:f.type,required:f.required,nullable:f.nullable,
     unit:f.unit,description:f.description,...(f.scale!==undefined?{scale:f.scale}:{}),...(f.enum_values?{enum_values:[...f.enum_values]}:{}),
-    ...(f.closed_enum!==undefined?{closed_enum:f.closed_enum}:{}),...(f.text_format?{text_format:{...f.text_format}}:{})})),identity_keys:[...schema.identity_keys],rules:structuredClone(schema.rules),
+    ...(f.closed_enum!==undefined?{closed_enum:f.closed_enum}:{}),...(f.text_format?{text_format:{...f.text_format}}:{}),...(f.value_rule?{value_rule:structuredClone(f.value_rule)}:{})})),identity_keys:[...schema.identity_keys],rules:structuredClone(schema.rules),
    locale:schema.locale,timezone:schema.timezone,rounding:schema.rounding,export_policy:{...schema.export_policy}};
  }
  async save(tx:Transaction,actor:Actor,body:Body<'32'>):Promise<Schema['PrivateTemplate']>{

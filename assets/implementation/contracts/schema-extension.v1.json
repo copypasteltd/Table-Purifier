@@ -27,6 +27,218 @@
           "max_codepoints"
         ],
         "description": "Full-value Unicode-scalar format; Host accepts only the versioned bounded non-backtracking subset."
+      },
+      "value_rule": {
+        "$ref": "#/components/schemas/ValueRule"
+      }
+    }
+  },
+  "definitions": {
+    "ValueExpression": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "FIELD"
+            },
+            "field_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          "required": [
+            "op",
+            "field_id"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "const": "CONST"
+            },
+            "value": {
+              "type": [
+                "string",
+                "integer",
+                "boolean"
+              ],
+              "maxLength": 1000
+            },
+            "value_type": {
+              "enum": [
+                "TEXT",
+                "ENUM",
+                "INTEGER",
+                "DECIMAL",
+                "BOOLEAN"
+              ]
+            },
+            "unit": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "op",
+            "value",
+            "value_type",
+            "unit"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "op": {
+              "enum": [
+                "DECIMAL_ADD",
+                "DECIMAL_SUBTRACT",
+                "DECIMAL_MULTIPLY",
+                "DECIMAL_DIVIDE"
+              ]
+            },
+            "args": {
+              "type": "array",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "$ref": "#/components/schemas/ValueExpression"
+              }
+            }
+          },
+          "required": [
+            "op",
+            "args"
+          ]
+        }
+      ]
+    },
+    "ValueRule": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "const": "P07-VALUE-RULE-1"
+            },
+            "rule_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "expression": {
+              "$ref": "#/components/schemas/ValueExpression"
+            },
+            "mode": {
+              "const": "DERIVE"
+            }
+          },
+          "required": [
+            "version",
+            "rule_id",
+            "mode",
+            "reason",
+            "expression"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "version": {
+              "const": "P07-VALUE-RULE-1"
+            },
+            "rule_id": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            },
+            "expression": {
+              "$ref": "#/components/schemas/ValueExpression"
+            },
+            "mode": {
+              "const": "DEFAULT"
+            },
+            "source_field_id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "missing_text": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            },
+            "when": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "field_id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "equals": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "boolean"
+                  ],
+                  "maxLength": 1000
+                }
+              },
+              "required": [
+                "field_id",
+                "equals"
+              ]
+            }
+          },
+          "required": [
+            "version",
+            "rule_id",
+            "mode",
+            "reason",
+            "expression",
+            "source_field_id",
+            "missing_text",
+            "when"
+          ]
+        }
+      ],
+      "description": "Host-compiled same-record approved value rule. DERIVE requires referenced inputs; DEFAULT reads an explicit original source field, copying it if present or using a confirmed constant only for verified missing input and a verified true condition. No automatic write/repair."
+    }
+  },
+  "patches": {
+    "Request19": {
+      "operation": "SET_ROUNDING",
+      "rounding": {
+        "enum": [
+          "NONE",
+          "HALF_UP",
+          "HALF_EVEN"
+        ]
       }
     }
   }

@@ -54,6 +54,6 @@ it('ships both native targets with 18 page controllers and 32 distinct registere
   expect(manifest.pages).toBe(18);expect(manifest.components).toBe(32);expect(manifest.native_device_status).toBe('NOT_RUN');
   const app=JSON.parse(await readFile(join(root,'app.json'),'utf8'));expect(app.pages).toHaveLength(18);
   for(const p of app.pages){const xml=await readFile(join(root,p+(target==='mini-alipay'?'.axml':'.ttml')),'utf8');expect(xml).not.toMatch(/web-view|<iframe|<html/i);
-   const config=JSON.parse(await readFile(join(root,p+'.json'),'utf8'));expect(Object.keys(config.usingComponents)).toHaveLength(32);}
+   const config=JSON.parse(await readFile(join(root,p+'.json'),'utf8'));expect(Object.keys(config.usingComponents)).toHaveLength(32);for(const match of xml.matchAll(/<\/?(b-[a-z][a-z0-9-]*)(?=[\s/>])/g))expect(Object.hasOwn(config.usingComponents,match[1]!),'Unregistered rendered component '+match[1]+' in '+p).toBe(true);}
  }
 });

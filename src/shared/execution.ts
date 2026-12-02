@@ -38,7 +38,7 @@ export async function hostExecutionHash(root:string):Promise<string>{
  const extension=import.meta.url.endsWith('.ts')?'ts':'js',base=extension==='ts'?'src':'dist';
  const modules=['agent/runner','agent/broker','agent/isolation','agent/tools','agent/protocol','agent/skill','agent/observations','worker/observations',
   'worker/engine','worker/publication','worker/cleanup','worker/checkpoints','worker/host-budget','worker/repair-intents','domain/task-service','domain/upload-service','domain/input-budget','shared/upload-recovery','domain/commerce-service','domain/trade-admission','domain/release-evidence','platforms/payments','domain/correction-service',
-  'shared/contracts','shared/schema-contract','validation/text-format','validation/result','validation/schema','validation/provenance','validation/normalization','validation/lineage','validation/package',
+  'shared/contracts','shared/schema-contract','validation/text-format','validation/value-rules','validation/result','validation/schema','validation/provenance','validation/normalization','validation/lineage','validation/package',
   'validation/identities','validation/decisions','validation/repair','storage/artifacts','storage/local-store','db/idempotency','shared/request-recovery','shared/execution','shared/crypto','shared/progress','shared/errors'];
  const files=[...modules.map(m=>base+'/'+m+'.'+extension),'package-lock.json',
   'node_modules/@openai/codex-sdk/dist/index.js','node_modules/@openai/codex-sdk/package.json',

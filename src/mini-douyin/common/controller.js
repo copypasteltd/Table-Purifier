@@ -840,6 +840,86 @@ async function abandonOriginalUpload(id) {
 // miniapp/src/pages.generated.js
 var titles = { "MP01": "\u6574\u7406\u9996\u9875", "MP02": "\u8D44\u6599\u6E05\u5355", "MP03": "\u89C4\u8303\u8F93\u5165", "MP04": "\u9884\u68C0\u4E0E\u62A5\u4EF7", "MP05": "\u5904\u7406\u8FDB\u5EA6", "MP06": "\u63A8\u8350\u89C4\u8303", "MP07": "\u5B57\u6BB5\u7F16\u8F91", "MP08": "\u7ED3\u679C\u6982\u89C8", "MP09": "\u95EE\u9898\u5217\u8868", "MP10": "\u8BB0\u5F55\u95EE\u9898\u8BE6\u60C5", "MP11": "\u6765\u6E90\u4F9D\u636E", "MP12": "\u7ED3\u679C\u9886\u53D6", "MP13": "\u4EFB\u52A1\u5217\u8868", "MP14": "\u6211\u7684\u89C4\u8303", "MP15": "\u6211\u7684", "MP16": "\u8BA2\u5355\u8BE6\u60C5", "MP17": "\u9690\u79C1\u4E0E\u6570\u636E\u7BA1\u7406", "MP18": "\u5E2E\u52A9\u4E0E\u552E\u540E" };
 
+// miniapp/src/value-rule-editor.js
+var calculationModes = [{ value: "DERIVE", label: "\u4ECE\u53EF\u9760\u5B57\u6BB5\u6D3E\u751F" }, { value: "DEFAULT", label: "\u660E\u786E\u7F3A\u5931\u65F6\u6761\u4EF6\u9ED8\u8BA4" }];
+var calculationOps = [{ value: "FIELD", label: "\u590D\u5236\u539F\u5B57\u6BB5" }, { value: "DECIMAL_ADD", label: "\u52A0" }, { value: "DECIMAL_SUBTRACT", label: "\u51CF" }, { value: "DECIMAL_MULTIPLY", label: "\u4E58" }, { value: "DECIMAL_DIVIDE", label: "\u9664" }];
+function valueDependencies(rule) {
+  var _a3;
+  const ids = /* @__PURE__ */ new Set();
+  if (!rule) return [];
+  const pending = [{ node: rule.expression, depth: 0 }];
+  let count = 0;
+  while (pending.length) {
+    const { node, depth } = pending.pop();
+    if (!node || depth > 8 || ++count > 64) throw new Error("\u8BA1\u7B97\u89C4\u5219\u8FC7\u4E8E\u590D\u6742\uFF0C\u8BF7\u5148\u7531\u670D\u52A1\u7AEF\u6838\u9A8C\u3002");
+    if (node.op === "FIELD") ids.add(node.field_id);
+    for (const n of (_a3 = node.args) != null ? _a3 : []) pending.push({ node: n, depth: depth + 1 });
+  }
+  if (rule.mode === "DEFAULT") {
+    ids.add(rule.source_field_id);
+    ids.add(rule.when.field_id);
+  }
+  return [...ids];
+}
+function expressionText(node, label) {
+  var _a3;
+  if (node.op === "FIELD") return label(node.field_id);
+  if (node.op === "CONST") return String(node.value) + (node.unit ? " " + node.unit : "");
+  const symbols = { DECIMAL_ADD: " + ", DECIMAL_SUBTRACT: " \u2212 ", DECIMAL_MULTIPLY: " \xD7 ", DECIMAL_DIVIDE: " \xF7 " };
+  return "(" + node.args.map((n) => expressionText(n, label)).join((_a3 = symbols[node.op]) != null ? _a3 : " ? ") + ")";
+}
+function describeCalculation(rule, fields) {
+  if (!rule) return "\u672A\u8BBE\u7F6E\u6D3E\u751F\u6216\u9ED8\u8BA4\u89C4\u5219";
+  try {
+    valueDependencies(rule);
+  } catch (e) {
+    return "\u590D\u6742\u8BA1\u7B97\uFF1A\u8BF7\u5148\u7531\u670D\u52A1\u7AEF\u6838\u9A8C";
+  }
+  const label = (id) => {
+    var _a3, _b2;
+    return (_b2 = (_a3 = fields.find((f) => f.field_id === id)) == null ? void 0 : _a3.label) != null ? _b2 : id;
+  };
+  return rule.mode === "DEFAULT" ? label(rule.source_field_id) + " \u6709\u503C\u5219\u590D\u5236\uFF1B\u4EC5\u5728\u660E\u786E\u7F3A\u5931\u4E14 " + label(rule.when.field_id) + " = " + String(rule.when.equals) + " \u4E14\u7F3A\u5931\u6458\u5F55\u4E3A\u300C" + rule.missing_text + "\u300D\u65F6\u9ED8\u8BA4 " + expressionText(rule.expression, label) : expressionText(rule.expression, label);
+}
+function constantFor(field, text) {
+  if (typeof text !== "string" || text === "" || text.length > 1e3) throw new Error("\u8BF7\u586B\u5199\u660E\u786E\u5E38\u91CF\uFF1B\u7A7A\u8F93\u5165\u4E0D\u662F\u6279\u51C6\u503C\u3002");
+  let value = text;
+  if (field.type === "INTEGER") {
+    if (!/^-?(0|[1-9][0-9]*)$/.test(text) || !Number.isSafeInteger(Number(text))) throw new Error("\u6574\u6570\u5E38\u91CF\u8D85\u51FA\u7CBE\u5EA6\u3002");
+    value = Number(text);
+  }
+  if (field.type === "DECIMAL" && !/^-?(0|[1-9][0-9]{0,29})(\.[0-9]{1,18})?$/.test(text)) throw new Error("\u5C0F\u6570\u5E38\u91CF\u5FC5\u987B\u4E3A\u7CBE\u786E\u5341\u8FDB\u5236\u6587\u672C\u3002");
+  if (field.type === "BOOLEAN") {
+    if (!["true", "false"].includes(text)) throw new Error("\u5E03\u5C14\u5E38\u91CF\u4EC5\u53EF\u586B\u5199 true \u6216 false\u3002");
+    value = text === "true";
+  }
+  if (!["TEXT", "ENUM", "INTEGER", "DECIMAL", "BOOLEAN"].includes(field.type)) throw new Error("\u5F53\u524D\u4E0D\u652F\u6301\u6B64\u5E38\u91CF\u7C7B\u578B\u3002");
+  return { op: "CONST", value, value_type: field.type, unit: ["INTEGER", "DECIMAL"].includes(field.type) ? field.unit : null };
+}
+function valueRuleFromForm(schema, form, ruleId) {
+  const target = schema.fields.find((f) => f.field_id === form.calcTarget), left = schema.fields.find((f) => f.field_id === form.calcLeft), right = schema.fields.find((f) => f.field_id === form.calcRight);
+  if (!target || !left || target.field_id === left.field_id) throw new Error("\u8BF7\u9009\u62E9\u4E0D\u540C\u7684\u76EE\u6807\u5B57\u6BB5\u548C\u539F\u5B57\u6BB5\u3002");
+  if (typeof form.calcReason !== "string" || !form.calcReason.trim() || form.calcReason.length > 500) throw new Error("\u8BF7\u5199\u660E\u6279\u51C6\u8BA1\u7B97\u6216\u9ED8\u8BA4\u7684\u8BF4\u660E\u3002");
+  if (!["TEXT", "ENUM", "BOOLEAN", "INTEGER", "DECIMAL"].includes(target.type)) throw new Error("\u5F53\u524D\u8BA1\u7B97\u4E0D\u5904\u7406\u65E5\u671F\u3001\u65F6\u95F4\u6216\u590D\u6742\u7C7B\u578B\u3002");
+  if (target.type === "DECIMAL" && (!Number.isInteger(target.scale) || target.scale < 0 || target.scale > 18)) throw new Error("\u8BA1\u7B97\u5C0F\u6570\u5B57\u6BB5\u987B\u5148\u660E\u786E0\u81F318\u4F4D\u7CBE\u5EA6\u3002");
+  const rule = { version: "P07-VALUE-RULE-1", rule_id: ruleId, mode: form.calcMode, reason: form.calcReason.trim(), expression: { op: "FIELD", field_id: left.field_id } };
+  if (form.calcMode === "DEFAULT") {
+    const guard = schema.fields.find((f) => f.field_id === form.calcGuard);
+    if (!guard || guard.field_id === target.field_id || guard.field_id === left.field_id || left.value_rule) throw new Error("\u9ED8\u8BA4\u987B\u9009\u62E9\u4E0D\u540C\u7684\u539F\u5B57\u6BB5\u4E0E\u6761\u4EF6\u5B57\u6BB5\uFF1B\u539F\u5B57\u6BB5\u4E0D\u80FD\u5DF2\u6709\u8BA1\u7B97\u89C4\u5219\u3002");
+    if (typeof form.calcMissingText !== "string" || !form.calcMissingText.trim() || form.calcMissingText.length > 1e3) throw new Error("\u8BF7\u586B\u5199\u5DF2\u6279\u51C6\u7684\u539F\u5B57\u6BB5\u7F3A\u5931\u5B8C\u6574\u6458\u5F55\uFF0C\u4E0D\u80FD\u7528\u65E0\u5173\u8BC1\u636E\u89E6\u53D1\u9ED8\u8BA4\u3002");
+    rule.source_field_id = left.field_id;
+    rule.missing_text = form.calcMissingText;
+    rule.when = { field_id: guard.field_id, equals: constantFor(guard, form.calcGuardValue).value };
+    rule.expression = constantFor(target, form.calcConstant);
+  } else if (form.calcMode === "DERIVE") {
+    if (form.calcOp !== "FIELD") {
+      if (!right || right.field_id === target.field_id || !calculationOps.some((x) => x.value === form.calcOp)) throw new Error("\u8BF7\u9009\u62E9\u7B2C\u4E8C\u4E2A\u4F9D\u8D56\u5B57\u6BB5\u548C\u5DF2\u652F\u6301\u8FD0\u7B97\u3002");
+      rule.expression = { op: form.calcOp, args: [{ op: "FIELD", field_id: left.field_id }, { op: "FIELD", field_id: right.field_id }] };
+    }
+  } else throw new Error("\u8BF7\u9009\u62E9\u660E\u786E\u7684\u8BA1\u7B97\u65B9\u5F0F\u3002");
+  return rule;
+}
+
 // miniapp/src/schema-editor.js
 var fieldTypes = [
   { value: "TEXT", label: "\u6587\u672C" },
@@ -877,6 +957,8 @@ function editorView(schema) {
     var _a3, _b2, _c, _d, _e, _f;
     return __spreadProps(__spreadValues({}, f), {
       typeLabel: (_a3 = fieldTypes.find((t) => t.value === f.type)) == null ? void 0 : _a3.label,
+      calculationSummary: describeCalculation(f.value_rule, schema.fields),
+      hasValueRule: !!f.value_rule,
       formatPattern: (_c = (_b2 = f.text_format) == null ? void 0 : _b2.pattern) != null ? _c : "",
       formatLimit: (_e = (_d = f.text_format) == null ? void 0 : _d.max_codepoints) != null ? _e : 64,
       formatSummary: f.text_format ? "\u6574\u503C\u683C\u5F0F " + f.text_format.pattern + " \xB7 \u6700\u591A " + f.text_format.max_codepoints + " \u5B57\u7B26" : "\u672A\u8BBE\u7F6E\u683C\u5F0F\u7EA6\u675F",
@@ -893,6 +975,7 @@ function schemaPatch(original, draft) {
     else if (JSON.stringify(old) !== JSON.stringify(field)) patches.push({ op: "UPDATE_FIELD", field_id: field.field_id, field });
   }
   if (original.row_kind !== draft.row_kind) patches.push({ op: "SET_ROW_KIND", row_kind: draft.row_kind });
+  if (original.rounding !== draft.rounding) patches.push({ op: "SET_ROUNDING", rounding: draft.rounding });
   if (JSON.stringify(original.rules) !== JSON.stringify(draft.rules)) patches.push({ op: "SET_RULES", rules: draft.rules });
   return patches;
 }
@@ -1135,8 +1218,23 @@ function createPage(page) {
       canChooseOffice: !!config_generated_default[provider].approvedOfficePicker,
       draft: null,
       ruleViews: [],
+      calculationViews: [],
+      roundingSummary: "",
       fieldTypes,
       comparators,
+      calculationModes,
+      calculationOps,
+      calcTarget: "",
+      calcLeft: "",
+      calcRight: "",
+      calcGuard: "",
+      calcMode: "DERIVE",
+      calcOp: "FIELD",
+      calcReason: "",
+      calcConstant: "",
+      calcGuardValue: "",
+      calcMissingText: "",
+      calculationOpen: false,
       ruleKind: "COMPARE",
       ruleField: "",
       ruleTarget: "",
@@ -1339,7 +1437,9 @@ function createPage(page) {
           this.setData(__spreadProps(__spreadValues({
             proposal: state.proposal,
             fields: state.proposal.schema.fields,
-            fieldCards: fieldExamples(state.proposal.schema.fields)
+            fieldCards: fieldExamples(state.proposal.schema.fields),
+            calculationViews: state.proposal.schema.fields.filter((f) => f.value_rule).map((f) => ({ field_id: f.field_id, label: f.label, summary: describeCalculation(f.value_rule, state.proposal.schema.fields), reason: f.value_rule.reason, mode: f.value_rule.mode })),
+            roundingSummary: { NONE: "\u4E0D\u5141\u8BB8\u820D\u5165", HALF_UP: "\u4E2D\u70B9\u8FDC\u79BB\u96F6", HALF_EVEN: "\u4E2D\u70B9\u53D6\u5076" }[state.proposal.schema.rounding]
           }, tableView(state.proposal.preview_records, state.proposal.schema)), {
             records: state.proposal.preview_records.map((r) => __spreadProps(__spreadValues({}, r), { values: values(r, state.proposal.schema) }))
           }));
@@ -1548,6 +1648,48 @@ function createPage(page) {
         await navigate("MP05");
         return;
       }
+      if (action === "toggle-calculation") {
+        this.setData({ calculationOpen: !this.data.calculationOpen });
+        return;
+      }
+      if (action == null ? void 0 : action.startsWith("calc-mode-")) {
+        this.setData({ calcMode: action.slice(10) });
+        return;
+      }
+      if (action == null ? void 0 : action.startsWith("calc-op-")) {
+        this.setData({ calcOp: action.slice(8) });
+        return;
+      }
+      if (["calc-target", "calc-left", "calc-right", "calc-guard"].includes(action)) {
+        const key = { "calc-target": "calcTarget", "calc-left": "calcLeft", "calc-right": "calcRight", "calc-guard": "calcGuard" }[action];
+        this.setData({ [key]: id });
+        return;
+      }
+      if (action == null ? void 0 : action.startsWith("rounding-")) {
+        const rounding = action.slice(9);
+        if (!["NONE", "HALF_UP", "HALF_EVEN"].includes(rounding)) throw new Error("\u4E0D\u652F\u6301\u6B64\u820D\u5165\u7B56\u7565\u3002");
+        const draft = clone(this.data.draft);
+        draft.rounding = rounding;
+        this.setData(editorView(draft));
+        return;
+      }
+      if (action === "apply-calculation") {
+        const draft = clone(this.data.draft);
+        if (!draft) throw new Error("\u8BF7\u5148\u8F7D\u5165\u89C4\u8303\u3002");
+        const rule = valueRuleFromForm(draft, this.data, uuid()), target = draft.fields.find((f) => f.field_id === this.data.calcTarget);
+        if (target.value_rule && !await confirm("\u66FF\u6362\u5DF2\u8BBE\u8BA1\u7B97\u89C4\u5219", "\u53EA\u66FF\u6362\u672C\u5B57\u6BB5\u8349\u7A3F\u89C4\u5219\u3002\u63D0\u4EA4\u540E\u987B\u91CD\u65B0\u5206\u6790\u3001\u91C7\u7528\u5E76\u786E\u8BA4\uFF1B\u5386\u53F2\u7ED3\u679C\u4E0D\u53D8\u3002", "\u66FF\u6362\u8349\u7A3F\u89C4\u5219")) return;
+        target.value_rule = rule;
+        this.setData(__spreadProps(__spreadValues({}, editorView(draft)), { notice: "\u8BA1\u7B97\u89C4\u5219\u5DF2\u52A0\u5165\u8349\u7A3F\uFF0C\u670D\u52A1\u7AEF\u4ECD\u987B\u6838\u9A8C\u5355\u4F4D\u3001\u7CBE\u5EA6\u3001\u4F9D\u8D56\u548C\u9884\u7B97\uFF1B\u672A\u751F\u6210\u6216\u4FEE\u6539\u4EFB\u4F55\u4E8B\u5B9E\u3002" }));
+        return;
+      }
+      if (action === "clear-calculation") {
+        const draft = clone(this.data.draft), target = draft == null ? void 0 : draft.fields.find((f) => f.field_id === id);
+        if (!(target == null ? void 0 : target.value_rule)) return;
+        if (!await confirm("\u6E05\u9664\u5B57\u6BB5\u8BA1\u7B97\u89C4\u5219", "\u53EA\u79FB\u9664\u6B64\u8349\u7A3F\u89C4\u5219\uFF0C\u63D0\u4EA4\u540E\u987B\u91CD\u65B0\u5206\u6790\u786E\u8BA4\u3002\u4E0D\u4F1A\u81EA\u52A8\u5220\u6389\u5176\u4ED6\u5F15\u7528\u6216\u4FEE\u6539\u65E7\u7ED3\u679C\u3002", "\u6E05\u9664\u6B64\u89C4\u5219")) return;
+        delete target.value_rule;
+        this.setData(editorView(draft));
+        return;
+      }
       if (action === "add-field" || action === "remove-field" || action === "field-up" || action === "field-down" || (action == null ? void 0 : action.startsWith("field-toggle-")) || (action == null ? void 0 : action.startsWith("field-type-")) || action === "remove-rule" || action === "add-rule") {
         const draft = clone(this.data.draft);
         if (!draft) throw new Error("\u8BF7\u7B49\u5F85\u89C4\u8303\u52A0\u8F7D\u3002");
@@ -1557,6 +1699,7 @@ function createPage(page) {
           draft.fields.push({ field_id: "field_" + uuid(), label: "\u65B0\u5B57\u6BB5 " + (draft.fields.length + 1), order: draft.fields.length, type: "TEXT", required: false, nullable: true, unit: null, description: "" });
         }
         if (action === "remove-field") {
+          if (draft.fields.some((f) => f.field_id !== id && valueDependencies(f.value_rule).includes(id))) throw new Error("\u5176\u4ED6\u5DF2\u8BBE\u8BA1\u7B97\u4F9D\u8D56\u6B64\u5B57\u6BB5\uFF0C\u8BF7\u5148\u660E\u786E\u8C03\u6574\u76F8\u5E94\u89C4\u5219\u3002");
           if (draft.identity_keys.includes(id)) throw new Error("\u8BE5\u5B57\u6BB5\u7528\u4E8E\u8BC6\u522B\u8BB0\u5F55\uFF0C\u8BF7\u901A\u8FC7\u6587\u5B57\u8C03\u6574\u8BF4\u660E\u540C\u65F6\u4FEE\u6539\u8BC6\u522B\u89C4\u5219\u3002");
           draft.fields = draft.fields.filter((f) => f.field_id !== id);
         }
@@ -1568,6 +1711,7 @@ function createPage(page) {
         }
         if ((action == null ? void 0 : action.startsWith("field-type-")) && field) {
           const type = action.slice(11);
+          if (field.value_rule) throw new Error("\u8BF7\u5148\u660E\u786E\u6E05\u9664\u8BA1\u7B97\u89C4\u5219\uFF0C\u518D\u5207\u6362\u5B57\u6BB5\u7C7B\u578B\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u4E22\u5931\u89C4\u5219\u3002");
           if (field.text_format && !["TEXT", "ENUM"].includes(type)) throw new Error("\u8BF7\u5148\u660E\u786E\u6E05\u9664\u6587\u672C\u683C\u5F0F\uFF0C\u518D\u5207\u6362\u4E3A\u975E\u6587\u672C\u7C7B\u578B\uFF1B\u4E0D\u4F1A\u81EA\u52A8\u4E22\u5931\u5DF2\u8BBE\u7EA6\u675F\u3002");
           field.type = type;
           delete field.scale;

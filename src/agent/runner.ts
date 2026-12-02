@@ -14,6 +14,7 @@ import { NativeIsolation } from './isolation.js';
 import { loadFullSkill,type FullSkill } from './skill.js';
 import { DocumentTools } from './tools.js';
 import { parseAgentJson } from './protocol.js';
+import {VALUE_RULE_VERSION,VALUE_RULE_LIMITS} from '../validation/value-rules.js';
 import {TEXT_FORMAT_VERSION,TEXT_FORMAT_LIMITS} from '../validation/text-format.js';
 import {schemaContractExtension} from '../shared/schema-contract.js';
 import { NORMALIZATION_RULES,NORMALIZATION_VERSION } from '../validation/normalization.js';
@@ -86,7 +87,7 @@ export class CodexAgentRuntime implements AgentRuntime {
    const thread=input.threadId?codex.resumeThread(input.threadId,options):codex.startThread(options);
    const control={...input.control,protocol:'P07-HOST-CONTROL-1',phase:input.phase,session_id:input.sessionId,
       validation_contract:{protocol:'P07-HOST-VALIDATOR-2',normalization_version:NORMALIZATION_VERSION,
-       schema_extension:schemaContractExtension,text_format:{version:TEXT_FORMAT_VERSION,limits:TEXT_FORMAT_LIMITS,semantics:'text_format belongs to TEXT/ENUM only; full Unicode-scalar match without normalization; ^$ anchors, literals/classes/dot, ? and finite {n}/{n,m}; ASCII d/w/s escapes; no groups, alternation, lookaround, backreferences or unbounded quantifiers. Preserve the exact user-confirmed format. Mismatches require human review, not automatic repairs.'},
+       schema_extension:schemaContractExtension,value_rules:{version:VALUE_RULE_VERSION,limits:VALUE_RULE_LIMITS,semantics:'Use only confirmed field.value_rule. DERIVE references verified same-record inputs; DEFAULT uses explicit source_field_id, copies non-null reliable original or requires MISSING with an exact evidence excerpt equal to approved rule.missing_text, complete readable scope and reliable exact when.equals. Never use conflicts/unreadable/unknown as missing. Exact rational arithmetic, explicit target scale and schema rounding. Preserve DERIVED/DEFAULTED, raw_text=null, union evidence and complete upstream transform chains then one rule step with version, rule_id, sorted direct dependencies, description rule_sha256:<Host recomputed hash of {version,field,rounding}>. Unsupported or unverified stays review; never fabricate/repair facts.'},text_format:{version:TEXT_FORMAT_VERSION,limits:TEXT_FORMAT_LIMITS,semantics:'text_format belongs to TEXT/ENUM only; full Unicode-scalar match without normalization; ^$ anchors, literals/classes/dot, ? and finite {n}/{n,m}; ASCII d/w/s escapes; no groups, alternation, lookaround, backreferences or unbounded quantifiers. Preserve the exact user-confirmed format. Mismatches require human review, not automatic repairs.'},
         normalization_rules:NORMALIZATION_RULES,normalization_inputs:'Exactly this field_id; each operation is recomputed in order.',
        evidence_offsets:'Source-global Unicode code points; exact trusted bbox only; excerpts must occur inside the declared range.',
        exclusions:'No automatic row exclusion; retain unapproved exclusions as NEEDS_REVIEW.',

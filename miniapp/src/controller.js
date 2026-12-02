@@ -3,7 +3,8 @@ import { environment,navigate,confirm,uuid,chooseImage,chooseOffice,fileBytes,pa
 import { sha256 } from './sha256.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
-import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm } from './schema-editor.js';
+import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm,calculationModes,calculationOps,valueDependencies,valueRuleFromForm } from './schema-editor.js';
+import {describeCalculation} from './value-rule-editor.js';
 import { sourceView,fieldExamples,tableView,issueView } from './presentation.js';
 import { brand } from './brand.js';
 
@@ -17,7 +18,7 @@ export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
   uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
-  draft:null,ruleViews:[],fieldTypes,comparators,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
+  draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
  onShow(){this.visible=true;this.perform(async()=>{if(!state.session&&page!=='MP17'&&page!=='MP18')await restore();await this.refresh();});},
  onHide(){this.visible=false;clearTimeout(this.poller);},
@@ -66,7 +67,7 @@ export function createPage(page){return {
   if(['MP03','MP06','MP07'].includes(page)&&state.task){
    if(page==='MP03'&&state.selectedTemplate)this.setData({fields:state.selectedTemplate.schema.fields,name:state.selectedTemplate.name});
    else if(state.session?.status==='WAITING_CONFIRMATION'||state.session?.status==='QUOTABLE'){
-    state.proposal=await api('/tasks/'+state.task.task_id+'/schema-proposal');this.setData({proposal:state.proposal,fields:state.proposal.schema.fields,fieldCards:fieldExamples(state.proposal.schema.fields),
+    state.proposal=await api('/tasks/'+state.task.task_id+'/schema-proposal');this.setData({proposal:state.proposal,fields:state.proposal.schema.fields,fieldCards:fieldExamples(state.proposal.schema.fields),calculationViews:state.proposal.schema.fields.filter(f=>f.value_rule).map(f=>({field_id:f.field_id,label:f.label,summary:describeCalculation(f.value_rule,state.proposal.schema.fields),reason:f.value_rule.reason,mode:f.value_rule.mode})),roundingSummary:{NONE:'不允许舍入',HALF_UP:'中点远离零',HALF_EVEN:'中点取偶'}[state.proposal.schema.rounding],
      ...tableView(state.proposal.preview_records,state.proposal.schema),records:state.proposal.preview_records.map(r=>({...r,values:values(r,state.proposal.schema)}))});}
    if(page==='MP07'&&state.proposal)this.loadEditor(state.proposal.schema,'proposal:'+state.proposal.proposal_id+':'+state.proposal.version);
   }
@@ -132,14 +133,28 @@ export function createPage(page){return {
    state.run=await businessTransport('/corrections/'+authorization.authorization_id+'/runs','POST',{session_id:state.session.session_id,contract_id:p.contract_id,plan_hash:p.plan.plan_hash,quote_id:state.quote.quote_id},this.key('start-correction'));
    this.done('start-correction');remember();await navigate('MP05');return;
   }
+   if(action==='toggle-calculation'){this.setData({calculationOpen:!this.data.calculationOpen});return;}
+   if(action?.startsWith('calc-mode-')){this.setData({calcMode:action.slice(10)});return;}
+   if(action?.startsWith('calc-op-')){this.setData({calcOp:action.slice(8)});return;}
+   if(['calc-target','calc-left','calc-right','calc-guard'].includes(action)){const key={'calc-target':'calcTarget','calc-left':'calcLeft','calc-right':'calcRight','calc-guard':'calcGuard'}[action];this.setData({[key]:id});return;}
+   if(action?.startsWith('rounding-')){const rounding=action.slice(9);if(!['NONE','HALF_UP','HALF_EVEN'].includes(rounding))throw new Error('不支持此舍入策略。');const draft=clone(this.data.draft);draft.rounding=rounding;this.setData(editorView(draft));return;}
+   if(action==='apply-calculation'){
+    const draft=clone(this.data.draft);if(!draft)throw new Error('请先载入规范。');const rule=valueRuleFromForm(draft,this.data,uuid()),target=draft.fields.find(f=>f.field_id===this.data.calcTarget);
+    if(target.value_rule&&!await confirm('替换已设计算规则','只替换本字段草稿规则。提交后须重新分析、采用并确认；历史结果不变。','替换草稿规则'))return;
+    target.value_rule=rule;this.setData({...editorView(draft),notice:'计算规则已加入草稿，服务端仍须核验单位、精度、依赖和预算；未生成或修改任何事实。'});return;
+   }
+   if(action==='clear-calculation'){
+    const draft=clone(this.data.draft),target=draft?.fields.find(f=>f.field_id===id);if(!target?.value_rule)return;
+    if(!await confirm('清除字段计算规则','只移除此草稿规则，提交后须重新分析确认。不会自动删掉其他引用或修改旧结果。','清除此规则'))return;delete target.value_rule;this.setData(editorView(draft));return;
+   }
   if(action==='add-field'||action==='remove-field'||action==='field-up'||action==='field-down'||action?.startsWith('field-toggle-')||action?.startsWith('field-type-')||action==='remove-rule'||action==='add-rule'){
    const draft=clone(this.data.draft);if(!draft)throw new Error('请等待规范加载。');const index=draft.fields.findIndex(f=>f.field_id===id),field=draft.fields[index];
    if(action==='add-field'){if(draft.fields.length>=50)throw new Error('本次规范最多包含 50 个字段。');draft.fields.push({field_id:'field_'+uuid(),label:'新字段 '+(draft.fields.length+1),order:draft.fields.length,type:'TEXT',required:false,nullable:true,unit:null,description:''});}
-   if(action==='remove-field'){if(draft.identity_keys.includes(id))throw new Error('该字段用于识别记录，请通过文字调整说明同时修改识别规则。');draft.fields=draft.fields.filter(f=>f.field_id!==id);}
+   if(action==='remove-field'){if(draft.fields.some(f=>f.field_id!==id&&valueDependencies(f.value_rule).includes(id)))throw new Error('其他已设计算依赖此字段，请先明确调整相应规则。');if(draft.identity_keys.includes(id))throw new Error('该字段用于识别记录，请通过文字调整说明同时修改识别规则。');draft.fields=draft.fields.filter(f=>f.field_id!==id);}
    if(action==='field-up'&&index>0)[draft.fields[index-1],draft.fields[index]]=[draft.fields[index],draft.fields[index-1]];
    if(action==='field-down'&&index>=0&&index<draft.fields.length-1)[draft.fields[index+1],draft.fields[index]]=[draft.fields[index],draft.fields[index+1]];
    if(action?.startsWith('field-toggle-')&&field){const property=action.slice(13);field[property]=!field[property];}
-   if(action?.startsWith('field-type-')&&field){const type=action.slice(11);if(field.text_format&&!['TEXT','ENUM'].includes(type))throw new Error('请先明确清除文本格式，再切换为非文本类型；不会自动丢失已设约束。');field.type=type;delete field.scale;delete field.enum_values;delete field.closed_enum;if(field.type==='ENUM'){field.enum_values=[];field.closed_enum=true;}}
+   if(action?.startsWith('field-type-')&&field){const type=action.slice(11);if(field.value_rule)throw new Error('请先明确清除计算规则，再切换字段类型；不会自动丢失规则。');if(field.text_format&&!['TEXT','ENUM'].includes(type))throw new Error('请先明确清除文本格式，再切换为非文本类型；不会自动丢失已设约束。');field.type=type;delete field.scale;delete field.enum_values;delete field.closed_enum;if(field.type==='ENUM'){field.enum_values=[];field.closed_enum=true;}}
    if(action==='remove-rule')draft.rules.splice(Number(id),1);if(action==='add-rule')draft.rules.push(ruleFromForm(draft,this.data));
    draft.fields.forEach((f,i)=>{f.order=i;});this.setData(editorView(draft));return;
   }

@@ -43,6 +43,7 @@ function nodes(list, scope, component = null, slots = null) {
     }
     if (source.hasAttribute('p:if') && !value(source.getAttribute('p:if'), scope)) continue;
     const tag = source.tagName.toLowerCase();
+    if(tag.startsWith('b-')&&!Object.hasOwn(components,tag))throw new Error('Unregistered native component in preview: '+tag);
     if (tag === 'slot') { if (slots) result.append(nodes(slots.children, slots.scope, slots.component)); continue; }
     if (components[tag]) {
       const props = { title: '', text: '', action: '', itemId: '', variant: '',icon:'',meta:'', disabled: false, loading: false, selected: false, count: 0 };
@@ -134,6 +135,13 @@ window.__preview = {
     field.type='TEXT';delete field.enum_values;delete field.closed_enum;field.text_format={version:'P07-TEXT-FORMAT-1',pattern:variant==='long'?'^[A-Z0-9_-]{1,64}[一-龥]{0,16}[0-9]{2,8}$':'^[A-Z]{2}[0-9]{4}$',max_codepoints:variant==='long'?128:6};
     if(variant==='empty')delete field.text_format;
     current.loadEditor(draft,'format-fixture-'+variant);await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
+  async calculation(mode='DERIVE',id='MP07'){
+    dispose();reset('analysis','calculation');await navigate(id);const instance=current,start=performance.now();
+    while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
+    if(current!==instance||instance.data.loading||instance.data.error)throw new Error('Calculation fixture needs completed native page load.');
+    if(id==='MP07')instance.setData({calculationOpen:true,expandedField:'',calcMode:mode,calcTarget:mode==='DEFAULT'?'fee':'sum',calcLeft:mode==='DEFAULT'?'raw_fee':'price',calcRight:'tax',calcOp:'DECIMAL_ADD',calcGuard:'eligible',calcGuardValue:'true',calcConstant:'0.00',calcMissingText:'原附加费：明确空白',calcReason:mode==='DEFAULT'?'仅明确缺失且批准条件成立时默认':'明确批准原金额与原税费同单位求和'});
+    await new Promise(resolve=>requestAnimationFrame(resolve));
   },
   dispose,
 };

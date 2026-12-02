@@ -1,5 +1,6 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
 import {quotationFixture} from './quotation-fixture.js';
+import {calculationFixture} from './calculation-fixture.js';
 export const state = {};
 export const sampleText = '【合成演示资料，不对应真实人员或交易】\n样例甲，插画组，报名费 29.90 元，2026-10-26。\n样例乙，摄影组，报名费 59.00 元，2026-10-27。\n样例丙，插画组，报名费待确认，2026-10-27。';
 let schema = {
@@ -34,7 +35,7 @@ const registration={schema,records,issue,evidence};
 const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
  state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
-  const fixture=scenario==='quotation'?quotationFixture():registration;
+  const fixture=scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=copy(fixture));
   for (const key of Object.keys(state)) delete state[key];
   const unit = __P07_PROVIDER__ === 'ALIPAY' ? 'CNY_FEN' : 'DOUYIN_DIAMOND';

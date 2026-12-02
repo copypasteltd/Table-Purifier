@@ -1199,6 +1199,7 @@ export interface components {
                 pattern: string;
                 max_codepoints: number;
             };
+            value_rule?: components["schemas"]["ValueRule"];
         };
         SchemaDefinition: {
             /** Format: uuid */
@@ -1745,11 +1746,13 @@ export interface components {
             instruction?: string;
             patch?: {
                 /** @enum {string} */
-                op: "ADD_FIELD" | "UPDATE_FIELD" | "REMOVE_FIELD" | "SET_ROW_KIND" | "SET_RULES";
+                op: "ADD_FIELD" | "UPDATE_FIELD" | "REMOVE_FIELD" | "SET_ROW_KIND" | "SET_RULES" | "SET_ROUNDING";
                 field_id?: string;
                 field?: components["schemas"]["SchemaField"];
                 row_kind?: string;
                 rules?: components["schemas"]["RuleNode"][];
+                /** @enum {unknown} */
+                rounding?: "NONE" | "HALF_UP" | "HALF_EVEN";
             }[];
         } & (unknown | unknown);
         Data19: {
@@ -2274,6 +2277,48 @@ export interface components {
         Response56: {
             request_id: string;
             data: components["schemas"]["Data56"];
+        };
+        ValueExpression: {
+            /** @constant */
+            op: "FIELD";
+            field_id: string;
+        } | {
+            /** @constant */
+            op: "CONST";
+            value: string | number | boolean;
+            /** @enum {unknown} */
+            value_type: "TEXT" | "ENUM" | "INTEGER" | "DECIMAL" | "BOOLEAN";
+            unit: string | null;
+        } | {
+            /** @enum {unknown} */
+            op: "DECIMAL_ADD" | "DECIMAL_SUBTRACT" | "DECIMAL_MULTIPLY" | "DECIMAL_DIVIDE";
+            args: components["schemas"]["ValueExpression"][];
+        };
+        /** @description Host-compiled same-record approved value rule. DERIVE requires referenced inputs; DEFAULT reads an explicit original source field, copying it if present or using a confirmed constant only for verified missing input and a verified true condition. No automatic write/repair. */
+        ValueRule: {
+            /** @constant */
+            version: "P07-VALUE-RULE-1";
+            /** Format: uuid */
+            rule_id: string;
+            reason: string;
+            expression: components["schemas"]["ValueExpression"];
+            /** @constant */
+            mode: "DERIVE";
+        } | {
+            /** @constant */
+            version: "P07-VALUE-RULE-1";
+            /** Format: uuid */
+            rule_id: string;
+            reason: string;
+            expression: components["schemas"]["ValueExpression"];
+            /** @constant */
+            mode: "DEFAULT";
+            source_field_id: string;
+            missing_text: string;
+            when: {
+                field_id: string;
+                equals: string | number | boolean;
+            };
         };
     };
     responses: never;

@@ -37,6 +37,7 @@ export async function validatePackage(store:LocalStore,sessionId:string,result:V
  const json=JSON.parse(files.get('result.json')!.toString('utf8'));
  invariant(contentHash(json.schema)===contentHash(result.schema)&&contentHash(json.records)===contentHash(result.records)&&contentHash(json.issues)===contentHash(result.issues)
   &&contentHash(json.counts)===contentHash(result.counts),'ARTIFACT_CONTENT_MISMATCH','结构化导出内容不符。',422);
+ if(result.valueRuleChecks)invariant(contentHash(json.value_rule_checks)===contentHash(result.valueRuleChecks),'ARTIFACT_VALUE_RULE_MISMATCH','计算规则验收账本与Host记录不符。',422);
  const fields=[...result.schema.fields].sort((a,b)=>a.order-b.order);
  if(v2){const blank=standard.getWorksheet('空白表');
   invariant(blank&&blank.rowCount===1&&blank.columnCount===fields.length,'SCHEMA_EMPTY_TEMPLATE_INVALID','规范表必须包含可直接填入的空白主表。',422);

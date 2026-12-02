@@ -5,7 +5,7 @@ import formats from 'ajv-formats';
 import { PROJECT_ROOT } from './config.js';
 import { AppError } from './errors.js';
 import type { components } from './generated/contracts.js';
-import {extendSchemaContracts} from './schema-contract.js';
+import {assertValueRuleInputBounds,extendSchemaContracts} from './schema-contract.js';
 
 export type Schema=components['schemas'];
 export type RequestCode=Extract<keyof Schema,`Request${string}`>;
@@ -53,6 +53,7 @@ export class Contracts {
     if(Object.keys(values.query).some(key=>!names.has(key)))throw new AppError('INVALID_REQUEST',400,'包含未声明的查询参数。');
   }
   validate<T=unknown>(name:string,value:unknown,server=false):T {
+    try{assertValueRuleInputBounds(name==='ValueExpression'?{value_rule:{expression:value}}:name==='ValueRule'?{value_rule:value}:value);}catch{throw new AppError('VALUE_RULE_COMPLEXITY_EXCEEDED',422,'提交结构或计算表达式超过可验证的复杂度。');}
     const validate=this.validators.get(name);if(!validate)throw new Error('Unknown contract '+name);
     if(!validate(value))throw new AppError(server?'RESPONSE_CONTRACT_FAILED':'INVALID_REQUEST',server?500:400,
       server?'服务响应暂不可用。':'提交内容不符合要求。',server?{}:{violations:validate.errors?.slice(0,12).map(e=>({path:e.instancePath,rule:e.keyword}))});

@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R010",
+  "round": "R011",
   "full_goal_complete": false,
-  "code_baseline": "239af895d7163a278dde2492512c5d0cb93f3754",
+  "code_baseline": "1c0ec1fceb664850a3d3c97c7d07ebd8479290ef",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R010-verification.json",
+  "last_evidence": "R011-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -58,9 +58,11 @@
     {
       "id": "G06",
       "title": "派生值、默认值的批准表达式未接通",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "实现受限可复算表达式与默认规则登记，绑定确认版本并输出完整推导链。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_APPROVED_SAME_RECORD_VALUE_RULES_SUBSET",
+      "evidence": [
+        "R011-verification.json"
+      ],
+      "remaining": "Confirmed versioned same-record expressions/defaults, exact rational arithmetic and explicit rounding, trusted inputs and exact approved absence excerpts, full trace/evidence verification, native approval/editor, nine-file/private-version conservation and paid lifecycle verified locally. Arbitrary code, complex units/date/cross-record rules, semantic fitness, live-model compliance and complete fault/device/scale acceptance remain open."
     },
     {
       "id": "G07",
@@ -86,7 +88,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "R002-verification.json",
-        "R010-verification.json"
+        "R010-verification.json",
+        "R011-verification.json"
       ],
       "remaining": "Six scoped report sections are emitted and independently read back; semantic fitness, rare-field recall and the independent quality dataset remain open."
     },
@@ -95,7 +98,8 @@
       "title": "九文件内容与详细交付合同不同",
       "status": "LOCAL_VERIFIED_SUBSET",
       "evidence": [
-        "R002-verification.json"
+        "R002-verification.json",
+        "R011-verification.json"
       ],
       "remaining": "Empty schema, stable audit sheets, compact provenance, v2 readback and downgrade checks verified locally; advanced decision/semantic relationships depend on G08/G21."
     },
@@ -198,9 +202,11 @@
     {
       "id": "G22",
       "title": "目标修改和规范变更差异预览不足",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "补用途/粒度/规则/删除字段的差异和影响、明确采用；递增目标/计划版本并废弃旧报价。"
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_EXPLICIT_RULE_PATCH_SUBSET",
+      "evidence": [
+        "R011-verification.json"
+      ],
+      "remaining": "Exact value-rule and rounding patches, dependency preservation and pre-adoption full calculation display implemented; complete field/purpose/granularity/deletion/record impact comparison and explicit adoption/repricing tests remain open."
     },
     {
       "id": "G23",
@@ -261,7 +267,8 @@
       "title": "私有规范历史版本查看与复制未完整提供",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_SAVE_VERSION_SUBSET",
       "evidence": [
-        "R010-verification.json"
+        "R010-verification.json",
+        "R011-verification.json"
       ],
       "remaining": "First-save circular foreign-key ordering fixed without weakening constraints, exact format definitions and immutable prior versions verified after result/runtime cleanup. Historical version browse/read/copy endpoints and UI, reuse consent and comprehensive privacy/device acceptance remain open."
     },
@@ -276,7 +283,8 @@
         "R007-verification.json",
         "R008-verification.json",
         "R009-verification.json",
-        "R010-verification.json"
+        "R010-verification.json",
+        "R011-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -510,6 +518,9 @@
       "verification_ids": [
         "V01",
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -533,6 +544,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -546,6 +560,9 @@
       "verification_ids": [
         "V02",
         "V15"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -589,6 +606,9 @@
       "verification_ids": [
         "V02",
         "V12"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -729,6 +749,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1070,6 +1093,9 @@
       "verification_ids": [
         "V01",
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1091,6 +1117,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1103,6 +1132,9 @@
       "verification_ids": [
         "V02",
         "V15"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1143,6 +1175,9 @@
       "verification_ids": [
         "V02",
         "V12"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1273,6 +1308,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {
@@ -1717,6 +1755,9 @@
       "verification_ids": [
         "V01",
         "V02"
+      ],
+      "local_evidence": [
+        "R011-verification.json"
       ]
     },
     {

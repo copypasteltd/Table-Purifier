@@ -26,12 +26,12 @@ export function coverageUsage(result:ValidatedResult){
 
 export function validationSections(result:ValidatedResult){
  const unresolved=result.issues.filter(i=>i.status==='OPEN'&&i.severity==='BLOCKER');
- const ruleIssues=unresolved.filter(i=>/RULE_|INVALID_FIELD|MISSING|FIELD_STATUS|DUPLICATE_IDENTITY|TEXT_FORMAT_/.test(i.code));
+ const ruleIssues=unresolved.filter(i=>/RULE_|INVALID_FIELD|MISSING|FIELD_STATUS|DUPLICATE_IDENTITY|TEXT_FORMAT_|VALUE_RULE_/.test(i.code));
  return {
   schema_fitness:{status:'NOT_INDEPENDENTLY_ASSESSED',basis:'USER_CONFIRMED_SCHEMA',limitations:['Schema validity does not establish semantic fitness or rare-field recall.']},
   information_coverage:{status:'MECHANICAL_LINKAGE_ONLY',source_record_links:sourceRecordLinks(result),limitations:['A read unit or linked excerpt does not prove every important fact was recalled or attached to the correct entity.']},
   rule_validation:{status:ruleIssues.length?'NEEDS_REVIEW':'PASSED_MECHANICAL',rules:result.schema.rules.length,blocking_issue_ids:ruleIssues.map(i=>i.issue_id)},
-  evidence_validation:{status:result.issues.some(i=>i.status==='OPEN'&&/EVIDENCE|TRANSFORM|DERIVATION|SOURCE/.test(i.code))?'NEEDS_REVIEW':'PASSED_MECHANICAL',evidence_count:result.evidence.length,semantic_truth:'NOT_CERTIFIED'},
+  evidence_validation:{status:result.issues.some(i=>i.status==='OPEN'&&/EVIDENCE|TRANSFORM|DERIVATION|SOURCE/.test(i.code))?'NEEDS_REVIEW':'PASSED_MECHANICAL',evidence_count:result.evidence.length,semantic_truth:'NOT_CERTIFIED',...(result.valueRuleChecks?{value_rule_checks:result.valueRuleChecks}: {})},
   source_coverage:{status:result.coverageEntries.every(c=>c.disposition==='READ')?'READ_SCOPE_COMPLETE':'NEEDS_REVIEW',units:coverageUsage(result)},
   candidate_dispositions:{...result.counts,complete:result.counts.total_candidates===result.records.length},
  };

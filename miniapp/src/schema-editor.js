@@ -1,3 +1,5 @@
+import {describeCalculation} from './value-rule-editor.js';
+export {calculationModes,calculationOps,valueDependencies,valueRuleFromForm} from './value-rule-editor.js';
 export const fieldTypes=[{value:'TEXT',label:'文本'},{value:'DECIMAL',label:'精确小数'},{value:'INTEGER',label:'整数'},
  {value:'BOOLEAN',label:'是或否'},{value:'DATE',label:'日期'},{value:'DATETIME',label:'含时区时间'},{value:'ENUM',label:'枚举选项'}];
 export const comparators=[{value:'EQ',label:'等于'},{value:'NE',label:'不等于'},{value:'GT',label:'大于'},
@@ -11,12 +13,13 @@ export function describeRule(rule,fields){const label=id=>fields.find(f=>f.field
  return '('+(rule.args??[]).map(x=>describeRule(x,fields)).join(names[rule.op]??'、')+')';
 }
 export function editorView(schema){return {draft:schema,fields:schema.fields.map(f=>({...f,typeLabel:fieldTypes.find(t=>t.value===f.type)?.label,
- formatPattern:f.text_format?.pattern??'',formatLimit:f.text_format?.max_codepoints??64,formatSummary:f.text_format?'整值格式 '+f.text_format.pattern+' · 最多 '+f.text_format.max_codepoints+' 字符':'未设置格式约束',enumText:(f.enum_values??[]).join('\n')})),ruleViews:schema.rules.map((r,index)=>({index,label:describeRule(r,schema.fields)}))};}
+ calculationSummary:describeCalculation(f.value_rule,schema.fields),hasValueRule:!!f.value_rule,formatPattern:f.text_format?.pattern??'',formatLimit:f.text_format?.max_codepoints??64,formatSummary:f.text_format?'整值格式 '+f.text_format.pattern+' · 最多 '+f.text_format.max_codepoints+' 字符':'未设置格式约束',enumText:(f.enum_values??[]).join('\n')})),ruleViews:schema.rules.map((r,index)=>({index,label:describeRule(r,schema.fields)}))};}
 export function schemaPatch(original,draft){const patches=[];
  for(const field of original.fields)if(!draft.fields.some(f=>f.field_id===field.field_id))patches.push({op:'REMOVE_FIELD',field_id:field.field_id});
  for(const field of draft.fields){const old=original.fields.find(f=>f.field_id===field.field_id);
   if(!old)patches.push({op:'ADD_FIELD',field});else if(JSON.stringify(old)!==JSON.stringify(field))patches.push({op:'UPDATE_FIELD',field_id:field.field_id,field});}
  if(original.row_kind!==draft.row_kind)patches.push({op:'SET_ROW_KIND',row_kind:draft.row_kind});
+ if(original.rounding!==draft.rounding)patches.push({op:'SET_ROUNDING',rounding:draft.rounding});
  if(JSON.stringify(original.rules)!==JSON.stringify(draft.rules))patches.push({op:'SET_RULES',rules:draft.rules});return patches;
 }
 export function ruleFromForm(schema,form){const field=schema.fields.find(f=>f.field_id===form.ruleField);if(!field)throw new Error('请选择条件字段。');

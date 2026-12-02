@@ -24,6 +24,10 @@ MP04/MP16基于服务端当前CHECKOUT提示与重新读取的原单显示收银
 
 MP07在原字段B组件中增加整值格式和长度预算，未设/已有/长格式均可阅读；折叠保留草稿，切换非文本前须明确清除，不静默丢约束。[R010设计收据](<验证记录/ui-design-fidelity-2026-12-02-R010.json>)覆盖204布局场景/62交互，[支付宝编辑](<../media/design-review/MP07-alipay-text-format.png>)与[抖音编辑](<../media/design-review/MP07-douyin-text-format.png>)截图、录屏/GIF与清单已更新。初次新夹具在真实页面完成加载前取draft报错，修正有界等待而非绕过控制器；历史收据不改。所有媒体为明确合成预览，不称模型、真机输入或性能验收。
 
+## 2026-12-02 R011批准计算 / Approved calculations
+
+MP06在采用前完整展示派生／条件默认、批准说明与舍入；MP07折叠表单明确选择依赖、运算、条件、常量、完整缺失摘录和理由，收起保留草稿；替换／移除需确认，删除被依赖字段或切换已有规则目标类型不静默丢定义。[R011设计收据](<验证记录/ui-design-fidelity-2026-12-02-R011.json>)覆盖210布局场景／70交互，新增[支付宝批准](<../media/design-review/MP06-alipay-calculation-approval.png>)、[支付宝派生](<../media/design-review/MP07-alipay-calculation-derive.png>)、[抖音默认](<../media/design-review/MP07-douyin-calculation-default.png>)与录屏/GIF，媒体总计74项。首次启动导航超时未测到场景，保留失败；后续截图复查发现未注册规则组件，原210／70仅检查内存投影不足以证明实际展示。现改用已注册B组件，构建／预览拒绝未知组件，原生模板回归检查每个组件注册，最终设计回归核对DOM中的两条完整规则正文与批准说明后复验通过。合成预览不作模型、真机、键盘或最大规模性能证据，旧收据不改。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

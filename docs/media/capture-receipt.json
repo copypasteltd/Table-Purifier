@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-01T21:51:50.169Z",
+  "captured_at": "2026-12-02T06:26:52.375Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,7 +10,7 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "3cfad56777a921d63beed1e79f681bd0f17393ab98e3e9d9fe2d9be5bfa8e473"
+      "sha256": "866d5164b1e862eddda56770ca57e656899a05bf942c7b4c4204704b705c5b3a"
     },
     {
       "path": "miniapp/src/client.js",
@@ -54,7 +54,11 @@
     },
     {
       "path": "miniapp/src/schema-editor.js",
-      "sha256": "9baad3a4b94124de130c9e02b094909644f4ddbb7456361e316298f05700be87"
+      "sha256": "bf1115fd1563b338ade40bc875408e769fe30f7e6f51b33bcf49330480b31357"
+    },
+    {
+      "path": "miniapp/src/value-rule-editor.js",
+      "sha256": "a66394b80193ebd6d030fffe83f6fe3842d4b4319c1162ce29bc0d1ad8b1bcb4"
     },
     {
       "path": "miniapp/src/brand.js",
@@ -70,11 +74,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "84e4c2408ce7927fbd6464fe93ba50d78644b7a1d363add2216437cb160f4f70"
+      "sha256": "3cb438bf0373aa5303868ec745e70fddfa173f847689b8421be12381d71122a9"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "eb38a72a49560c10a4f1a1ad7a7fd90bcc35c72a3f3bcc22a87e183bead144c1"
+      "sha256": "b6cd301a5c4deb3c9cb465b413492121a77fdd872eb3ac0971d152b021181cea"
     },
     {
       "path": "docs/preview/platform.js",
@@ -83,6 +87,10 @@
     {
       "path": "docs/preview/quotation-fixture.js",
       "sha256": "9c4923b37306886e356b978fc9983eadd018c1d2c445dadabe92458b933959f0"
+    },
+    {
+      "path": "docs/preview/calculation-fixture.js",
+      "sha256": "a2d5174670b62349a08de9a84c4f6525f042203de929ef856f75bb4775d2fc25"
     },
     {
       "path": "docs/preview/build.mjs",
@@ -122,11 +130,11 @@
     },
     {
       "path": "miniapp/src/pages/MP06.xml",
-      "sha256": "9e435cf15dff22bbbd2707d476427d91494356903eefc38ff2e2834e1aa093b2"
+      "sha256": "8af824ce0f58dfaf457d9f1c27d2bf1c02736e918ecc8237b4ae2ca0c7cfde20"
     },
     {
       "path": "miniapp/src/pages/MP07.xml",
-      "sha256": "9fe5f138687124879c6c25b17c4ee18494561a25f6b05032cc23b33c8c7752b9"
+      "sha256": "7e62cfef5f73d2bd7b8144c0d38b6749585d745a908da327d21c3829d3b533d1"
     },
     {
       "path": "miniapp/src/pages/MP08.xml",

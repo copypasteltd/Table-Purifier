@@ -33,6 +33,7 @@ export class DecisionService {
    const issue=await one<{record_id:string|null;field_id:string|null;allowed_decisions:string[];details:{evidence_ids:string[]}}>(tx,'SELECT * FROM p07.issues WHERE id=$1 AND result_id=$2',[decision.issue_id,result.id]);
    invariant(issue&&issue.record_id===decision.record_id&&issue.field_id===decision.field_id&&issue.allowed_decisions.includes(decision.action),'DECISION_NOT_ALLOWED','当前问题不支持此决定。',409);
    const field=binding.content.fields.find(f=>f.field_id===decision.field_id);invariant(field,'DECISION_FIELD_INVALID','所选字段不在规范中。',400);
+   invariant(!field.value_rule||decision.action==='KEEP_UNRESOLVED','VALUE_RULE_OVERRIDE_UNAVAILABLE','计算输出不能直接覆盖，请调整依赖或重新确认规则。',409);
    if(decision.action==='USER_VALUE')validateValue(field,decision.user_value!);
    if(decision.action==='CHOOSE_EVIDENCE')invariant(issue.details.evidence_ids.includes(decision.evidence_id!)&&await one(tx,'SELECT id FROM p07.evidence WHERE id=$1 AND run_id=$2',[decision.evidence_id,id]),'DECISION_EVIDENCE_INVALID','只能选择该问题关联的来源证据。',400);
    affected.add(decision.record_id);fields.add(decision.field_id);

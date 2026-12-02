@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { newId,contentHash } from '../shared/crypto.js';
 import type { Contracts,Schema } from '../shared/contracts.js';
+import {compileValueRules,verifyValueRules,valueWork,type ValueRuleCheck} from './value-rules.js';
 import {compileTextFormat,formatWork} from './text-format.js';
 import { AppError,invariant } from '../shared/errors.js';
 import { allowsConditionalMissing,compileRule,validateSchema,validateValue,type Scalar } from './schema.js';
@@ -17,7 +18,7 @@ export const candidateSchema=z.object({protocol:z.literal('P07-CANDIDATE-1'),sch
 export interface Evidence {evidence_id:string;unit_id:string;excerpt:string;locator:Schema['Locator'];}
 export interface ValidatedResult {schema:Schema['SchemaDefinition'];records:Schema['Record'][];issues:Schema['Issue'][];evidence:Evidence[];
   units:SourceUnit[];counts:Schema['Counts'];coverage:Schema['Coverage'];coverageEntries:{unit_id:string;disposition:'READ'|'UNREADABLE'|'USER_EXCLUDED';reason:string|null}[];
-  quality:'PASSED'|'NEEDS_REVIEW';limitations:string[];contentHash:string;}
+  quality:'PASSED'|'NEEDS_REVIEW';limitations:string[];contentHash:string;valueRuleChecks?:ValueRuleCheck[];}
 
 /** Runs in the trusted Host. Never trust agent-supplied validation.json, dispositions, counts or hashes. */
 export function validateResult(contracts:Contracts,schema:Schema['SchemaDefinition'],units:SourceUnit[],input:unknown,
@@ -63,6 +64,7 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
   };
   const fieldMap=new Map(schema.fields.map(f=>[f.field_id,f]));const rules=schema.rules.map(r=>compileRule(r,schema.fields));
   const formats=new Map(schema.fields.filter(f=>f.text_format).map(f=>[f.field_id,compileTextFormat(f.text_format!)])),work=formatWork();
+  const computations=compileValueRules(schema),calculationWork=valueWork(),valueRuleChecks:ValueRuleCheck[]=[];
   for(const record of records){
     invariant(record.fields.length===schema.fields.length&&new Set(record.fields.map(f=>f.field_id)).size===record.fields.length
       &&record.fields.every(f=>fieldMap.has(f.field_id)),'RECORD_SCHEMA_MISMATCH','记录字段与已确认规范不一致。',422);
@@ -87,12 +89,15 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
         addIssue(record,field.field_id,value.status,'该字段需要确认后才能通过验收。');
       if(value.status==='MISSING'&&value.typed_value!==null)
         addIssue(record,field.field_id,'FIELD_STATUS_MISMATCH','缺失状态不能携带未确认的非空值。');
+      if(value.status==='EXTRACTED'&&value.transform_chain.length)addIssue(record,field.field_id,'TRANSFORM_NOT_DECLARED','原文提取不能携带未经核验的转换链。');
+      if(['DERIVED','DEFAULTED'].includes(value.status)&&!field.value_rule)addIssue(record,field.field_id,'UNVERIFIED_DERIVATION','推导或默认没有绑定已确认规则。');
+      if(value.evidence_ids.some(id=>{const u=unitMap.get(evidenceMap.get(id)!.unit_id)!;return u.readability!=='READABLE'||(u.confidence??1)<0.8;}))addIssue(record,field.field_id,'LOW_CONFIDENCE_SOURCE','当前值或缺失声明的来源不完整或识别置信度不足。');
       if(value.typed_value!==null){
         if(value.status==='USER_PROVIDED'){
           invariant(userValues.has(record.record_id+':'+field.field_id)&&userValues.get(record.record_id+':'+field.field_id)===value.typed_value,
             'USER_VALUE_UNVERIFIED','字段未关联服务端确认的用户输入。',422);
         }else if(value.status==='DERIVED'||value.status==='DEFAULTED'){
-          addIssue(record,field.field_id,'UNVERIFIED_DERIVATION','推导或默认值尚未关联可独立复算的已确认规则。');
+          // Approved calculation declarations are checked after all base fields and record predicates.
         }else if(!value.evidence_ids.length)addIssue(record,field.field_id,'EVIDENCE_REQUIRED','此值缺少可追溯的来源证据。');
         else{
           if(value.raw_text!==null&&!value.evidence_ids.some(id=>evidenceMap.get(id)!.excerpt.includes(value.raw_text!)))
@@ -109,6 +114,11 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
     const values=new Map(record.fields.map(f=>[f.field_id,f.typed_value]));
     for(const [index,rule] of rules.entries()){try{if(!rule(values))addIssue(record,null,'RULE_FAILED_'+index,'记录不符合已确认的跨字段规则。');}
       catch{addIssue(record,null,'RULE_EVALUATION_'+index,'规则无法确定计算，需要人工确认。');}}
+    valueRuleChecks.push(...verifyValueRules(record,computations,issues,userValues,
+      units.every(u=>u.readability==='READABLE'&&(u.confidence??1)>=0.8)&&candidate.coverage.every(c=>c.disposition==='READ'),
+      (ids,exactExcerpt)=>ids.every(id=>{const e=evidenceMap.get(id),u=e?unitMap.get(e.unit_id):null;return !!u&&u.readability==='READABLE'&&(u.confidence??1)>=0.8;})
+        &&(exactExcerpt===undefined||ids.some(id=>evidenceMap.get(id)!.excerpt===exactExcerpt)),
+      calculationWork,(field,code,message)=>{addIssue(record,field,code,message);const issue=issues.find(i=>i.record_id===record.record_id&&i.field_id===field&&i.code===code);if(issue)issue.allowed_decisions=['KEEP_UNRESOLVED'];}));
   }
   if(schema.identity_keys.length){
     const seen=new Map<string,Schema['Record']>();
@@ -128,9 +138,9 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
     unreadable_units:candidate.coverage.filter(c=>c.disposition==='UNREADABLE').length,excluded_units:0,
     scope_sha256:contentHash(units.map(u=>({id:u.unit_id,sha256:u.sha256}))),limitations:candidate.coverage.filter(c=>c.disposition!=='READ').map(c=>c.reason!)};
   const quality=counts.needs_review>0||coverage.unreadable_units>0||issues.some(i=>i.severity==='BLOCKER')?'NEEDS_REVIEW':'PASSED';
-  return {schema,records,issues,evidence,units,counts,coverage,coverageEntries:candidate.coverage,quality,limitations:candidate.limitations,
+  return {schema,records,issues,evidence,units,counts,coverage,coverageEntries:candidate.coverage,quality,limitations:candidate.limitations,...(computations.length?{valueRuleChecks}:{}),
     // P07-CJ1 numbers are exact integers. Coordinates are a geometric decimal
     // projection for hashing only; the public locator keeps its numeric format.
-    contentHash:contentHash({schema,records,issues,evidence:evidence.map(e=>({...e,locator:{...e.locator,
+    contentHash:contentHash({schema,records,issues,...(computations.length?{valueRuleChecks}:{}),evidence:evidence.map(e=>({...e,locator:{...e.locator,
       ...(e.locator.bbox?{bbox:e.locator.bbox.map(n=>String(n))}:{})}})),coverage})};
 }

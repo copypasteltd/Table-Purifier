@@ -12,10 +12,11 @@ beforeAll(async()=>{for(const provider of ['ALIPAY','DOUYIN']){
  const code=await build({stdin:{contents:"export * from './miniapp/src/client.js';export * from './miniapp/src/journal.js';export {createPage} from './miniapp/src/controller.js';",resolveDir:PROJECT_ROOT},bundle:true,write:false,format:'cjs',platform:'neutral',target:'es2017',define:{__P07_PROVIDER__:JSON.stringify(provider)},plugins:[{name:'fixture-config',setup(b){b.onLoad({filter:/config\.generated\.json$/},()=>({contents:JSON.stringify(config),loader:'json'}));}}]});bundles.set(provider,code.outputFiles[0]!.text);
 }});
 function harness(provider:string){
- const storage=new Map<string,any>(),requests:any[]=[];let account=accountA,mode='normal',outcome='COMMITTED',writeCalls=0,loginCalls=0,payCalls=0,storageFail=false;let releaseHeld:(()=>void)|null=null;
+ const storage=new Map<string,any>(),requests:any[]=[];let account=accountA,mode='normal',outcome='COMMITTED',writeCalls=0,loginCalls=0,payCalls=0,storageFail=false,confirmValue=true;let releaseHeld:(()=>void)|null=null;
  const host:any={getSystemInfoSync:()=>({platform:'android',version:'synthetic',SDKVersion:'synthetic'}),
   getStorageSync:(key:any)=>{if(storageFail)throw new Error('synthetic storage read failure');const value=storage.get(typeof key==='string'?key:key.key);return provider==='ALIPAY'?{data:value}:value;},
   setStorageSync:(key:any,data:any)=>{if(storageFail)throw new Error('synthetic storage write failure');storage.set(typeof key==='string'?key:key.key,JSON.parse(JSON.stringify(typeof key==='string'?data:key.data)));},
+  confirm:(p:any)=>p.success({confirm:confirmValue}),showModal:(p:any)=>p.success({confirm:confirmValue}),
   removeStorageSync:(key:any)=>storage.delete(typeof key==='string'?key:key.key),
   getAuthCode:(p:any)=>{loginCalls++;p.success({authCode:'synthetic'});},login:(p:any)=>{loginCalls++;p.success({code:'synthetic'});},
   tradePay:()=>{payCalls++;},requestOrder:()=>{payCalls++;},getOrderPayment:()=>{payCalls++;},
@@ -36,7 +37,7 @@ function harness(provider:string){
    p.success(provider==='ALIPAY'?{status,data:response}:{statusCode:status,data:response});
   }};
  function load(){const module={exports:{} as any},context=createContext({module,exports:module.exports,my:host,tt:host,Uint8Array,Uint32Array,DataView,Date,Math,Set,Map,Promise,encodeURIComponent,setTimeout,clearTimeout});runInContext(bundles.get(provider)!,context);return module.exports;}
- return {load,storage,requests,releaseHeld:()=>releaseHeld?.(),setAccount:(id:string)=>{account=id;},setMode:(m:string)=>{mode=m;},setOutcome:(s:string)=>{outcome=s;},setStorageFail:(v:boolean)=>{storageFail=v;},counts:()=>({writeCalls,loginCalls,payCalls})};
+ return {load,storage,requests,setConfirm:(v:boolean)=>{confirmValue=v;},releaseHeld:()=>releaseHeld?.(),setAccount:(id:string)=>{account=id;},setMode:(m:string)=>{mode=m;},setOutcome:(s:string)=>{outcome=s;},setStorageFail:(v:boolean)=>{storageFail=v;},counts:()=>({writeCalls,loginCalls,payCalls})};
 }
 for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' production request journal and account recovery',()=>{
  it('persists no content and never replays an unknown write after page/restart, only a read and explicit acknowledgement',async()=>{
@@ -102,6 +103,20 @@ for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' production request
   await expect(page.act('field-type-INTEGER','code')).rejects.toThrow();expect(page.data.draft.fields[0].type).toBe('TEXT');expect(page.data.draft.fields[0].text_format).toBeTruthy();
   a.state.task={task_id:newId()};a.state.proposal={version:1};h.setMode('conflict');await expect(page.act('save-schema-edit')).rejects.toThrow();const submitted=h.requests.find(r=>r.url.endsWith('/schema-proposal/revisions'));expect(submitted.data.patch[0].field.text_format).toEqual(page.data.draft.fields[0].text_format);expect(JSON.stringify(submitted.data.patch[0].field)).not.toContain('formatSummary');
   input('text_format_pattern','');await page.act('field-type-INTEGER','code');expect(page.data.draft.fields[0].type).toBe('INTEGER');expect(page.data.draft.fields[0].text_format).toBeUndefined();page.onUnload();
+ });
+ it('edits approved calculation drafts explicitly, preserves dependencies, and submits rule plus rounding without record writes',async()=>{
+  const h=harness(provider),a=h.load();await a.authenticate();const page=a.createPage('MP07');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});
+  const fields:any[]=['a','b','out'].map((field_id,i)=>({field_id,label:field_id,type:'DECIMAL',unit:'元',order:i,required:false,nullable:true,description:'',scale:2}));fields.push({field_id:'guard',label:'guard',type:'BOOLEAN',unit:null,order:3,required:false,nullable:true,description:''});
+  const schema={schema_id:newId(),version:1,origin:'MANUAL',purpose:'合成计算',row_kind:'一项一行',fields,identity_keys:[],rules:[],rounding:'NONE',locale:'zh-CN',timezone:'Asia/Shanghai',export_policy:{version:'1',formula_protection:true,csv_encoding:'UTF-8-BOM',csv_separator:','}};
+  page.loadEditor(schema,'calculation');await page.act('calc-target','out');await page.act('calc-left','a');await page.act('calc-op-DECIMAL_ADD');await page.act('calc-right','b');
+  await expect(page.act('apply-calculation')).rejects.toThrow();page.setData({calcReason:'批准同单位合计'});await page.act('apply-calculation');const rule=page.data.draft.fields[2].value_rule;
+  expect(rule.expression).toEqual({op:'DECIMAL_ADD',args:[{op:'FIELD',field_id:'a'},{op:'FIELD',field_id:'b'}]});expect(h.counts().writeCalls).toBe(0);
+  await expect(page.act('remove-field','a')).rejects.toThrow();await expect(page.act('field-type-TEXT','out')).rejects.toThrow();page.loadEditor(schema,'calculation');expect(page.data.draft.fields[2].value_rule).toEqual(rule);
+  await page.act('rounding-HALF_EVEN');a.state.task={task_id:newId()};a.state.proposal={version:1};h.setMode('conflict');await expect(page.act('save-schema-edit')).rejects.toThrow();
+  const sent=h.requests.find(r=>r.url.endsWith('/schema-proposal/revisions')).data;expect(sent.patch.find((p:any)=>p.op==='UPDATE_FIELD').field.value_rule).toEqual(rule);expect(sent.patch).toContainEqual({op:'SET_ROUNDING',rounding:'HALF_EVEN'});expect(JSON.stringify(sent)).not.toContain('calculationSummary');
+  h.setConfirm(false);await page.act('clear-calculation','out');expect(page.data.draft.fields[2].value_rule).toEqual(rule);h.setConfirm(true);await page.act('clear-calculation','out');expect(page.data.draft.fields[2].value_rule).toBeUndefined();
+  await page.act('calc-mode-DEFAULT');await page.act('calc-guard','guard');page.setData({calcGuardValue:'true',calcMissingText:'a:明确空白',calcConstant:'0.00',calcReason:'仅原值明确缺失并满足条件时默认'});await page.act('apply-calculation');
+  expect(page.data.draft.fields[2].value_rule).toMatchObject({mode:'DEFAULT',source_field_id:'a',when:{field_id:'guard',equals:true},expression:{op:'CONST',value:'0.00',value_type:'DECIMAL',unit:'元'}});page.onUnload();
  });
  it('preserves a version-conflict draft and safe versions without automatic refresh/overwrite',async()=>{
   const h=harness(provider),a=h.load(),page=a.createPage('MP02');page.setData=(patch:any)=>Object.assign(page.data,patch);page.onLoad({});page.setData({text:'UNSAVED_PRIVATE_TEXT'});h.setMode('conflict');

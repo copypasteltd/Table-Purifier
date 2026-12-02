@@ -1,0 +1,482 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R011",
+  "date": "2026-12-02",
+  "baseline": "1c0ec1fceb664850a3d3c97c7d07ebd8479290ef",
+  "phase": "IN_PROGRESS",
+  "scope": "APPROVED_BOUNDED_SAME_RECORD_DERIVATION_DEFAULT_AND_LINEAGE_SUBSET",
+  "checks": [
+    {
+      "command": "initial standalone compiler and integrated prior validation suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "tests_passed": 111,
+      "exit_code": 0
+    },
+    {
+      "command": "first exact value-rule unit suite",
+      "status": "FAILED_TEST_FIXTURES_AND_ORACLE_SIGN_CONVENTION",
+      "exit_code": 1,
+      "tests_passed": 53,
+      "tests_failed": 4,
+      "reason": "Three patch tests mutated input dependency fields but submitted only the unchanged output to a fresh schema. Corrected to patch the actual complete original schema; no compiler checks were weakened. Independent Decimal oracle emitted negative zero while exact output intentionally canonicalizes zero; explicit oracle positive-zero convention added."
+    },
+    {
+      "command": "strict pre-Ajv bounds typecheck during implementation",
+      "status": "FAILED_IMPLEMENTATION_IN_PROGRESS",
+      "exit_code": 2,
+      "reason": "Array guard needed an explicit never-return branch before iterating unknown args; strict compiler settings unchanged."
+    },
+    {
+      "command": "first native approved-rule lifecycle fixture typecheck",
+      "status": "FAILED_TEST_FIXTURE_TYPES",
+      "job_id": "bash-0e5718f613d64a5a",
+      "exit_code": 2,
+      "reason": "Fixture referenced a nonexistent FieldType contract and runView helper; replaced with actual field type and owner-scoped run query."
+    },
+    {
+      "command": "initial native paid calculation publication and private reuse",
+      "status": "FAILED_PRIVATE_SCHEMA_FALSE_POSITIVE",
+      "job_id": "bash-00589cef00f145c7",
+      "exit_code": 1,
+      "tests_passed": 1,
+      "tests_failed": 1,
+      "reason": "Publication/cleanup succeeded but JSON.stringify(value_rule) treated structural boolean true as a customer raw value. Screening now examines content-bearing reason/constants/condition literals/absence markers; boolean syntax and UUIDs are not prose. Added explicit string/narrative leak rejection tests."
+    },
+    {
+      "command": "native paid lifecycle plus private rule privacy after fix",
+      "status": "PASS_EARLIER_SOURCE",
+      "job_id": "bash-76a4ce1062294e35",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 64
+    },
+    {
+      "command": "new exact approved absence test typecheck",
+      "status": "FAILED_TEST_FIXTURE_TYPES",
+      "job_id": "bash-5ff49c10387c4f93",
+      "exit_code": 2,
+      "reason": "Repeated as-never assignment narrowed fixture rule to never; use an explicitly narrowed DEFAULT rule snapshot. Production types and checks unchanged."
+    },
+    {
+      "command": "exact approved absence proof, native editor and paid lifecycle",
+      "status": "PASS_FINAL_HOST_SOURCE",
+      "job_id": "bash-653477b601d44dff",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 94,
+      "value_rule_cases": 63,
+      "client_cases": 29,
+      "native_cases": 2
+    },
+    {
+      "command": "first design audit with initial calculation fixtures",
+      "status": "FAILED_INITIAL_NAVIGATION_TIMEOUT",
+      "job_id": "bash-ff3779edef534f98",
+      "exit_code": 1,
+      "layout_cases": 0,
+      "interaction_regressions": 0,
+      "failures": 1,
+      "browser_closed": true,
+      "reason": "Initial page.goto loopback preview load timed out at 30000ms before any case; retry retained existing assertions/timeouts."
+    },
+    {
+      "command": "first completed calculation design audit",
+      "status": "PASS_LIMITED_PROJECTION_NOT_ACCEPTED_AS_FINAL_RENDER_PROOF",
+      "job_id": "bash-fc05a16df0f943df",
+      "exit_code": 0,
+      "layout_cases": 210,
+      "interaction_regressions": 70,
+      "reason": "Later visual inspection exposed an unregistered b-rule component. The approval regression checked controller projection rather than DOM text, so this pass was insufficient to establish actual rule display."
+    },
+    {
+      "command": "full check before approval render correction",
+      "status": "PASS_PRE_RENDER_CORRECTION_NOT_FINAL_UI_SOURCE",
+      "job_id": "bash-b7d2737b014f41e9",
+      "exit_code": 0,
+      "test_files": 29,
+      "tests_passed": 391,
+      "tests_failed": 0,
+      "tests_skipped": 0
+    },
+    {
+      "check": "visual review and unregistered-component variant check",
+      "status": "DEFECT_FIXED_REVALIDATED",
+      "facts": [
+        "MP06 now uses registered b-status instead of nonexistent b-rule.",
+        "Native build and documentation renderer fail on unknown b-* components; generated-template tests verify every component against usingComponents.",
+        "Final design regression compares both rendered rules including summary and reason, not just controller data.",
+        "Final approval screenshots scroll to actual rule region and have honest viewport dimensions."
+      ]
+    },
+    {
+      "command": "typecheck, native build and component regression after correction",
+      "status": "PASS_FINAL_SOURCE_COMPONENT_GATES",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 6
+    },
+    {
+      "command": "final rendered approval design audit",
+      "status": "PASS_FINAL_UI_SOURCE_PREVIEW_ONLY",
+      "job_id": "bash-7b415c20016a4316",
+      "exit_code": 0,
+      "layout_cases": 210,
+      "interaction_regressions": 70,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "npm run check && npm run build:miniapps after approval render correction",
+      "status": "FAILED_NATIVE_DATABASE_SETUP_TIMEOUT",
+      "job_id": "bash-f799733abf2c4d22",
+      "exit_code": 1,
+      "test_files_passed": 28,
+      "test_files_failed": 1,
+      "tests_passed": 389,
+      "tests_skipped": 2,
+      "reason": "New calculation workflow beforeAll timed out at the unchanged 120000ms hook while initializing project-local native PostgreSQL. Two tests were not executed. This full run is FAILED; cause not established as code or host load. No assertion, timeout or production durability setting was weakened."
+    },
+    {
+      "command": "python -B -X utf8 tests/tools/test_read_document.py && python -B -X utf8 scripts/verify_repository_baseline.py",
+      "status": "PASS",
+      "job_id": "bash-ab4dc30f7a2746a2",
+      "exit_code": 0,
+      "python_tests": 11,
+      "static_baseline_checks": 2382,
+      "static_scope": "STATIC_DOCUMENT_CONTRACT_AND_ARCHIVE_ONLY"
+    },
+    {
+      "command": "npm run docs:capture && npm run docs:media after rendered approval fix",
+      "status": "PASS_FINAL_UI_SOURCE_PREVIEW_ONLY",
+      "job_id": "bash-eb285e5570c04888",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 74,
+      "total_bytes": 16239030,
+      "video_seconds": 84.16,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "npm run docs:verify",
+      "status": "PASS_FINAL_DOCUMENT_SOURCE_AND_MEDIA_IDENTITIES_ONLY",
+      "exit_code": 0,
+      "checks_passed": 2249,
+      "checks_failed": 0
+    },
+    {
+      "check": "owned process inspection after failed full run",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "command": "npm run check && npm run build:miniapps, unchanged final source without concurrent media",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-36f2eae3bc674ca9",
+      "assertions_weakened": false,
+      "timeouts_changed": false,
+      "production_settings_changed": false,
+      "exit_code": 0,
+      "test_files": 29,
+      "tests_passed": 391,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "value_rule_cases": 63,
+      "native_value_rule_cases": 2,
+      "client_cases": 29,
+      "oracle_comparisons": 3714,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1000104,
+      "douyin_bytes": 1006734
+    },
+    {
+      "check": "final compiled Host fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "3b85ae31c44256873d4b1daccb54f410e20a1fc9ec80d4ec3324f67a5634b67f",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned process inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "numbered ledger and final source/generated/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 39
+    }
+  ],
+  "implementation": {
+    "schema_extension_protocol": "P07-SCHEMA-EXTENSION-1",
+    "value_rule_protocol": "P07-VALUE-RULE-1",
+    "modes": [
+      "DERIVE",
+      "DEFAULT"
+    ],
+    "types": [
+      "TEXT",
+      "ENUM",
+      "BOOLEAN",
+      "INTEGER",
+      "DECIMAL"
+    ],
+    "arithmetic": "BOUNDED_EXACT_BIGINT_RATIONAL",
+    "rounding": [
+      "NONE",
+      "HALF_UP",
+      "HALF_EVEN"
+    ],
+    "negative_zero": "CANONICAL_POSITIVE_ZERO",
+    "intermediate_rounding": false,
+    "unapproved_fact_fill": false,
+    "default_requires_exact_approved_absence_excerpt": true,
+    "dynamic_code": false,
+    "depth": 8,
+    "nodes_per_expression": 64,
+    "nodes_per_schema": 1024,
+    "rational_digits": 120,
+    "trace_steps": 256,
+    "work_per_result": 1000000,
+    "work_exhaustion_skips_checks": false,
+    "oracle_comparisons": 3714,
+    "frozen_api_operations": 56,
+    "frozen_contracts_changed": false,
+    "old_migrations_changed": false,
+    "new_migrations": 0
+  },
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_LIVE_MODEL_DEVICES_OR_PERFORMANCE",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R011.json",
+    "layout_cases": 210,
+    "interaction_regressions": 70,
+    "media_files": 74,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 84.16,
+    "older_round_receipts_preserved": true
+  },
+  "remaining": [
+    "Complex or inferred units, date/time and cross-record expressions are unsupported; bounded same-record subset only.",
+    "Semantic suitability of approved defaults, selected absence markers and conditions is not independently certified.",
+    "Live-model rule compliance, important/rare fact recall, native input/accessibility, maximum-scale latency and comprehensive faults remain open.",
+    "G22 full purpose/schema/record impact comparison and G30 historical browse/copy/consent remain open.",
+    "Other gaps and V01-V15 remain in current.json; numbered mappings are not full product acceptance."
+  ],
+  "not_run": [
+    "live Codex/model",
+    "real platform login/payment/refund",
+    "native devices",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 5069,
+      "sha256": "1d775dfb27151603e4183147e6fa9ed2eb6a888f8d17dfd5591cd9bbab1ab18d"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 6086,
+      "sha256": "c3104ed14d66d6cbb856e821968e1935e438dfbeb63633ae888426971a159c01"
+    },
+    {
+      "path": "scripts/generate-contracts.ts",
+      "bytes": 1069,
+      "sha256": "294e01d00b66525d3a117949600cacc07581e67d7ca5bba3caf8beb5595a8b8b"
+    },
+    {
+      "path": "src/shared/contracts.ts",
+      "bytes": 4495,
+      "sha256": "45f5d3fa263bd3594d184f98965fc0298051d66b341c96e9498e69b9a3427ddd"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 294279,
+      "sha256": "54d7e5b89ee538925d151b08c48c9d6a31e76d5b38806dc0bcc5007f5b33b005"
+    },
+    {
+      "path": "src/validation/value-rules.ts",
+      "bytes": 17498,
+      "sha256": "d5f751f958ff6ed093af59052ed6c99751da6c7d984ea0487fddbdfadc759d14"
+    },
+    {
+      "path": "src/validation/schema.ts",
+      "bytes": 10320,
+      "sha256": "e19aff68f9722e68c06528d3ec486b761f265feff7bff3d0d48a3853c71d467d"
+    },
+    {
+      "path": "src/validation/schema-patch.ts",
+      "bytes": 1808,
+      "sha256": "735bf95de0327abc362a8986b5a0cf15239f165d1d897ad1d2ba550e8169fe52"
+    },
+    {
+      "path": "src/validation/result.ts",
+      "bytes": 14288,
+      "sha256": "0e5fe03157bfd5e0a5d4a79122de85147230eecd62f2d1a08d511f0cb843b695"
+    },
+    {
+      "path": "src/validation/lineage.ts",
+      "bytes": 3284,
+      "sha256": "d7243569186f0dde57dab1da6d6981ac4d0cdf64d23dc4ccfaec8fb076f82fd0"
+    },
+    {
+      "path": "src/validation/package.ts",
+      "bytes": 11182,
+      "sha256": "bf2c3ef00ea4d02b858cb7cf872475884cb74056105ce8fa1886b6cd55c4a586"
+    },
+    {
+      "path": "src/storage/artifacts.ts",
+      "bytes": 9012,
+      "sha256": "64150d74840e615608b1aa3b4232e10a997027b48e3d852f8aede1df344834d9"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 28465,
+      "sha256": "bcd0f225dffce354110fe53c9d9680822bd06cca5fe987a422d899c88062b769"
+    },
+    {
+      "path": "src/domain/decision-service.ts",
+      "bytes": 10125,
+      "sha256": "f8dd1489b3cde4d69533bd7d7cf73fbfd88243b8f93b31abae20ec678053cfdc"
+    },
+    {
+      "path": "src/domain/library-service.ts",
+      "bytes": 10913,
+      "sha256": "1e28e3b1d8edf7f82fb2be9b4c3b3193f08711e93160a931ea6204c98b1d7c89"
+    },
+    {
+      "path": "src/agent/runner.ts",
+      "bytes": 12321,
+      "sha256": "375f730a3c0c4cb23d553689b30881f5e95cf4c759ea4e941514628f17ef8f6f"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6135,
+      "sha256": "5a07779d3f3923fc3dd2d359a4c1e098c380bec1c8f9a58f8520936c858b8193"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 48745,
+      "sha256": "866d5164b1e862eddda56770ca57e656899a05bf942c7b4c4204704b705c5b3a"
+    },
+    {
+      "path": "miniapp/src/schema-editor.js",
+      "bytes": 3761,
+      "sha256": "bf1115fd1563b338ade40bc875408e769fe30f7e6f51b33bcf49330480b31357"
+    },
+    {
+      "path": "miniapp/src/value-rule-editor.js",
+      "bytes": 4900,
+      "sha256": "a66394b80193ebd6d030fffe83f6fe3842d4b4319c1162ce29bc0d1ad8b1bcb4"
+    },
+    {
+      "path": "miniapp/src/pages/MP06.xml",
+      "bytes": 2285,
+      "sha256": "8af824ce0f58dfaf457d9f1c27d2bf1c02736e918ecc8237b4ae2ca0c7cfde20"
+    },
+    {
+      "path": "miniapp/src/pages/MP07.xml",
+      "bytes": 11886,
+      "sha256": "7e62cfef5f73d2bd7b8144c0d38b6749585d745a908da327d21c3829d3b533d1"
+    },
+    {
+      "path": "scripts/build-miniapps.ts",
+      "bytes": 7607,
+      "sha256": "d191e4bca8d834a57ce6fd4e1e4fcfe440896e4ebdff9789858b6df3aca3f0d9"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 23047,
+      "sha256": "e53b17aa1cccdf935febda820dc7a081b40b0fcaa69f5edb4e8c38206984c553"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 12625,
+      "sha256": "f64cd8d3f7220e854955e4aae0c548a30f98f4a20d656c0782ee51396a479b1e"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 17921,
+      "sha256": "36affeed173bac5307aed32af435e5cff8720457d7a5b4480e06012af48c9634"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 12806,
+      "sha256": "3cb438bf0373aa5303868ec745e70fddfa173f847689b8421be12381d71122a9"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 15098,
+      "sha256": "b6cd301a5c4deb3c9cb465b413492121a77fdd872eb3ac0971d152b021181cea"
+    },
+    {
+      "path": "docs/preview/calculation-fixture.js",
+      "bytes": 2763,
+      "sha256": "a2d5174670b62349a08de9a84c4f6525f042203de929ef856f75bb4775d2fc25"
+    },
+    {
+      "path": "tests/unit/value-rules.test.ts",
+      "bytes": 24447,
+      "sha256": "cac9b5077e17e694df1e0bc4846d56ec3f851f5e28c61c99052c4e9a0589dafc"
+    },
+    {
+      "path": "tests/unit/miniapp.test.ts",
+      "bytes": 6885,
+      "sha256": "fef5a9cc9fcf1c6e8367ab23f38a33c47dc01c9b314ceedc28964dea1e2bb72e"
+    },
+    {
+      "path": "tests/unit/request-recovery-client.test.ts",
+      "bytes": 19763,
+      "sha256": "1c736dccd5936cc08fe8282d53f0fd9b253021f359a128f36e59d81c65f630e7"
+    },
+    {
+      "path": "tests/integration/value-rules-workflow.test.ts",
+      "bytes": 17719,
+      "sha256": "833a546d2f0485e15c6b210fa57bd00842d85f738548ace7864a6c2304133893"
+    },
+    {
+      "path": "tests/tools/test_read_document.py",
+      "bytes": 8104,
+      "sha256": "dbefeab835f1d8b65b22f3b7f888f55e68d43fca5caf303ae8aa9610fd8520d7"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 52936,
+      "sha256": "f2e6c079913facd553e4e44a8b9abd256b7f4196e235ed3d650918d7da4553b4"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 52939,
+      "sha256": "541b6b786b220e4a8b2baea78006e00f584af622cb64b1f95ae2be16d6740047"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 20298,
+      "sha256": "d5e58bed56f91d61e3a81eb67203366ca1bfd5e5cde1e0caaea7e07640f614c6"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 31960,
+      "sha256": "9257342fd9b0f0faaec26c06ae28098e4324cb6af0ea1c2c9c3712aa2290a1f3"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-02-R011.json",
+      "bytes": 124001,
+      "sha256": "cd288e46b4c6b8b9140adfff93f3e0adb48854755ec4b60847fb86e9232c04a0"
+    }
+  ]
+}

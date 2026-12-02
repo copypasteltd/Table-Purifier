@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-02 — R011批准派生与条件默认 / Approved derivations and conditional defaults
+
+- 非冻结字段value_rule与SET_ROUNDING补丁绑定现有采用/确认合同。Host以有界BigInt有理数独立复算同记录表达式，严格单位与显式目标精度，舍入不发生在中间节点；无eval、浮点货币或补造依赖。
+  The additive value_rule contract and explicit SET_ROUNDING patch bind existing adoption/confirmation hashes. Host recomputes bounded same-record expressions with exact rational BigInt arithmetic, strict units and explicit target precision; no intermediate rounding, eval, floating money or fabricated dependencies.
+- DEFAULT须可靠原输入明确缺失、完整可读范围、可信条件及批准missing_text与证据完整摘录逐字一致；原值0/false先复制。状态/版本/证据并集/上游完整链须一致，失败原值保留待核，计算输出不能直接人工覆盖。
+  Defaults require verified missing originals, fully readable scope, reliable conditions and an exact approved absence excerpt. Zero/false remain facts. Status/version/evidence union and full upstream paths must agree; failures preserve candidates for review and direct calculated-output overrides are refused.
+- MP06采用前展示全部计算和舍入，MP07明确编辑/清除/替换与依赖保护；九文件/数据库/私有规范保留规则与推导链。修复私有规则布尔结构误判正文，保留说明/常量泄漏检查。
+  MP06 shows every rule and rounding before adoption; MP07 edits/removes/replaces explicitly with dependency guards. Nine-file delivery, database and private schemas preserve rules/lineage. Private-schema screening excludes boolean syntax false positives without allowing facts in narrative/constants.
+- 独立有限算术oracle核对3714组合，精确缺失依据、篡改、预算、实付发布清理与双端回归通过；210布局/70交互及新截图/录屏/GIF仅为合成源码预览。早期测试类型、隐私误判和设计初载超时保留失败；截图复查发现未注册组件导致规则正文未渲染，现以注册组件、构建/预览硬门禁及实际DOM文字检查修复。整轮最终结果另见R011验证记录。
+  A bounded independent arithmetic oracle checks 3,714 combinations alongside absence-proof/tamper/budget/native paid-lifecycle/client tests. The 210-layout/70-interaction audit and refreshed screenshots/video/GIF are synthetic source previews only; early type/privacy/navigation failures remain recorded. Visual review exposed an unregistered component hiding rule text; registered components, hard build/preview gates and actual DOM-text checks now prevent it. Final full-round checks are reported separately.
+- 冻结API/Skill/旧迁移原字节不改；真实模型、业务适合性、设备/最大规模性能与完整G06/G30验收未关闭，无部署或启售。
+  Sealed API/Skill/migrations remain unchanged; live-model, semantic fitness, native/performance and complete G06/G30 acceptance remain open, with no deployment or sales.
+
 ### 2026-12-02 — R010有界文本格式与规范守恒 / Bounded text formats and schema conservation
 
 - 非冻结现行合同新增版本化SchemaField.text_format，运行Ajv与生成类型同源叠加，冻结DEV3/Skill/旧迁移不改。TEXT/ENUM整值Unicode-scalar DP匹配不执行用户正则，受语法、原子、长度及单次/整批工作预算限制；不支持表达式在采用/确认前拒绝。

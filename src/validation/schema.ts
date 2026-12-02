@@ -1,5 +1,6 @@
 import { Decimal } from 'decimal.js';
 import type { Schema } from '../shared/contracts.js';
+import {compileValueRules} from './value-rules.js';
 import {compileTextFormat,type FormatWork} from './text-format.js';
 import { invariant } from '../shared/errors.js';
 
@@ -47,6 +48,7 @@ export function validateSchema(schema:Schema['SchemaDefinition']):void {
   invariant(schema.export_policy.formula_protection,'FORMULA_PROTECTION_REQUIRED','导出必须启用公式注入防护。',422);
   try{new Intl.DateTimeFormat(schema.locale,{timeZone:schema.timezone});}catch{invariant(false,'INVALID_LOCALE','规范的语言或时区无效。',422);}
   for(const rule of schema.rules)compileRule(rule,schema.fields);
+  compileValueRules(schema);
 }
 /** Conditional absence is allowed only when every explicit condition is false. */
 export function allowsConditionalMissing(schema:Schema['SchemaDefinition'],field:Field,values:ReadonlyMap<string,Scalar>):boolean {
