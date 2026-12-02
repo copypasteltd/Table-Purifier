@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R021多笔退款汇总与金额守恒 / Multi-refund overview and exact accounting
+
+- Order附加独立版本refund_summary，单SQL快照读取全部原请求／退款账本／订单计数；逐状态与金额分开，最后成功不会隐藏其他UNKNOWN／处理中请求。0026只增查询索引，冻结合同、旧迁移与历史证据不改。
+  Order gains an additive versioned refund_summary from one SQL snapshot of all original requests, refund ledger and order counters. Status and amount progress are distinct; last success cannot hide unknown/processing work. Migration 0026 adds indexes only, preserving frozen contracts, old migrations and evidence.
+- Host按原单位BigInt核成功请求＝ledger＝已退、未决＝占额及总额边界；不守恒只待对账／撤权，不补猜金额。新退款、首次submit、终态结算、收银／新生产重核；未实付报价不显示可退余额。
+  Host uses exact original-unit BigInt checks for successful requests = ledger = refunded, unresolved requests = occupancy and original amount bounds. Inconsistency requires reconciliation/revocation without inventing money; new refund/submit/settlement/checkout/new production recheck. Unverified quotations are not refundable balances.
+- 双端订单页展示原单位已退／未决占额／可退余额及各请求状态条数，部分与整单退款明确区分；非法摘要或刷新失败不沿旧许可发退款，仍需原服务端action与明确原生确认。
+  Both native order pages show exact refunded/reserved/available amounts and request counts, distinguishing partial from full original refund. Invalid summaries or refresh failure cannot reuse stale refund permissions; original server action and explicit native confirmation remain required.
+- 本地新增12项原生DB、14项双端、5项有限域策略测试，原退款回归通过。一次真实占额损坏测试发现拒首次submit后未存待对账，已修且金额不动；夹具adapter缺方法type错误、编辑定位／搜索错误和源码变更后的设计重跑如实留证。
+  Local evidence adds 12 native-database, 14 native-client and five finite-domain policy cases alongside original-refund regressions. A corrupt-occupancy test found a missing durable reconciliation flag after safely refusing first submit; fixed without changing funds. Fixture adapter type failures, edit/search mistakes and source-matched design reruns remain recorded.
+- 358布局／256交互、截图／录屏／GIF与摘要按最终源码更新，仅为合成预览。整轮退出码见R021记录；每日账单、运营补偿、FAILED后新正事实、真实通道／真机和全故障／长稳仍未完成，无部署、定时任务、提审或启售。
+  Final-source 358-layout/256-interaction evidence and screenshots/video/GIF digests remain synthetic previews only. Full checks and exit codes are in R021; daily bills, operator compensation, new positives after FAILED, live channels/devices and exhaustive faults/stability remain open, without deployment, scheduled tasks, submission or sales.
+
 ### 2026-12-03 — R020原退款查询退避与终态保护 / Durable original-refund polling and terminal protection
 
 - 前向0025增加不可变原退款请求身份／金额／单位与首次submit标记，refund查询代次／inflight／next_at／固定错误码／有限失败数。模糊提交后只query原merchant_ref，旧作业重领也不再外写退款。

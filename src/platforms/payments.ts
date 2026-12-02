@@ -1,3 +1,4 @@
+import {readRefundSummary} from '../domain/refund-summary.js';
 import {executeOriginalRefund} from './original-refund.js';
 import {latestPaymentPoll,pollClock,paymentQueryDelayMs,PAYMENT_POLL,paymentPollError,DurablePaymentQueryFailure,type PaymentPollToken} from './payment-polling.js';
 import type { Database,Transaction } from '../db/database.js';
@@ -23,7 +24,7 @@ export class PaymentService {
   const contract=await get<ContractRow>(tx,'processing_contracts',initial.contract_id);const task=await get<TaskRow>(tx,'tasks',contract.task_id,true);
   const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);const order=await get<OrderRow>(tx,'orders',id,true);return {order,session,task,contract};}
  private async assertCheckout(tx:Transaction,actor:Actor,context:Awaited<ReturnType<PaymentService['lockOriginalOrder']>>){
-  const {order,session,contract,task}=context;
+  const {order,session,contract,task}=context;const refunds=await readRefundSummary(tx,order.id);invariant(refunds.summary.consistent&&!refunds.summary.reconciliation_required,'CHECKOUT_UNAVAILABLE','原退款范围需要核对，不能重新收银。',409);
   invariant(bodyOrigin(actor,order),'ORIGIN_MISMATCH','请在原平台打开收银。',403);
   invariant(!order.retired_at&&!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'
    &&(session.idle_expires_at?.getTime()??Infinity)>Date.now()&&!['CONFIRMED','CLOSED','FAILED'].includes(order.payment_status)

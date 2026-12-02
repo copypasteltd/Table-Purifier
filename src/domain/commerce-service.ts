@@ -5,6 +5,8 @@ import {assertSameExecution,frozenComputeLimit} from '../shared/execution.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { contentHash,newId } from '../shared/crypto.js';
 import { invariant,notFound,AppError } from '../shared/errors.js';
+import {readRefundSummary,syncRefundSummary} from './refund-summary.js';
+import type {RefundSummary} from '../shared/refund-summary.js';
 import {settleUnfulfilledOrder} from './order-expiry.js';
 import { calculateQuote } from '../shared/pricing.js';
 import type { PaymentFact,Platforms } from '../platforms/types.js';
@@ -102,6 +104,7 @@ export class CommerceService {
   }
   /** Action projection is a hint only; checkout always repeats its final transactional gate. Reads survive revocation. */
   async currentOrderView(tx:Transaction,actor:Actor,row:OrderRow):Promise<Schema['Order']>{
+    const snapshot=await readRefundSummary(tx,row.id),summary=snapshot.summary;row={...snapshot.order,refund_status:summary.status,reconciliation_required:summary.reconciliation_required};
     let checkout=false;
     if(['NOT_CREATED','PENDING'].includes(row.payment_status)&&!row.retired_at&&!row.reconciliation_required&&row.refunded_minor+row.refund_reserved_minor===0){
       try{
@@ -116,9 +119,9 @@ export class CommerceService {
     }
     const original=await get<ContractRow>(tx,'processing_contracts',row.contract_id),task=await get<TaskRow>(tx,'tasks',original.task_id),session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id),plan=await get<PlanRow>(tx,'execution_plans',original.confirmed_plan_id);
     const canRun=!row.retired_at&&!row.reconciliation_required&&row.payment_status==='CONFIRMED'&&row.refund_status==='NONE'&&row.refunded_minor+row.refund_reserved_minor===0&&!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'&&(session.idle_expires_at?.getTime()??0)>Date.now()&&task.current_plan_id===plan.id&&plan.status==='CONFIRMED'&&task.current_source_set_id===original.source_set_id&&task.goal_version===original.goal_version;
-    return this.orderView(row,checkout,canRun);
+    return this.orderView(row,checkout,canRun,summary);
   }
-  orderView(row:OrderRow,checkoutAllowed=false,runAllowed=false):Schema['Order']{return {order_id:row.id,contract_id:row.contract_id,version:row.version,
+  orderView(row:OrderRow,checkoutAllowed=false,runAllowed=false,summary?:RefundSummary):Schema['Order']{return {...(summary?{refund_summary:summary}:{}),order_id:row.id,contract_id:row.contract_id,version:row.version,
     amount:{amount_minor:row.amount_minor,amount_unit:row.amount_unit,provider:row.provider,sku_id:row.sku_id},payment_status:row.payment_status,
     refund_status:row.refund_status,fulfillment_status:row.fulfillment_status,refunded_minor:row.refunded_minor,updated_at:row.updated_at.toISOString(),
     allowed_actions:[action('CHECKOUT','去付款',checkoutAllowed&&['NOT_CREATED','PENDING'].includes(row.payment_status),'PAYMENT_UNAVAILABLE'),
@@ -150,6 +153,7 @@ export class CommerceService {
     invariant(order.payment_status==='CONFIRMED','PAYMENT_NOT_CONFIRMED','原平台尚未确认付款，暂不能退款。');
     const active=await one<RunRow>(tx,"SELECT * FROM p07.runs WHERE contract_id=$1 AND execution_status IN ('QUEUED','RUNNING')",[order.contract_id]);
     invariant(!active,'RUN_ACTIVE','请先停止正在生产的任务，再申请退款。');
+    const {summary}=await readRefundSummary(tx,id);invariant(summary.consistent&&!summary.reconciliation_required,'REFUND_RECONCILIATION_REQUIRED','原退款请求、账本或占额需要核对，暂不能增加退款。',409);
     const amount=body.amount_minor??order.amount_minor-order.refunded_minor-order.refund_reserved_minor;
     invariant(amount>0&&amount<=order.amount_minor-order.refunded_minor-order.refund_reserved_minor,'REFUND_AMOUNT_INVALID','退款金额超过可退余额。',400);
     const op=await operation(tx,actor.owner,'REFUND'),refundId=newId();
@@ -157,7 +161,7 @@ export class CommerceService {
       amount_minor:amount,amount_unit:order.amount_unit,status:'REQUESTED',reason:body.reason,operation_id:op});
     await tx.query("UPDATE p07.orders SET refund_reserved_minor=refund_reserved_minor+$2,refund_status='REQUESTED',version=version+1,updated_at=now() WHERE id=$1",[id,amount]);
     await tx.query('UPDATE p07.entitlement_grants SET revoked_at=now() WHERE order_id=$1',[id]);
-    await enqueue(tx,actor.owner,'REFUND','refund:'+refundId,{refund_id:refundId},op);
+    await enqueue(tx,actor.owner,'REFUND','refund:'+refundId,{refund_id:refundId},op);await syncRefundSummary(tx,id);
     return {operation:operationView(await get<OperationRow>(tx,'operations',op)),refund:{refund_id:refundId,order_id:id,status:'REQUESTED' as const,
       amount:{amount_minor:amount,amount_unit:order.amount_unit,provider:order.provider,sku_id:order.sku_id},operation_id:op,retry_of:null}};
   }
@@ -173,6 +177,7 @@ export class CommerceService {
     invariant(contract.task_id===id&&task.current_plan_id===plan.id&&plan.status==='CONFIRMED'&&plan.plan_sha256===body.confirmed_plan_hash
       &&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'&&(session.idle_expires_at?.getTime()??0)>Date.now(),'PLAN_STALE','方案或会话阶段已变化。');
     const correction=order.contract_id!==contract.id?await one(tx,"SELECT id FROM p07.correction_authorizations WHERE contract_id=$1 AND original_order_id=$2 AND status='APPROVED' AND expires_at>now() AND plan_sha256=$3",[contract.id,order.id,plan.plan_sha256]):null;
+    const refundScope=await readRefundSummary(tx,order.id);invariant(refundScope.summary.consistent&&!refundScope.summary.reconciliation_required,'PAYMENT_REQUIRED','原退款账本或占额需要核对，暂不能生产。',403);
     invariant(!order.retired_at&&!order.reconciliation_required&&(order.contract_id===contract.id||!!correction)&&order.payment_status==='CONFIRMED'&&order.amount_minor>0&&order.refunded_minor+order.refund_reserved_minor===0,
       'PAYMENT_REQUIRED','只有原平台服务端确认实付后才可批量产出。',403);
     const grant=await one<{id:string}>(tx,"SELECT id FROM p07.entitlement_grants WHERE contract_id=$1 AND order_id=$2 AND kind='PAID' AND revoked_at IS NULL AND (expires_at IS NULL OR expires_at>now())",[contract.id,order.id]);

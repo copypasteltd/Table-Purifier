@@ -1,4 +1,5 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
+import {refundSummaryFixture} from './refund-summary-fixture.js';
 import {issueScopeFixture,issueScopeContext,issueScopePreview} from './issue-review-fixture.js';
 import {bulkSessionId,bulkOptionsFixture,bulkPreviewFixture} from './bulk-decision-fixture.js';
 import {recordQueryRunId,normalizeRecordFixture,recordSearchFixture,recordQueryReceipt} from './record-query-fixture.js';
@@ -63,7 +64,7 @@ export function reset(stage = 'empty',scenario='registration') {
     run: { run_id: recordQueryRunId, version: 1, execution_status: 'RUNNING', stage: 'AGENT_BATCH', quality_status: 'NEEDS_REVIEW', result_version: null },
     template: privateSchemas.head, binding: null, contract: null,
   };
-  created = analysis = batch = 0;
+  database.order=refundSummaryFixture(database.order);created = analysis = batch = 0;
   if (stage !== 'empty') {
     state.session = copy(database.session);
     if (stage !== 'ready') {
@@ -86,9 +87,10 @@ export function reset(stage = 'empty',scenario='registration') {
   if (state.session) state.session = copy(database.session);
   state.capability = { commercial_enabled:true,flags: { agent: true, file_input: false, template_input: false, export: true, paid_batch: true } };
 }
+export function setRefundFixture(variant){database.order=refundSummaryFixture(database.order,variant);state.order=copy(database.order);state.orderRecoveryStatus='PAID_OR_REFUND';}
 function complete() {
   database.session.status = 'CLOSED'; database.run.execution_status = 'SUCCEEDED'; database.run.stage = 'PUBLISHED'; database.run.result_version = 1;
-  database.order.allowed_actions[0].enabled=false;database.order.payment_status = 'CONFIRMED'; database.order.fulfillment_status = 'DELIVERABLE';
+  database.order.allowed_actions[0].enabled=false;database.order.payment_status = 'CONFIRMED'; database.order.fulfillment_status = 'DELIVERABLE';database.order=refundSummaryFixture(database.order);
   database.task.current_run_id = recordQueryRunId; database.task.current_result_version = 1;
   database.task.sources.forEach(s => { s.status = 'PURGED'; });
   state.task = copy(database.task); state.run = copy(database.run); state.order = copy(database.order); state.resultSchema = copy(schema);

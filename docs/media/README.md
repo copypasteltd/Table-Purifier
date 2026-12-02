@@ -22,6 +22,16 @@
 
 Before captures use the actual initial source with the same synthetic quotation fixture as the after captures. Reference aspect ratios are preserved; comparisons do not claim pixel equivalence or native-device acceptance. All additional images are included in the media manifest.
 
+## 多笔退款原单位摘要 / Original-unit refund summaries
+
+| 合成场景 / Synthetic state | 支付宝 / Alipay | 抖音 / Douyin |
+| --- | --- | --- |
+| 部分已退，非整单 / Partial, not full | [原生源码预览](<design-review/MP16-alipay-refund-partial.png>) | [原生源码预览](<design-review/MP16-douyin-refund-partial.png>) |
+| 仍有未知占额 / Unresolved original reservation | [原生源码预览](<design-review/MP16-alipay-refund-unknown.png>) | [原生源码预览](<design-review/MP16-douyin-refund-unknown.png>) |
+| 记录待核对，不猜余额 / Reconciliation required | [原生源码预览](<design-review/MP16-alipay-refund-unverified.png>) | [原生源码预览](<design-review/MP16-douyin-refund-unverified.png>) |
+
+R021保持原B样式，以原单位和请求条数解释已退／占额／余额，录屏追加三种状态；不是平台真实退款凭证或真机截图。[实现与边界](<../实施/多笔退款汇总与金额守恒.md>) · [最终设计核验](<../实施/验证记录/ui-design-fidelity-2026-12-03-R021.json>)。All original-order amounts, statuses and callbacks shown here are explicit synthetic fixtures.
+
 ## 流程与依据 / Workflow and evidence
 
 ![合成流程 GIF / Synthetic workflow](walkthrough.gif)

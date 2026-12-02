@@ -12,6 +12,7 @@ import {recordQueryAction,refreshRecordQuery,resetRecordQuery} from './record-qu
 import {recordQueryView,queryBody,recordDispositions} from './record-query-view.js';
 import {privateSchemaAction} from './private-schema-actions.js';
 import {appliedPrivateView} from './private-schema-view.js';
+import {refundSummaryView} from './refund-summary-view.js';
 import {originalOrderRecovery} from './order-recovery-view.js';
 import {changeView} from './schema-change-view.js';
 import {describeCalculation} from './value-rule-editor.js';
@@ -26,7 +27,7 @@ const writable=()=>state.session&&['READY_FOR_INPUT','INPUT_RECEIVED','WAITING_C
 function values(record,schema){return record.fields.map(f=>({id:f.field_id,label:schema?.fields.find(x=>x.field_id===f.field_id)?.label??f.field_id,value:f.typed_value===null?'—':String(f.typed_value),status:f.status,evidence:f.evidence_ids}));}
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
- data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,canRun:false,orderRecovery:null,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
+ data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,canRun:false,canRefund:false,refundSummary:null,orderRecovery:null,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
   scopedIssue:false,reviewRuleOpen:false,reviewContext:null,reviewText:'',reviewPreview:null,reviewAcknowledged:false,bulkOpen:false,bulkOptions:[],bulkOption:null,bulkAction:'',bulkValue:'',bulkPreview:null,bulkAcknowledged:false,queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',searchFieldsOpen:false,recordSearchFields:[],queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordDispositions,matchedRecords:null,selectedColumns:0,selectedColumnLabels:'',templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   change:null,changeAcknowledged:false,expandedChange:'',revisionGoal:'',revisionGoalDirty:false,draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
@@ -55,6 +56,7 @@ export function createPage(page){return {
   if(!state.task){const goal=state.draftGoal??this.data.goal;state.task=await this.write('create-task','/tasks',{mode:this.data.mode,client_request_id:this.key('task-request'),agent_session_id:state.session.session_id,...(goal?{optional_goal:goal}:{})});state.draftGoal='';remember();}return refreshTask();},
  async readOriginalRecovery(){this.setData({orderRecovery:null,canCheckout:false,canRun:false});if(state.order)this.setData({orderRecovery:originalOrderRecovery(await businessTransport('/orders/'+state.order.order_id+'/recovery'),state.order.order_id)});},
  async refresh(){
+   if(page==='MP16')this.setData({canRefund:false,refundSummary:null,canCheckout:false,canRun:false});
    await authenticate();
    if(this.scopeOwner&&this.scopeOwner!==state.accountId){this.reviewKey=null;this.reviewEpoch=(this.reviewEpoch??0)+1;this.route={};this.pendingKeys={};this.editorKey=null;this.originalSchema=null;this.localFile=null;this.lastDownload=null;this.issueKey=null;this.schemaRun=null;this.recordQueryKey=null;this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;
     const cleared=Object.fromEntries(Object.entries(this.data).map(([key,value])=>[key,Array.isArray(value)?[]:typeof value==='boolean'?false:typeof value==='string'?'':null]));
@@ -118,7 +120,7 @@ export function createPage(page){return {
   if(page==='MP13'){const r=await api('/tasks?limit=20');this.setData({tasks:r.items,nextCursor:r.next_cursor});}
   if(page==='MP14'){const r=await api('/private-templates?limit=20'+(this.data.name?'&query='+encodeURIComponent(this.data.name):''));this.setData({templates:r.items,nextCursor:r.next_cursor});}
   if(page==='MP15'){const r=await api('/orders?limit=20');this.setData({orders:r.items,nextCursor:r.next_cursor});}
-  if(page==='MP16'&&state.order){state.order=await api('/orders/'+state.order.order_id);await this.readOriginalRecovery();this.setData({order:state.order,canRun:runEnabled(state.order),canCheckout:checkoutEnabled(state.order),tradeUnavailable:['NOT_CREATED','PENDING'].includes(state.order.payment_status)&&!checkoutEnabled(state.order),paymentLabel:labels[state.order.payment_status],refundLabel:labels[state.order.refund_status],fulfillmentLabel:labels[state.order.fulfillment_status]});}
+  if(page==='MP16'&&state.order){state.order=await api('/orders/'+state.order.order_id);await this.readOriginalRecovery();this.setData({order:state.order,refundSummary:refundSummaryView(state.order),canRefund:refundSummaryView(state.order).canRefund,canRun:runEnabled(state.order),canCheckout:checkoutEnabled(state.order),tradeUnavailable:['NOT_CREATED','PENDING'].includes(state.order.payment_status)&&!checkoutEnabled(state.order),paymentLabel:labels[state.order.payment_status],refundLabel:labels[state.order.refund_status],fulfillmentLabel:labels[state.order.fulfillment_status]});}
   if(page==='MP17'){this.setData({policy:await api('/privacy/policies?environment='+env.provider+'_'+env.os,'GET',null,null,true)});
    const deletionId=this.data.deletion?.deletion_request_id??deletionReference();if(deletionId)this.setData({deletion:await api('/data-deletion-requests/'+deletionId)});}
   if(page==='MP18'&&state.correction)this.setData({category:'平台纠错',notice:'请说明原资料中的遗漏或错误，并选择是否授权售后限时核对当前任务。审核只覆盖已确认的原资料纠错范围。'});
@@ -355,7 +357,7 @@ export function createPage(page){return {
    await this.write('cancel','/runs/'+state.run.run_id+'/cancel',{expected_run_version:state.run.version,reason:'用户停止整理'});await this.refresh();return;
   }
   if(action==='refund'){
-   if(!state.order)throw new Error('请选择原订单。');if(!await confirm('申请原路退款','可退金额与状态以原支付平台核验为准。处理中不表示已经到账。','申请退款'))return;
+   if(!state.order)throw new Error('请选择原订单。');if(!this.data.canRefund||!refundSummaryView(state.order).canRefund)throw new Error('请先核对原订单的退款请求与可退余额。');if(!await confirm('申请原路退款','可退金额与状态以原支付平台核验为准。处理中不表示已经到账。','申请退款'))return;
    await this.write('refund','/orders/'+state.order.order_id+'/refund-requests',{reason:this.data.note||'用户申请退款',operation_reference:this.key('refund-reference')});await this.refresh();return;
   }
   if(action==='support'){

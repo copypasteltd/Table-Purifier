@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {readRefundSummary,syncRefundSummary} from '../domain/refund-summary.js';
 import type {Transaction} from '../db/database.js';
 import {one,insertRow} from '../db/database.js';
 import {assertFence,type Job} from '../db/queue.js';
@@ -23,9 +24,10 @@ export async function executeOriginalRefund(service:PaymentService,job:Job,query
   const now=await clock(tx);if(refund.query_inflight&&refund.query_started_at&&refund.query_started_at.getTime()+REFUND_POLL.inflight_ms>now){await done(tx,job);return null;}
   invariant(refund.query_generation<Number.MAX_SAFE_INTEGER,'REFUND_POLL_INVALID','原退款查询代次已超出范围。',503);
   const create=!queryOnly&&refund.status==='REQUESTED'&&!refund.submit_started_at,generation=refund.query_generation+1;
-  if(create&&(order.reconciliation_required||order.payment_status!=='CONFIRMED'||order.refund_reserved_minor<refund.amount_minor||await one(tx,"SELECT id FROM p07.runs WHERE contract_id=$1 AND execution_status IN('QUEUED','RUNNING') LIMIT 1",[order.contract_id]))){await done(tx,job,'REFUND_RECONCILIATION_REQUIRED');return null;}
+  const before=create?await readRefundSummary(tx,order.id):null;
+  if(create&&(before?.summary.reconciliation_required||order.reconciliation_required||order.payment_status!=='CONFIRMED'||order.refund_reserved_minor<refund.amount_minor||await one(tx,"SELECT id FROM p07.runs WHERE contract_id=$1 AND execution_status IN('QUEUED','RUNNING') LIMIT 1",[order.contract_id]))){if(before&&!before.summary.consistent)await syncRefundSummary(tx,order.id);await done(tx,job,'REFUND_RECONCILIATION_REQUIRED');return null;}
   await tx.query("UPDATE p07.refunds SET submit_started_at=CASE WHEN $2 THEN coalesce(submit_started_at,$4) ELSE submit_started_at END,status=CASE WHEN $2 THEN 'PROCESSING' ELSE status END,query_generation=$3,query_inflight=true,query_started_at=$4,query_next_at=$5 WHERE id=$1",[id,create,generation,new Date(now),new Date(now+REFUND_POLL.inflight_ms)]);
-  return {order,refund,create,generation};
+  await syncRefundSummary(tx,order.id);return {order,refund,create,generation};
  });if(!prepared)return;
  const finishFailure=async(error:unknown)=>service.db.withOwner(job.owner_id,async tx=>{
   await service.lockOriginalOrder(tx,prepared.order.id);await assertFence(tx,job);const current=(await one<RefundRow>(tx,'SELECT * FROM p07.refunds WHERE id=$1 FOR UPDATE',[id]))!;
@@ -34,14 +36,14 @@ export async function executeOriginalRefund(service:PaymentService,job:Job,query
   // A transport error is not a verified negative refund fact. Preserve both status and reservation.
   await tx.query("UPDATE p07.refunds SET status=CASE WHEN $2 THEN 'UNKNOWN' ELSE status END,query_inflight=false,query_finished_at=$3,query_next_at=$4,query_failures=$5,query_error_code=$6 WHERE id=$1",[id,prepared.create,new Date(now),new Date(now+refundQueryDelayMs(current.created_at.getTime(),failures,now)),failures,refundPollError(error)]);
   if(error instanceof AppError&&['REFUND_RESERVATION_INVALID','REFUND_FACT_REUSED'].includes(error.code)){await tx.query("UPDATE p07.orders SET reconciliation_required=true,refund_status='UNKNOWN',version=version+1,updated_at=clock_timestamp() WHERE id=$1",[prepared.order.id]);await tx.query('UPDATE p07.entitlement_grants SET revoked_at=coalesce(revoked_at,clock_timestamp()) WHERE order_id=$1',[prepared.order.id]);}
-  else if(prepared.create)await tx.query("UPDATE p07.orders SET refund_status='UNKNOWN',version=version+1,updated_at=clock_timestamp() WHERE id=$1",[prepared.order.id]);await done(tx,job,'REFUND_QUERY_DEFERRED');
+  else if(prepared.create)await tx.query("UPDATE p07.orders SET refund_status='UNKNOWN',version=version+1,updated_at=clock_timestamp() WHERE id=$1",[prepared.order.id]);await syncRefundSummary(tx,prepared.order.id);await done(tx,job,'REFUND_QUERY_DEFERRED');
  });
  let fact:RefundFact;try{const adapter=service.adapter(prepared.order);fact=prepared.create?await adapter.refund(prepared.order,prepared.refund.merchant_refund_ref,prepared.refund.amount_minor,prepared.refund.reason):await adapter.queryRefund(prepared.order,prepared.refund.merchant_refund_ref);}catch(error){await finishFailure(error);return;}
  // Validate outside the publication transaction so a rejected fact retains its original reservation and retry scope.
  const parsed=refundFact.safeParse(fact);if(!parsed.success||parsed.data.amountMinor!==prepared.refund.amount_minor||parsed.data.amountUnit!==prepared.refund.amount_unit||parsed.data.factKey!==merchantReference(prepared.refund.merchant_refund_ref)){await finishFailure(new AppError('REFUND_FACT_MISMATCH',409,'原退款回执范围不符。'));return;}fact=parsed.data;
  try{await service.db.withOwner(job.owner_id,async tx=>{
   const {order}=await service.lockOriginalOrder(tx,prepared.order.id);await assertFence(tx,job);const current=(await one<RefundRow>(tx,'SELECT * FROM p07.refunds WHERE id=$1 FOR UPDATE',[id]))!,owns=current.query_generation===prepared.generation;
-  if(current.status==='SUCCEEDED'){await done(tx,job,'REFUND_QUERY_SUPERSEDED');return;}
+  if(current.status==='SUCCEEDED'){await syncRefundSummary(tx,order.id);await done(tx,job,'REFUND_QUERY_SUPERSEDED');return;}
   if(current.status==='FAILED'){
    if(fact.status==='SUCCEEDED'){
     // The previously released reservation may already be reused. Retain contradictory positive evidence, never subtract it twice.
@@ -50,6 +52,7 @@ export async function executeOriginalRefund(service:PaymentService,job:Job,query
    }await done(tx,job,'REFUND_QUERY_SUPERSEDED');return;
   }
   if(!owns&&fact.status!=='SUCCEEDED'){await done(tx,job,'REFUND_QUERY_SUPERSEDED');return;}
+  if(fact.status==='SUCCEEDED'||fact.status==='FAILED')invariant((await readRefundSummary(tx,order.id)).summary.consistent,'REFUND_RESERVATION_INVALID','原退款请求、账本或占额需要核对，不能直接结算。',409);
   if(fact.status==='SUCCEEDED'){
    invariant(order.refund_reserved_minor>=current.amount_minor,'REFUND_RESERVATION_INVALID','原退款占额不可核对，请核对原订单。',409);
    const prior=await one<{owner_id:string;order_id:string;amount_minor:number;amount_unit:string}>(tx,"SELECT owner_id,order_id,amount_minor,amount_unit FROM p07.payment_ledger WHERE provider=$1 AND provider_fact_key=$2 AND kind='REFUND'",[order.provider,fact.factKey]);
@@ -61,6 +64,6 @@ export async function executeOriginalRefund(service:PaymentService,job:Job,query
    invariant(order.refund_reserved_minor>=current.amount_minor,'REFUND_RESERVATION_INVALID','原退款占额不可核对。',409);
    await tx.query("UPDATE p07.orders SET refund_reserved_minor=refund_reserved_minor-$2,refund_status='FAILED',version=version+1,updated_at=clock_timestamp() WHERE id=$1",[order.id,current.amount_minor]);await tx.query("UPDATE p07.operations SET status='FAILED',error_code='PROVIDER_REFUND_FAILED',finished_at=clock_timestamp() WHERE id=$1",[current.operation_id]);
   }else await tx.query('UPDATE p07.orders SET refund_status=$2,version=version+1,updated_at=clock_timestamp() WHERE id=$1',[order.id,fact.status]);
-  const now=await clock(tx);await tx.query('UPDATE p07.refunds SET status=$2,provider_refund_ref=$3,last_checked_at=$4,query_inflight=false,query_finished_at=$4,query_next_at=$5,query_failures=0,query_error_code=NULL WHERE id=$1',[id,fact.status,fact.providerReference,new Date(now),new Date(now+refundQueryDelayMs(current.created_at.getTime(),0,now))]);await done(tx,job);
+  const now=await clock(tx);await tx.query('UPDATE p07.refunds SET status=$2,provider_refund_ref=$3,last_checked_at=$4,query_inflight=false,query_finished_at=$4,query_next_at=$5,query_failures=0,query_error_code=NULL WHERE id=$1',[id,fact.status,fact.providerReference,new Date(now),new Date(now+refundQueryDelayMs(current.created_at.getTime(),0,now))]);await syncRefundSummary(tx,order.id);await done(tx,job);
  });}catch(error){if(error instanceof AppError&&['REFUND_RESERVATION_INVALID','REFUND_FACT_REUSED'].includes(error.code)){await finishFailure(error);return;}throw error;}
 }

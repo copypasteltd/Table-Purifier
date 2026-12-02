@@ -1,6 +1,151 @@
 {
   "protocol": "P07-SCHEMA-EXTENSION-1",
   "base": "P07-DEV-3.0.0",
+  "order_refund_summary": {
+    "protocol": "P07-ORDER-REFUND-SUMMARY-1",
+    "response": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "P07-ORDER-REFUND-SUMMARY-1"
+        },
+        "status": {
+          "enum": [
+            "NONE",
+            "REQUESTED",
+            "PROCESSING",
+            "UNKNOWN",
+            "SUCCEEDED",
+            "FAILED"
+          ]
+        },
+        "request_counts": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "total": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "requested": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "processing": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "unknown": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "succeeded": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            }
+          },
+          "required": [
+            "total",
+            "requested",
+            "processing",
+            "unknown",
+            "succeeded",
+            "failed"
+          ]
+        },
+        "amount_unit": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "refunded_minor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "reserved_minor": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 9007199254740991
+        },
+        "successful_request_minor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pending_request_minor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "available_minor": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "amount_progress": {
+          "enum": [
+            "NONE",
+            "PARTIAL",
+            "FULL",
+            "UNVERIFIED"
+          ]
+        },
+        "consistent": {
+          "type": "boolean"
+        },
+        "reconciliation_required": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "protocol",
+        "status",
+        "request_counts",
+        "amount_unit",
+        "refunded_minor",
+        "reserved_minor",
+        "successful_request_minor",
+        "pending_request_minor",
+        "available_minor",
+        "amount_progress",
+        "consistent",
+        "reconciliation_required"
+      ]
+    }
+  },
   "issue_review": {
     "protocol": "P07-ISSUE-REVIEW-1",
     "Session": {

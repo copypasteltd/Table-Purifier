@@ -1,0 +1,490 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R021",
+  "date": "2026-12-03",
+  "baseline": "cad7626b186d166c6e6f782152fc6a1661c80c11",
+  "phase": "IN_PROGRESS",
+  "scope": "MULTI_ORIGINAL_REFUND_SINGLE_SNAPSHOT_ACCOUNTING_AND_NATIVE_OVERVIEW_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "initial multi-refund integration typecheck",
+      "status": "FAILED_SYNTHETIC_ADAPTER_INCOMPLETE",
+      "exit_code": 2,
+      "reason": "The new test adapter did not implement required PlatformAdapter methods. Added explicitly rejecting identity/checkout/payment/callback stubs; did not bypass the production interface with unknown or weaken validations."
+    },
+    {
+      "command": "original refund and order-expiry regression after first summary integration",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 36,
+      "original_refund_cases": 19,
+      "order_expiry_cases": 17
+    },
+    {
+      "command": "initial exact multi-request database and policy tests",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 13,
+      "native_summary_cases": 9,
+      "policy_cases": 4
+    },
+    {
+      "command": "initial both-native summary/controller, database and policy suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 23,
+      "native_summary_cases": 9,
+      "native_client_cases": 10,
+      "policy_cases": 4
+    },
+    {
+      "command": "expanded multi-refund settlement and stale-client allowance regression",
+      "status": "FAILED_MISSING_DURABLE_RECONCILIATION_ON_BLOCKED_FIRST_SUBMIT",
+      "exit_code": 1,
+      "test_files": 4,
+      "tests_failed": 1,
+      "tests_passed": 45,
+      "reason": "A corrupted whole-order reservation correctly prevented first external refund submission but did not persist reconciliation_required before ending the original job. Fixed by synchronizing the derived reconciliation state in that same blocked transaction, preserving original monetary counters and request facts. The strengthened test keeps both never-submitted requests REQUESTED and requires the durable block; no monetary assertion, query limit or timeout was relaxed."
+    },
+    {
+      "command": "occupancy and unverified payment balance regression",
+      "status": "PASS_EARLIER_TEST_SET_FINAL_RUNTIME_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 49,
+      "tests_failed": 0,
+      "native_summary_cases": 11,
+      "native_client_cases": 14,
+      "policy_cases": 5,
+      "original_refund_cases": 19
+    },
+    {
+      "command": "final summary authenticated get/list, native controls, finite policy and original refunds",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 50,
+      "tests_failed": 0,
+      "native_summary_cases": 12,
+      "native_client_cases": 14,
+      "policy_cases": 5,
+      "original_refund_cases": 19,
+      "facts": [
+        "Multiple original refund requests keep UNKNOWN, PROCESSING and REQUESTED ahead of terminal observations; final request集合 determines the overview independent of completion order.",
+        "Success sums equal original REFUND-ledger sums and original refunded counters; unresolved sums equal original reservation counters, without currency conversion.",
+        "Concurrent same-order applications cannot over-reserve; concurrent separate-request settlements serialize through original locks and conserve amounts.",
+        "Read projections isolate owners, validate the additive contract and expose no refund reasons/provider identifiers; reads do not mutate money or trigger refund calls.",
+        "Inconsistent accounting blocks new writes and balance projection without repairing amounts; blocked first submissions durably flag reconciliation and do not send.",
+        "Both clients distinguish partial/full/unknown summaries, require the server action and native confirmation, reject malformed data and clear stale allowances after refresh failure.",
+        "Unverified original payment never converts quotation amounts into refundable balances."
+      ]
+    },
+    {
+      "command": "final targeted typecheck and backend build",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0
+    },
+    {
+      "command": "frozen-source design audit and full documentation capture/media encode",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "job_id": "bash-b7349c5065d04fef",
+      "layout_cases": 358,
+      "interaction_regressions": 256,
+      "design_screenshots": 58,
+      "design_source_identities": 57,
+      "captured_screenshots": 38,
+      "capture_source_identities": 61,
+      "media_files": 108,
+      "video_seconds": 148.88,
+      "browser_closed": true,
+      "scope": "ACTUAL_NATIVE_SOURCE_SYNTHETIC_DOCUMENTATION_PREVIEW_ONLY",
+      "superseded_pre_freeze_runs": "Earlier successful audits/captures were not accepted as final when runtime source changed; final audit/capture were rerun and all source/image digests checked before saving the dated receipt."
+    },
+    {
+      "command": "Python document tools and preserved frozen baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "python_tests": 11,
+      "frozen_checks_passed": 2382,
+      "frozen_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_TOOLS_AND_FROZEN_STATIC_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-eb74960c013a4051",
+      "durable_result": "runtime/build-progress/R021/final-result.json",
+      "durable_check_log": "runtime/build-progress/R021/final-check.log",
+      "durable_native_log": "runtime/build-progress/R021/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 48,
+      "tests_passed": 655,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T22:16:38.825Z",
+          "finished_at": "2026-12-02T22:35:27.230Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T22:35:27.231Z",
+          "finished_at": "2026-12-02T22:35:31.149Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "native_summary_cases": 12,
+      "native_client_cases": 14,
+      "summary_policy_cases": 5,
+      "original_refund_cases": 19,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1112907,
+      "douyin_bytes": 1119714
+    },
+    {
+      "command": "documentation verifier before queued final native build completed",
+      "status": "FAILED_STALE_NATIVE_GENERATED_SOURCE_IDENTITIES",
+      "exit_code": 1,
+      "checks_passed": 2893,
+      "checks_failed": 4,
+      "errors": [
+        "native_input:mini-alipay:miniapp/src/controller.js",
+        "native_input:mini-alipay:miniapp/src/refund-summary-view.js",
+        "native_input:mini-douyin:miniapp/src/controller.js",
+        "native_input:mini-douyin:miniapp/src/refund-summary-view.js"
+      ],
+      "reason": "Final runtime source was frozen, but generated native manifests had not yet been rebuilt by the queued final native-build phase. No digest checks were removed or relaxed; final source/native identities must be rechecked after that phase exits."
+    },
+    {
+      "check": "final documentation and generated native identities after native-build",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "checks_passed": 2897,
+      "checks_failed": 0,
+      "links_checked": 373,
+      "media_files": 108,
+      "prior_stale_native_checks_preserved": true
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "018ef34a7d1b14568bee2dae367946d18a446869393add2bae4702aa1efbefdb",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-project resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "numbered inventory/source/generated/design/media identity proof",
+      "status": "PASS_FINAL_SOURCE",
+      "source_files": 28,
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "errors": []
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-ORDER-REFUND-SUMMARY-1",
+    "new_migrations": [
+      "0026_order_refund_summary_indexes.sql"
+    ],
+    "new_database_tables": 0,
+    "new_routes": 0,
+    "new_scheduled_tasks": 0,
+    "frozen_business_operations": 56,
+    "additive_contract": {
+      "Order_optional_field": "refund_summary",
+      "frozen_openapi_changed": false,
+      "generated_types_and_implementation_schema_updated": true
+    },
+    "snapshot": {
+      "one_parameterized_statement_one_MVCC_snapshot": true,
+      "owner_and_original_order_scoped": true,
+      "all_requests_not_loaded_page": true,
+      "counts": [
+        "REQUESTED",
+        "PROCESSING",
+        "UNKNOWN",
+        "SUCCEEDED",
+        "FAILED"
+      ],
+      "success_sum_equals_original_refund_ledger_and_refunded_counter": true,
+      "pending_sum_equals_original_reserved_counter": true,
+      "ledger_keys_amounts_units_and_succeeded_request_links_checked": true,
+      "success_count_equals_ledger_count": true,
+      "refunded_plus_reserved_not_above_original_amount": true,
+      "exact_BigInt_sum_and_safe_integer_projection": true,
+      "overflow_or_inconsistent_available_balance_null": true,
+      "unverified_payment_balance_null": true,
+      "multi_order_page_global_snapshot_claimed": false
+    },
+    "status": {
+      "priority": [
+        "RECONCILIATION_OR_INCONSISTENCY",
+        "UNKNOWN",
+        "PROCESSING",
+        "REQUESTED",
+        "FAILED",
+        "SUCCEEDED",
+        "NONE"
+      ],
+      "mixed_unknown_not_overridden_by_last_success": true,
+      "amount_progress": [
+        "NONE",
+        "PARTIAL",
+        "FULL",
+        "UNVERIFIED"
+      ],
+      "successful_request_is_not_necessarily_full_order_refund": true,
+      "failed_request_history_not_erased_by_other_success": true
+    },
+    "read_write_boundary": {
+      "read_has_no_money_status_job_operation_audit_mutation": true,
+      "read_makes_no_provider_call": true,
+      "protected_writes_sync_only_derived_order_state_and_reconciliation": true,
+      "summary_does_not_repair_money_or_release_reservations": true,
+      "new_refund_submit_settlement_checkout_and_new_run_gates_recheck": true,
+      "blocked_first_submit_persists_reconciliation_without_consuming_submit_marker": true,
+      "mismatch_revokes_original_grants": true,
+      "existing_original_job_fences_and_one_submit_markers_preserved": true,
+      "background_minimal_orderView_may_omit_optional_summary": true
+    },
+    "native": {
+      "providers": [
+        "ALIPAY",
+        "DOUYIN"
+      ],
+      "page": "MP16",
+      "original_unit_amounts_and_request_counts_explicit": true,
+      "partial_not_full_wording": true,
+      "unresolved_occupancy_not_said_refunded": true,
+      "unpaid_shows_await_original_payment_verification": true,
+      "malformed_or_missing_summary_does_not_grant_refund": true,
+      "server_REFUND_action_and_explicit_native_confirmation_required": true,
+      "refresh_clears_old_allowance_before_read": true,
+      "refresh_failure_cannot_reuse_old_summary_allowance": true
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0026_order_refund_summary_indexes.sql",
+      "bytes": 408,
+      "sha256": "fbe9a5e4d1c92f56747503a79735bd6ca1e052acfeac5da0faf1c0723cc72e2b"
+    },
+    {
+      "path": "src/domain/refund-summary.ts",
+      "bytes": 3176,
+      "sha256": "05039f8cf01a250918deae580534e468901736779d7c47b60536db66fb3cf5f7"
+    },
+    {
+      "path": "src/shared/refund-summary.ts",
+      "bytes": 4017,
+      "sha256": "f80c2c44b2f5ac86efd416281d4efd5df1c234eceedb3d2022b875ac5b86a0e8"
+    },
+    {
+      "path": "src/domain/commerce-service.ts",
+      "bytes": 27248,
+      "sha256": "256b6ea70afc532181e681b94e2d92c8aea14edb69248695ad47a0dbf9386546"
+    },
+    {
+      "path": "src/platforms/original-refund.ts",
+      "bytes": 10553,
+      "sha256": "4553710c2373e76d8fe85c1dd26099ca2a79e6acb1811f0f867715b5e1e1a764"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 17194,
+      "sha256": "4411750e49f9097e2b6b7423ee49b894636ad15e2a7b802e46d9a0b45d6ed6e0"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6789,
+      "sha256": "cfbaa727947d796ae8aa2c20c89caae38f232d6225c06bc77083803cc448e66c"
+    },
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 6863,
+      "sha256": "71cf36f51309d89069334d83ac75e9135d00c19045269755ef3e9f44dd2e5ccc"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 304501,
+      "sha256": "b26e8294cb74c7aac03ca1ebb8ea2486ad43a90d645accfad1e75970d940768c"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 37849,
+      "sha256": "9d7b01da954b52f40e06fcdb4b4b7deddf19488836a25a55c2dc66140784f65f"
+    },
+    {
+      "path": "tests/integration/refund-summary.test.ts",
+      "bytes": 12830,
+      "sha256": "9023335254d8f24f7ee2b5f6cd98bf52a061796bfca9e11b9c9ac87037a3ea55"
+    },
+    {
+      "path": "tests/integration/refund-polling.test.ts",
+      "bytes": 25594,
+      "sha256": "b9606b6388ebf5308eadce25e6197f3c07c60f0a7dabe5faffa24ef17b525ece"
+    },
+    {
+      "path": "tests/unit/refund-summary.test.ts",
+      "bytes": 3577,
+      "sha256": "9f19840746aa56c168975c11d4bdeae02e7a3be2a59a8128957a9dfbec70724b"
+    },
+    {
+      "path": "tests/unit/refund-summary-client.test.ts",
+      "bytes": 8300,
+      "sha256": "d26c5f3f65b02a82ad18acce7de4bca568a74a3637c39c5dd7159fc02d45ae01"
+    },
+    {
+      "path": "miniapp/src/refund-summary-view.js",
+      "bytes": 3482,
+      "sha256": "dc04f75860cf798f85659ac52ec4d72c2a5eaf1f615c81251efa252b07030fa6"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 58058,
+      "sha256": "86e1433977883cea32c1d36ff8bca478af97165bea19b06c0a9766a29370ea9c"
+    },
+    {
+      "path": "miniapp/src/pages/MP16.xml",
+      "bytes": 3129,
+      "sha256": "1b2de09e14f10c4742293f8673e06acd49a135a7acddf1b1b70894fad47abe10"
+    },
+    {
+      "path": "docs/preview/refund-summary-fixture.js",
+      "bytes": 1828,
+      "sha256": "312841eba7f77a13b46f10307073fab2cf3b75e9123684a592293966affb51af"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 21540,
+      "sha256": "a2e7ad6a2f35b92e328258321e4585b39cc54fd25a7a142b459ae40c3a83b984"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 19428,
+      "sha256": "8cba9083192a178188f2d55041645683f760f177ba91f2158779231d3be0db98"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 43638,
+      "sha256": "4c46ba5ac7d1d0cd713279413a4efbcc5cc9a6c85bd4723be71f632f5a3d0872"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 19150,
+      "sha256": "f36c631c59cc48d19cf2a3a8fca342be46e663012880162f26e4926a51fb9b2a"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 23215,
+      "sha256": "7fa4ed3797cd9151f6ff5a9f86a6643ec56a6c6e3f33cacd94628e075a0aecf9"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54798,
+      "sha256": "25c6b74e5a049f8b0adab7f6722c1c23eb73cfa31647d3cb7d4c04ee7d4de39b"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54801,
+      "sha256": "8d870010f41300e5eb6786e783807ddf8bcc3877db3a1dbba24c0883b27146a1"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 22985,
+      "sha256": "3b6688054a6d7860f7f7d255498a2e22e11afb022bfa6abd1e8548fd80776f12"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 47113,
+      "sha256": "a9c762911d4d2802e4f1e8feec13c3afbe8107dfa2b96306db0e1832bdd7b8d1"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R021.json",
+      "bytes": 232152,
+      "sha256": "f6a360ccb90cedd75f636025cb544850c0c6dbc1fa6481a7611230ca1094160b"
+    }
+  ],
+  "media": {
+    "scope": "FINAL_FROZEN_NATIVE_SOURCE_SYNTHETIC_PREVIEW_ONLY",
+    "ui_changed": true,
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R021.json",
+    "layout_cases": 358,
+    "interaction_regressions": 256,
+    "design_screenshots": 58,
+    "captured_screenshots": 38,
+    "media_files": 108,
+    "video_seconds": 148.88,
+    "new_refund_screenshots": 6,
+    "visually_reviewed": [
+      "docs/media/design-review/MP16-alipay-refund-partial.png",
+      "docs/media/design-review/MP16-douyin-refund-unverified.png"
+    ],
+    "browser_closed": true,
+    "old_receipts_preserved": true
+  },
+  "development_tool_failures": [
+    "One long run_code program failed parsing before writing; worktree was rechecked before splitting edits.",
+    "Incomplete fixture adapter failed typecheck; explicit rejecting stubs were added instead of weakening interface validation.",
+    "Non-unique or whitespace edit anchors, invalid escaped grep patterns and unavailable preview filename caused no claimed test success; earlier effects were inspected before correction.",
+    "Long README paragraphs were truncated by read output; exact full paragraphs were inspected with bounded local-file tooling before targeted edits.",
+    "The final design receipt exceeded one read call limit; it was paged and all source/image hashes verified before being written."
+  ],
+  "remaining": [
+    "G25 daily authorized channel/unit statements, complete financial reconciliation, audited operator queues/compensation and trusted correction remain open. This round checks local original-request/ledger/counter conservation, not provider bill authenticity.",
+    "Active discovery of new positive refund facts after FAILED and all terminal-protocol/crash/lease/outage boundaries remain independently unverified. R020 original-reference safeguards are retained, not distributed exactly-once guarantees.",
+    "Maximum-scale query cost, long-running load, continuous-arrival per-tenant/provider fairness and real model/platform/device/privacy/financial-retention acceptance remain open. Summary indexes do not certify performance.",
+    "A multi-order list does not claim a shared whole-list MVCC instant; each individual order summary is internally snapshot-consistent. Reads cannot repair corrupted money or settle operator contradictions.",
+    "Other numbered gaps and V01-V15 remain tracked; no deployment, scheduled task, platform submission, real payment/refund or sales."
+  ],
+  "not_run": [
+    "authorized daily bill or full financial reconciliation",
+    "operator compensation and trusted monetary repair",
+    "live original platform funds or device acceptance",
+    "maximum scale continuous load or exhaustive crash/fault matrix",
+    "full model semantic acceptance and privacy/financial retention",
+    "deployment platform submission and full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_SUBSET_VERIFIED",
+    "test_files": 48,
+    "passed": 655,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 28,
+    "host_sha256": "018ef34a7d1b14568bee2dae367946d18a446869393add2bae4702aa1efbefdb",
+    "owned_processes_observed": 0,
+    "design_cases": 358,
+    "design_interactions": 256,
+    "media_files": 108,
+    "video_seconds": 148.88,
+    "docs_checks": 2897,
+    "python_tests": 11,
+    "frozen_checks": 2382
+  }
+}

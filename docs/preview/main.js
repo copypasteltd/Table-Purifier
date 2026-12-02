@@ -1,7 +1,7 @@
 import { createPage } from '../../miniapp/src/controller.js';
 import { components } from '../../miniapp/src/components.js';
 import { titles } from '../../miniapp/src/pages.generated.js';
-import { state, reset, issue, sampleText } from './client.js';
+import { state, reset, issue, sampleText,setRefundFixture } from './client.js';
 import { navigationMarkup,rootPages,headerTitle } from '../../miniapp/src/navigation.js';
 import { brand } from '../../miniapp/src/brand.js';
 import {recoveryMarkup} from '../../miniapp/src/recovery-view.js';
@@ -148,6 +148,9 @@ window.__preview = {
     while(current===instance&&instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));
     if(current!==instance||instance.data.loading||instance.data.error||!instance.data.change)throw new Error('Schema change fixture needs completed native MP06 load.');
     await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
+  async refundSummary(variant='UNKNOWN'){
+    dispose();reset('delivered');setRefundFixture(variant);await navigate('MP16');const target=current,start=performance.now();while(target.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(target.data.loading||target.data.error||!target.data.refundSummary?.valid)throw new Error('Refund summary fixture requires completed native order view');await new Promise(resolve=>requestAnimationFrame(resolve));
   },
   async orderExpiry(status='QUERY_ORIGINAL',id='MP16'){
     dispose();reset('quoted');state.order=await (await import('./client.js')).api('/orders/DEMO-NOT-A-REAL-ORDER');state.orderRecoveryStatus=status;state.session.status='AWAITING_PAYMENT';state.tradeBlocked=status!=='ACTIVE';

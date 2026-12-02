@@ -60,6 +60,12 @@ MP09原无字段问题增加“提出范围复核”，MP10区分规则、同键
 
 [最终收据](<验证记录/ui-design-fidelity-2026-12-03-R018.json>)344布局／242交互涵盖三类入口、完整影响、规则展开、等待就绪、取消和新流程跳转，新增[规则复核](<../media/design-review/MP10-alipay-review-record_rule.png>)、[整批复核](<../media/design-review/MP10-douyin-review-batch_count.png>)等6张图与媒体仅为同源码合成预览。真机／输入法／辅助功能、真实再加工及全规模接受仍待验，旧收据保持。
 
+## 2026-12-03 R021多笔退款汇总 / Multi-refund overview
+
+MP16在原B组件中增加独立原单位退款摘要：已退／未决占额／剩余可退与各请求状态条数分开，部分success不标整单完成，未知仍保留占额；未实付显示待实付核对，矛盾显示待对账不猜余额。退款按钮服从原服务端action与合法摘要，刷新失败清旧许可，明确确认／取消仍分别处理。
+
+[最终设计收据](<验证记录/ui-design-fidelity-2026-12-03-R021.json>)覆盖358布局／256交互，新增[部分已退](<../media/design-review/MP16-alipay-refund-partial.png>)、[未知占额](<../media/design-review/MP16-douyin-refund-unknown.png>)和[待核对](<../media/design-review/MP16-alipay-refund-unverified.png>)等6张图，截图／录屏／GIF按最终源码重采。旧收据保留历史，不改B原稿，不把合成平台／订单／退款展示称真实资金或真机验收。The actual native template/controller uses an additive refund summary with exact amounts and per-request counts; synthetic source captures are not live refund or native-device acceptance.
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

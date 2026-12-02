@@ -236,8 +236,8 @@
     },
     {
       "path": "miniapp/src/controller.js",
-      "bytes": 57621,
-      "sha256": "3bcf1038683a9d98ae5d4266ebd663b9302f371f9be1aa12f15eaa166ab9fc30"
+      "bytes": 58058,
+      "sha256": "86e1433977883cea32c1d36ff8bca478af97165bea19b06c0a9766a29370ea9c"
     },
     {
       "path": "miniapp/src/issue-review-actions.js",
@@ -346,8 +346,8 @@
     },
     {
       "path": "miniapp/src/pages/MP16.xml",
-      "bytes": 2300,
-      "sha256": "6eb2d6e2735b8fe3743943856b510e05dca60398c1bde331e8c08ef43818d0b6"
+      "bytes": 3129,
+      "sha256": "1b2de09e14f10c4742293f8673e06acd49a135a7acddf1b1b70894fad47abe10"
     },
     {
       "path": "miniapp/src/pages/MP17.xml",
@@ -403,6 +403,11 @@
       "path": "miniapp/src/recovery-view.js",
       "bytes": 1347,
       "sha256": "c9b64059571a864fd9d51204f54e4907988c72c704b688f2adfba8e90cf3031f"
+    },
+    {
+      "path": "miniapp/src/refund-summary-view.js",
+      "bytes": 3482,
+      "sha256": "dc04f75860cf798f85659ac52ec4d72c2a5eaf1f615c81251efa252b07030fa6"
     },
     {
       "path": "miniapp/src/schema-change-view.js",
@@ -1418,8 +1423,8 @@
     },
     {
       "path": "pages/MP16/index.axml",
-      "bytes": 3885,
-      "sha256": "d3dfb385e0e2ccf57caa4d9a6bdda75bdeca175f946efba5150266c3c410f2ed"
+      "bytes": 4714,
+      "sha256": "06a5fbee1ce351e10b486b5c0c80fdf06fc1b604c716a7fb33e6d913f8d045e4"
     },
     {
       "path": "pages/MP16/index.acss",
@@ -1468,8 +1473,8 @@
     },
     {
       "path": "common/controller.js",
-      "bytes": 227466,
-      "sha256": "afe0717b9828e01db32a1d162750c186a6890d9fc4d9ade94221c051256f2b1f"
+      "bytes": 232741,
+      "sha256": "ea10d9ceec6fcc469483a3c229e36ecb529e22375abc30b9088448ac17b3197f"
     },
     {
       "path": "app.js",

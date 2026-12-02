@@ -1422,6 +1422,7 @@ export interface components {
             allowed_actions: components["schemas"]["AllowedActions"];
             /** Format: date-time */
             updated_at: string;
+            refund_summary?: components["schemas"]["RefundSummary"];
         };
         Refund: {
             /** Format: uuid */
@@ -2563,6 +2564,30 @@ export interface components {
             requires_new_analysis: true;
             /** @constant */
             original_result_unchanged: true;
+        };
+        RefundSummary: {
+            /** @constant */
+            protocol: "P07-ORDER-REFUND-SUMMARY-1";
+            /** @enum {unknown} */
+            status: "NONE" | "REQUESTED" | "PROCESSING" | "UNKNOWN" | "SUCCEEDED" | "FAILED";
+            request_counts: {
+                total: number;
+                requested: number;
+                processing: number;
+                unknown: number;
+                succeeded: number;
+                failed: number;
+            };
+            amount_unit: string;
+            refunded_minor: number;
+            reserved_minor: number;
+            successful_request_minor: number | null;
+            pending_request_minor: number | null;
+            available_minor: number | null;
+            /** @enum {unknown} */
+            amount_progress: "NONE" | "PARTIAL" | "FULL" | "UNVERIFIED";
+            consistent: boolean;
+            reconciliation_required: boolean;
         };
     };
     responses: never;
