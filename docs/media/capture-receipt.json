@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-02T18:22:34.349Z",
+  "captured_at": "2026-12-02T19:55:54.237Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,11 +10,11 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "858a64da27c8f4e54e212a7405bb901b7a530750ffd30192ef796015e0ea6276"
+      "sha256": "3bcf1038683a9d98ae5d4266ebd663b9302f371f9be1aa12f15eaa166ab9fc30"
     },
     {
       "path": "miniapp/src/client.js",
-      "sha256": "40304c04cb280355cd05fc55482c02fbd04e53bcf9a47360bb678ffe8bd7ef80"
+      "sha256": "6dcc93dbe223abbede3b3de1af92f29eac23a7a30b4017bfa600a9eef33bc82a"
     },
     {
       "path": "miniapp/src/platform.js",
@@ -22,7 +22,7 @@
     },
     {
       "path": "miniapp/src/journal.js",
-      "sha256": "c3146303203cf11817862093de113b1d11e7e2d16842b99b7ac5416685f7eab9"
+      "sha256": "d91076937901a29dcf5ade9af9ab1d6b7f59306c3f6b91934f9f3b44c0730407"
     },
     {
       "path": "miniapp/src/recovery-view.js",
@@ -93,6 +93,14 @@
       "sha256": "0de50e0ad73423480acc9211ceb17b2e50d064427321d56e6709905d63b447fb"
     },
     {
+      "path": "miniapp/src/issue-review-actions.js",
+      "sha256": "87b615e384c70dbdbf824a98631774db684de7a1f8c301345967891de9592275"
+    },
+    {
+      "path": "miniapp/src/issue-review-view.js",
+      "sha256": "c1ff9e55de8f8a7bdf198a5515bb512722b36e6b69b9b2787c30d9b2cd1d3b7d"
+    },
+    {
       "path": "miniapp/src/brand.js",
       "sha256": "0ef976e4e24ab9a7c9500273e062c3d5fe14c68eaebfb393e6b87db6faa5027a"
     },
@@ -106,11 +114,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "55350878e11802111cb16b98f2a5af8afec91d1e5d0903aa424cd33a6ebc7782"
+      "sha256": "1ec92d3260400fb7b168942b60dbd2bb0e22d7ab346ac7c1907f269211918b9f"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "5e55f2c6a9e9877d674720f1cdde1f0a57eeaea3a9042177bb72cca9e4b7c4b1"
+      "sha256": "75fbebd37bb9d46c9f4ba9102b1df3034586ff6c79fa7f2d6e91fb5e2ec1d89d"
     },
     {
       "path": "docs/preview/platform.js",
@@ -145,8 +153,12 @@
       "sha256": "fc8362e46159a9e7493cd674ab7098db6fb5c83f03694b81b2d94587f2079c0b"
     },
     {
+      "path": "docs/preview/issue-review-fixture.js",
+      "sha256": "e1dbda539300689e9fa65926e978e003b57185923acb05801ae5b73fa7439723"
+    },
+    {
       "path": "docs/preview/build.mjs",
-      "sha256": "cbd067a2f361965d994e0af93948e7e073f30e7da9aeb65bec2fa251ff80821b"
+      "sha256": "0f77da6d75e21bfec6cfe30ea80779616bb430d00ff7508930a3978da2858980"
     },
     {
       "path": "docs/preview/server.mjs",
@@ -194,11 +206,11 @@
     },
     {
       "path": "miniapp/src/pages/MP09.xml",
-      "sha256": "48e4d93431c472d0cf6a66411aa32870e2e0c393dadc094c64276f7722ecb4d8"
+      "sha256": "9676ed2207ea956623fbd099f9afdff7b9d7531eb9df620405d5752cf94638dd"
     },
     {
       "path": "miniapp/src/pages/MP10.xml",
-      "sha256": "5a7f6a794adec09ee78ead6041d4ea395f7f9fe28726e96dbe6683b997fb8c77"
+      "sha256": "becaa97709478401e30fc49326a13557b070d8156e1a4adb79de53a2639c87a2"
     },
     {
       "path": "miniapp/src/pages/MP11.xml",
@@ -332,8 +344,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP09.png",
-      "bytes": 28858,
-      "sha256": "6b296e799daa2ab9d796c8346670db30a2db4c05d9e5f21a14bf799757bfa622",
+      "bytes": 28888,
+      "sha256": "c0e182af7c564ebd31097f4a5771583921a55ddcdc7d5b8d2d21fd762e5266e4",
       "provider": "支付宝 · Alipay",
       "page": "MP09",
       "viewport": {
@@ -548,8 +560,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP09.png",
-      "bytes": 28726,
-      "sha256": "a69bf7dfb460313672fdd17361132270af1bcc65b24c3a7baf215275a5ba7309",
+      "bytes": 28755,
+      "sha256": "9be24e770b272757ee2b2ccf80a9de20be2e5dd0baaec874e21f29e608e0e98d",
       "provider": "抖音 · Douyin",
       "page": "MP09",
       "viewport": {

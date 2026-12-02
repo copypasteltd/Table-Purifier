@@ -280,7 +280,7 @@ function safeRequestPath(path2) {
   if (typeof path2 !== "string" || path2.length > 1400 || path2.includes("%") || path2.includes("..") || path2.includes("#") || path2.includes("\\")) return false;
   const parts = path2.split("?");
   if (parts.length > 2 || !/^\/(v1\/p07|transport\/v1)\//.test(path2)) return false;
-  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "bulk-decision-previews", "bulk-decisions", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "copies", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
+  const staticParts = /* @__PURE__ */ new Set(["v1", "p07", "transport", "tasks", "agent-sessions", "close", "sources", "standard", "upload-sessions", "uploads", "resume", "abandon", "complete", "preflight", "confirmations", "schema-adoptions", "schema-proposal", "revisions", "quotes", "orders", "checkout", "reconfirm", "runs", "cancel", "decision-previews", "bulk-decision-previews", "bulk-decisions", "issue-review-previews", "issue-reviews", "decisions", "artifacts", "download-link", "export-attempts", "private-templates", "copies", "versions", "privacy", "consents", "data-deletion-requests", "support", "tickets", "rework-sessions", "correction-sessions", "corrections", "retry", "refund-requests"]);
   if (!parts[0].split("/").slice(1).every((s) => staticParts.has(s) || UUID.test(s))) return false;
   return !parts[1] || parts[1].split("&").every((q) => /^expected_(?:task|template)_version=[1-9][0-9]{0,15}$/.test(q));
 }
@@ -557,12 +557,12 @@ function responseRefs(path2, body, result) {
   for (const row of [body, result]) if (row && typeof row === "object") {
     for (const [from, to] of [["session_id", "session"], ["agent_session_id", "session"], ["new_session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (UUID3.test(row[from])) ids[to] = row[from];
   }
-  if (path2.endsWith("/rework-sessions") || path2.endsWith("/bulk-decision-previews")) {
+  if (path2.endsWith("/rework-sessions") || path2.endsWith("/bulk-decision-previews") || path2.endsWith("/issue-review-previews")) {
     ids.session = old.session;
     ids.reworkSession = (_a3 = result.new_session_id) != null ? _a3 : result.session_id;
     ids.reworkForRun = path2.split("/").at(-2);
   }
-  if (path2.endsWith("/agent-sessions") || path2.endsWith("/correction-sessions") || path2.endsWith("/decisions") || path2.endsWith("/bulk-decisions")) {
+  if (path2.endsWith("/agent-sessions") || path2.endsWith("/correction-sessions") || path2.endsWith("/decisions") || path2.endsWith("/bulk-decisions") || path2.endsWith("/issue-reviews")) {
     delete ids.task;
     delete ids.run;
     delete ids.order;
@@ -614,7 +614,10 @@ async function restore() {
   const ids = safeIds(getStored(currentKey()));
   state.correction = ids.purpose === "PLATFORM_CORRECTION";
   if (journal.current()) return;
-  if (ids.session) state.session = await api("/agent-sessions/" + ids.session);
+  if (ids.session) {
+    state.session = await api("/agent-sessions/" + ids.session);
+    if (state.session.required_input_mode === "PROVIDED") state.draftMode = "PROVIDED";
+  }
   if (ids.task) state.task = await api("/tasks/" + ids.task);
   if (ids.run) state.run = await api("/runs/" + ids.run);
   if (ids.order) state.order = await api("/orders/" + ids.order);
@@ -708,7 +711,7 @@ async function acknowledgeRecovery() {
   await authenticate();
   const entry = journal.current(), result = state.recoveryResult;
   if (!entry || (result == null ? void 0 : result.key) !== entry.key || !["COMMITTED", "RETIRED", "CANCELED", "ORDER_REFERENCE"].includes(result.status)) throw fault("RECOVERY_REQUIRED", "\u8BF7\u5148\u6838\u5BF9\u539F\u52A8\u4F5C\u7ED3\u679C\u3002");
-  const refs = result.references, workflow = /\/(agent-sessions|correction-sessions|bulk-decisions|decisions)$/.test(entry.path);
+  const refs = result.references, workflow = /\/(agent-sessions|correction-sessions|bulk-decisions|issue-reviews|decisions)$/.test(entry.path);
   const ids = {};
   for (const [key, name] of [["session_id", "session"], ["task_id", "task"], ["run_id", "run"], ["order_id", "order"]]) if (refs[key]) ids[name] = refs[key];
   if (workflow) {
@@ -719,7 +722,7 @@ async function acknowledgeRecovery() {
   }
   if (result.status !== "CANCELED") {
     const previous = safeIds(getStored(currentKey()));
-    if (entry.path.endsWith("/rework-sessions") || entry.path.endsWith("/bulk-decision-previews")) {
+    if (entry.path.endsWith("/rework-sessions") || entry.path.endsWith("/bulk-decision-previews") || entry.path.endsWith("/issue-review-previews")) {
       delete ids.session;
       ids.reworkSession = refs.session_id;
       ids.reworkForRun = refs.run_id;
@@ -1006,9 +1009,58 @@ function ruleFromForm(schema, form) {
   return condition;
 }
 
-// miniapp/src/bulk-decision-view.js
+// miniapp/src/issue-review-view.js
 var UUID4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 var HASH3 = /^[a-f0-9]{64}$/;
+function scopedReviewKind(issue) {
+  if ((issue == null ? void 0 : issue.field_id) !== null) return null;
+  if (issue.record_id && /^RULE_(?:FAILED|EVALUATION)_(?:0|[1-9][0-9]*)$/.test(issue.code)) return "RECORD_RULE";
+  if (issue.record_id && issue.code === "DUPLICATE_IDENTITY") return "IDENTITY_GROUP";
+  return issue.record_id === null && issue.code === "RECORD_COUNT_CHANGED" ? "BATCH_COUNT" : null;
+}
+function reviewIssueRows(rows) {
+  return rows.map((i) => __spreadProps(__spreadValues({}, i), { canScopeReview: !!scopedReviewKind(i), scopeLabel: i.record_id ? "\u8BB0\u5F55\u7EA7\u95EE\u9898" : "\u6574\u6279\u8303\u56F4\u95EE\u9898" }));
+}
+function clearIssueReviewPreview(page) {
+  var _a3;
+  page.reviewEpoch = ((_a3 = page.reviewEpoch) != null ? _a3 : 0) + 1;
+  page.setData({ reviewPreview: null, reviewAcknowledged: false });
+}
+function validReviewText(text) {
+  if (typeof text !== "string" || !text.trim() || text.length > 2e3 || Array.from(text).length > 1e3 || text.includes("\0")) throw new Error("\u8BF7\u586B\u5199\u660E\u786E\u590D\u6838\u8BF4\u660E\uFF0C\u6700\u591A1000\u5B57\uFF0C\u4E0D\u5305\u542B\u7A7A\u5B57\u7B26\u3002");
+  canonical(text);
+  return text;
+}
+function reviewContextView(data, run, issue, schema) {
+  const kind = scopedReviewKind(issue);
+  if ((data == null ? void 0 : data.protocol) !== "P07-ISSUE-REVIEW-CONTEXT-1" || data.run_id !== run.run_id || !UUID4.test(data.result_id) || data.result_version !== run.result_version || data.issue_id !== issue.issue_id || data.issue_code !== issue.code || data.kind !== kind || !HASH3.test(data.context_sha256) || data.binding_sha256 !== digestText(canonical(schema)) || data.original_issue_status !== "OPEN" || data.original_result_unchanged !== true || data.can_recheck !== true || data.sample_only !== true || !Number.isSafeInteger(data.affected_records) || data.affected_records < 0 || data.affected_records > 1e3 || !Number.isSafeInteger(data.actual_record_count) || data.actual_record_count < 0 || data.actual_record_count > 1e3 || data.affected_records > data.actual_record_count || !Array.isArray(data.field_labels) || data.field_labels.length > 50 || data.field_labels.some((f) => !schema.fields.some((s) => s.field_id === f.field_id && s.label === f.label && s.type === f.type && s.unit === f.unit)) || new Set(data.field_labels.map((f) => f.field_id)).size !== data.field_labels.length || !Array.isArray(data.sample_records) || data.sample_records.length > 5 || data.sample_records.length > data.affected_records || new Set(data.sample_records.map((r) => r.record_id)).size !== data.sample_records.length) throw new Error("\u590D\u6838\u4E0A\u4E0B\u6587\u4E0E\u539F\u7ED3\u679C\u7248\u672C\u3001\u95EE\u9898\u6216\u89C4\u8303\u4E0D\u7B26\u3002");
+  if (kind === "RECORD_RULE" && (data.affected_records !== 1 || typeof data.rule_description !== "string" || !data.rule_description.length) || kind === "IDENTITY_GROUP" && data.affected_records < 2 || kind === "BATCH_COUNT" && (data.affected_records !== data.actual_record_count || !Number.isSafeInteger(data.expected_record_count) || data.expected_record_count < 0 || data.expected_record_count > 1e3 || data.expected_record_count === data.actual_record_count)) throw new Error("\u590D\u6838\u5F71\u54CD\u8303\u56F4\u4E0D\u53EF\u6838\u5BF9\u3002");
+  const sampleRows = data.sample_records.map((r) => {
+    if (!UUID4.test(r.record_id) || !Number.isSafeInteger(r.ordinal) || r.ordinal < 0 || !Array.isArray(r.fields)) throw new Error("\u590D\u6838\u5B9A\u4F4D\u6837\u672C\u4E0D\u53EF\u6838\u5BF9\u3002");
+    return { id: r.record_id, ordinal: r.ordinal, values: data.field_labels.map((f) => {
+      var _a3;
+      const v = r.fields.find((v2) => v2.field_id === f.field_id);
+      if (!v || !(v.typed_value === null || typeof v.typed_value === "string" || typeof v.typed_value === "boolean" || Number.isSafeInteger(v.typed_value))) throw new Error("\u590D\u6838\u5B57\u6BB5\u6837\u672C\u4E0D\u53EF\u6838\u5BF9\u3002");
+      return { id: f.field_id, label: f.label, value: v.typed_value === null ? "\u2014" : String(v.typed_value), unit: (_a3 = f.unit) != null ? _a3 : "" };
+    }) };
+  });
+  return __spreadProps(__spreadValues({}, data), { kindLabel: kind === "RECORD_RULE" ? "\u8DE8\u5B57\u6BB5\u89C4\u5219\u590D\u6838" : kind === "IDENTITY_GROUP" ? "\u540C\u952E\u8BB0\u5F55\u7EC4\u590D\u6838" : "\u6574\u6279\u6761\u6570\u590D\u6838", fieldSummary: data.field_labels.map((f) => f.label).join("\u3001") || "\u89C4\u5219\u65E0\u5B57\u6BB5\u4F9D\u8D56", sampleRows, contextShort: data.context_sha256.slice(0, 12) });
+}
+function reviewRequest(data, run, issue, session) {
+  const c = data.reviewContext;
+  if (!c || c.issue_id !== (issue == null ? void 0 : issue.issue_id) || c.run_id !== (run == null ? void 0 : run.run_id) || c.result_version !== (run == null ? void 0 : run.result_version) || !UUID4.test(session == null ? void 0 : session.session_id) || session.status !== "READY_FOR_INPUT") throw new Error("\u8BF7\u5148\u8BFB\u53D6\u539F\u95EE\u9898\u8303\u56F4\uFF0C\u660E\u786E\u51C6\u5907\u65B0\u8C03\u6574\u4F1A\u8BDD\u5E76\u7B49\u5F85\u5B8C\u6574\u5C31\u7EEA\u3002");
+  return { issue_id: issue.issue_id, expected_result_version: run.result_version, new_session_id: session.session_id, context_sha256: c.context_sha256, instruction: validReviewText(data.reviewText) };
+}
+function reviewPreviewView(data, request2, run, issue, schema) {
+  var _a3;
+  const c = reviewContextView(data == null ? void 0 : data.context, run, issue, schema), p = data == null ? void 0 : data.preview;
+  if (data.protocol !== "P07-ISSUE-REVIEW-1" || data.new_session_id !== request2.new_session_id || data.request_sha256 !== digestText(canonical(request2)) || !HASH3.test(data.scope_sha256) || data.instruction !== request2.instruction || c.context_sha256 !== request2.context_sha256 || data.original_issue_status !== "OPEN" || data.original_result_unchanged !== true || data.requires_new_analysis !== true || !UUID4.test(p == null ? void 0 : p.preview_id) || !HASH3.test(p == null ? void 0 : p.preview_hash) || p.affected_records !== c.affected_records || p.will_reserve_rounds !== 0 || p.billing_class !== "USER_REVISION" || !Number.isFinite(Date.parse(p.expires_at)) || Date.parse(p.expires_at) <= Date.now() || !Array.isArray((_a3 = p.impact) == null ? void 0 : _a3.changed_field_ids) || p.impact.changed_field_ids.length || p.impact.requires_recompute !== true || !Array.isArray(p.impact.affected_record_ids) || p.impact.affected_record_ids.length !== c.affected_records || new Set(p.impact.affected_record_ids).size !== c.affected_records || p.impact.affected_record_ids.some((id) => !UUID4.test(id)) || c.sample_records.some((r) => !p.impact.affected_record_ids.includes(r.record_id))) throw new Error("\u590D\u6838\u9884\u89C8\u4E0E\u5F53\u524D\u8BF4\u660E\u3001\u8303\u56F4\u6216\u65B0\u4F1A\u8BDD\u4E0D\u7B26\u3002");
+  return __spreadProps(__spreadValues({}, data), { request: request2, context: c, scopeShort: data.scope_sha256.slice(0, 12) });
+}
+
+// miniapp/src/bulk-decision-view.js
+var UUID5 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH4 = /^[a-f0-9]{64}$/;
 function clearBulkPreview(page) {
   var _a3;
   page.bulkEpoch = ((_a3 = page.bulkEpoch) != null ? _a3 : 0) + 1;
@@ -1017,7 +1069,7 @@ function clearBulkPreview(page) {
 function bulkRequest(data, run, schema, session) {
   var _a3, _b2, _c, _d;
   if (!data.queryReceipt || !data.queryApplied || data.queryDirty || data.recordColumnsOpen) throw new Error("\u8BF7\u5148\u5E94\u7528\u641C\u7D22\u6761\u4EF6\u5E76\u5173\u95ED\u9009\u5217\u9762\u677F\uFF0C\u518D\u6838\u5BF9\u5B8C\u6574\u6279\u91CF\u8303\u56F4\u3002");
-  if (!data.bulkOption || !["USER_VALUE", "KEEP_UNRESOLVED"].includes(data.bulkAction) || !UUID4.test(session == null ? void 0 : session.session_id) || session.status !== "READY_FOR_INPUT") throw new Error("\u8BF7\u5148\u9009\u62E9\u95EE\u9898\u7C7B\u578B\u3001\u52A8\u4F5C\uFF0C\u5E76\u7B49\u5F85\u65B0\u8C03\u6574\u4F1A\u8BDD\u5B8C\u6574\u5C31\u7EEA\u3002");
+  if (!data.bulkOption || !["USER_VALUE", "KEEP_UNRESOLVED"].includes(data.bulkAction) || !UUID5.test(session == null ? void 0 : session.session_id) || session.status !== "READY_FOR_INPUT") throw new Error("\u8BF7\u5148\u9009\u62E9\u95EE\u9898\u7C7B\u578B\u3001\u52A8\u4F5C\uFF0C\u5E76\u7B49\u5F85\u65B0\u8C03\u6574\u4F1A\u8BDD\u5B8C\u6574\u5C31\u7EEA\u3002");
   const filters = data.queryApplied, query = { result_version: run.result_version, text: (_a3 = filters.text) != null ? _a3 : "", disposition: filters.disposition === "ALL" ? null : filters.disposition, fields: (_b2 = filters.fields) != null ? _b2 : null, search_field_id: (_c = filters.search_field_id) != null ? _c : null, record_id: (_d = filters.record_id) != null ? _d : null }, request2 = { new_session_id: session.session_id, query, query_sha256: data.queryReceipt.query_sha256, field_id: data.bulkOption.field_id, issue_code: data.bulkOption.code, action: data.bulkAction };
   if (request2.action === "USER_VALUE") {
     const field = schema.fields.find((f) => f.field_id === request2.field_id);
@@ -1039,14 +1091,14 @@ function bulkRequest(data, run, schema, session) {
 }
 function bulkPreviewView(reply, request2, run, receipt) {
   const number2 = (x) => Number.isSafeInteger(x) && x >= 0 && x <= 1e3;
-  if ((reply == null ? void 0 : reply.protocol) !== "P07-BULK-DECISION-1" || reply.run_id !== run.run_id || reply.result_id !== receipt.result_id || reply.result_version !== run.result_version || reply.new_session_id !== request2.new_session_id || reply.query_sha256 !== request2.query_sha256 || reply.request_sha256 !== digestText(canonical(request2)) || !HASH3.test(reply.scope_sha256) || reply.field_id !== request2.field_id || reply.issue_code !== request2.issue_code || reply.action !== request2.action || reply.scope_kind !== "ALL_MATCHING_RECORDS" || reply.original_result_unchanged !== true || reply.sample_only !== true || !number2(reply.matched_records) || !number2(reply.affected_records) || !number2(reply.exception_records) || reply.matched_records !== receipt.matched_records || reply.matched_records !== reply.affected_records + reply.exception_records || !Array.isArray(reply.exception_summary) || reply.exception_summary.length > 20 || reply.exception_summary.some((s) => typeof s.reason !== "string" || !number2(s.count)) || reply.exception_summary.reduce((n, s) => n + s.count, 0) !== reply.exception_records || !Array.isArray(reply.sample_records) || reply.sample_records.length > 5 || reply.sample_records.some((r) => !UUID4.test(r.record_id) || !Number.isSafeInteger(r.ordinal) || r.ordinal < 0)) throw new Error("\u6279\u91CF\u5F71\u54CD\u56DE\u6267\u4E0E\u5F53\u524D\u5B8C\u6574\u8303\u56F4\u6216\u52A8\u4F5C\u4E0D\u7B26\uFF0C\u672A\u4FDD\u7559\u6279\u51C6\u3002");
+  if ((reply == null ? void 0 : reply.protocol) !== "P07-BULK-DECISION-1" || reply.run_id !== run.run_id || reply.result_id !== receipt.result_id || reply.result_version !== run.result_version || reply.new_session_id !== request2.new_session_id || reply.query_sha256 !== request2.query_sha256 || reply.request_sha256 !== digestText(canonical(request2)) || !HASH4.test(reply.scope_sha256) || reply.field_id !== request2.field_id || reply.issue_code !== request2.issue_code || reply.action !== request2.action || reply.scope_kind !== "ALL_MATCHING_RECORDS" || reply.original_result_unchanged !== true || reply.sample_only !== true || !number2(reply.matched_records) || !number2(reply.affected_records) || !number2(reply.exception_records) || reply.matched_records !== receipt.matched_records || reply.matched_records !== reply.affected_records + reply.exception_records || !Array.isArray(reply.exception_summary) || reply.exception_summary.length > 20 || reply.exception_summary.some((s) => typeof s.reason !== "string" || !number2(s.count)) || reply.exception_summary.reduce((n, s) => n + s.count, 0) !== reply.exception_records || !Array.isArray(reply.sample_records) || reply.sample_records.length > 5 || reply.sample_records.some((r) => !UUID5.test(r.record_id) || !Number.isSafeInteger(r.ordinal) || r.ordinal < 0)) throw new Error("\u6279\u91CF\u5F71\u54CD\u56DE\u6267\u4E0E\u5F53\u524D\u5B8C\u6574\u8303\u56F4\u6216\u52A8\u4F5C\u4E0D\u7B26\uFF0C\u672A\u4FDD\u7559\u6279\u51C6\u3002");
   const preview = reply.preview;
-  if (reply.affected_records === 0 && preview !== null || reply.affected_records > 0 && (!UUID4.test(preview == null ? void 0 : preview.preview_id) || !HASH3.test(preview == null ? void 0 : preview.preview_hash) || preview.affected_records !== reply.affected_records || preview.billing_class !== "USER_REVISION" || preview.will_reserve_rounds !== 0 || !Number.isFinite(Date.parse(preview.expires_at)) || Date.parse(preview.expires_at) <= Date.now())) throw new Error("\u6279\u91CF\u9884\u89C8\u4E0D\u5B58\u5728\u6216\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u3002");
+  if (reply.affected_records === 0 && preview !== null || reply.affected_records > 0 && (!UUID5.test(preview == null ? void 0 : preview.preview_id) || !HASH4.test(preview == null ? void 0 : preview.preview_hash) || preview.affected_records !== reply.affected_records || preview.billing_class !== "USER_REVISION" || preview.will_reserve_rounds !== 0 || !Number.isFinite(Date.parse(preview.expires_at)) || Date.parse(preview.expires_at) <= Date.now())) throw new Error("\u6279\u91CF\u9884\u89C8\u4E0D\u5B58\u5728\u6216\u5DF2\u5230\u671F\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u3002");
   return __spreadProps(__spreadValues({}, reply), { request: request2, scopeShort: reply.scope_sha256.slice(0, 12), actionLabel: request2.action === "USER_VALUE" ? "\u4E3A\u5408\u8D44\u683C\u8BB0\u5F55\u63D0\u4F9B\u540C\u4E00\u660E\u786E\u503C" : "\u7EE7\u7EED\u4FDD\u7559\u5F85\u786E\u8BA4", valueLabel: request2.action === "USER_VALUE" ? String(request2.user_value) : "\u4E0D\u8865\u503C\u3001\u4E0D\u5173\u95ED\u95EE\u9898" });
 }
 
 // miniapp/src/bulk-decision-actions.js
-var UUID5 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var UUID6 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 async function refreshBulkSession(page) {
   var _a3, _b2, _c, _d;
   if (state.reworkSession && state.reworkForRun === ((_a3 = state.run) == null ? void 0 : _a3.run_id)) {
@@ -1116,7 +1168,7 @@ async function bulkDecisionAction(action, id) {
     if (!await confirm("\u786E\u8BA4\u5B89\u6392 " + p.affected_records + " \u6761\u8BB0\u5F55\u7684\u65B0\u6D41\u7A0B", "\u5B8C\u6574\u5339\u914D " + p.matched_records + " \u6761\uFF0C\u5176\u4E2D " + p.exception_records + " \u6761\u4F8B\u5916\u4E0D\u4F1A\u5E94\u7528\u672C\u52A8\u4F5C\u3002\u53EA\u5B89\u6392\u65B0\u4F1A\u8BDD\uFF1B\u4ECD\u9700\u91CD\u4F20\u5FC5\u8981\u539F\u4EF6\u3001\u5B8C\u6574\u5206\u6790\u3001\u786E\u8BA4\u548C\u4F30\u8D39\u3002\u539F\u7ED3\u679C\u4E0D\u53D8\uFF0C\u4E0D\u76F4\u63A5\u751F\u4EA7\u6216\u6536\u6B3E\u3002", "\u786E\u8BA4\u5B89\u6392\u65B0\u6D41\u7A0B")) return true;
     if (epoch !== this.bulkEpoch || owner !== state.accountId || runId !== ((_g = state.run) == null ? void 0 : _g.run_id) || version !== ((_h = state.run) == null ? void 0 : _h.result_version) || pendingRecovery()) throw new Error("\u5F53\u524D\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u3002");
     const result = await transportWrite(this, "bulk-submit", "/runs/" + runId + "/bulk-decisions", { preview_id: p.preview.preview_id, preview_hash: p.preview.preview_hash, expected_result_version: version, new_session_id: p.new_session_id, scope_sha256: p.scope_sha256, affected_records: p.affected_records, exceptions_acknowledged: true, confirm: true });
-    if (!UUID5.test(result == null ? void 0 : result.new_session_id) || result.new_session_id !== p.new_session_id || !UUID5.test(result.revision_intent_id) || result.requires_seven_step_flow !== true) throw new Error("\u539F\u6279\u91CF\u63D0\u4EA4\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
+    if (!UUID6.test(result == null ? void 0 : result.new_session_id) || result.new_session_id !== p.new_session_id || !UUID6.test(result.revision_intent_id) || result.requires_seven_step_flow !== true) throw new Error("\u539F\u6279\u91CF\u63D0\u4EA4\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
     if (epoch !== this.bulkEpoch || owner !== state.accountId || runId !== ((_i = state.run) == null ? void 0 : _i.run_id) || version !== ((_j = state.run) == null ? void 0 : _j.result_version)) return true;
     clearDraft(true);
     state.session = await api("/agent-sessions/" + result.new_session_id);
@@ -1129,9 +1181,94 @@ async function bulkDecisionAction(action, id) {
   return false;
 }
 
+// miniapp/src/issue-review-actions.js
+async function refreshIssueReview(page) {
+  var _a3, _b2, _c, _d, _e, _f;
+  const issue = state.selectedIssue, run = state.run, owner = state.accountId, key = run.run_id + ":" + run.result_version + ":" + issue.issue_id;
+  if (!scopedReviewKind(issue)) throw new Error("\u6B64\u95EE\u9898\u8BF7\u6309\u5B57\u6BB5\u51B3\u5B9A\u6216\u8054\u7CFB\u652F\u6301\u6838\u5BF9\u3002");
+  if (page.reviewKey !== key) {
+    clearIssueReviewPreview(page);
+    page.setData({ reviewContext: null, reviewText: "" });
+    page.reviewKey = null;
+  }
+  const epoch = page.reviewEpoch;
+  let data;
+  try {
+    data = await businessTransport("/runs/" + run.run_id + "/issues/" + issue.issue_id + "/review-context?result_version=" + run.result_version);
+  } catch (error) {
+    if (!(epoch === page.reviewEpoch && owner === state.accountId && ((_a3 = state.run) == null ? void 0 : _a3.run_id) === run.run_id && ((_b2 = state.run) == null ? void 0 : _b2.result_version) === run.result_version && ((_c = state.selectedIssue) == null ? void 0 : _c.issue_id) === issue.issue_id) && Number.isInteger(error.httpStatus)) return;
+    throw error;
+  }
+  if (epoch !== page.reviewEpoch || owner !== state.accountId || ((_d = state.run) == null ? void 0 : _d.run_id) !== run.run_id || ((_e = state.run) == null ? void 0 : _e.result_version) !== run.result_version || ((_f = state.selectedIssue) == null ? void 0 : _f.issue_id) !== issue.issue_id) return;
+  const view = reviewContextView(data, run, issue, state.resultSchema);
+  if (page.data.reviewPreview && page.data.reviewPreview.context.context_sha256 !== view.context_sha256) clearIssueReviewPreview(page);
+  page.reviewKey = key;
+  page.setData({ reviewContext: view });
+  await refreshBulkSession(page);
+}
+async function write(page, action, path2, body) {
+  const r = await businessTransport(path2, "POST", body, page.key(action));
+  page.done(action);
+  return r;
+}
+async function issueReviewAction(action) {
+  var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k;
+  if (action === "review-rule-toggle") {
+    this.setData({ reviewRuleOpen: !this.data.reviewRuleOpen });
+    return true;
+  }
+  if (action === "review-cancel") {
+    clearIssueReviewPreview(this);
+    this.setData({ reviewText: "" });
+    return true;
+  }
+  if (action === "review-ack") {
+    if (!this.data.reviewPreview) throw new Error("\u8BF7\u5148\u6838\u5BF9\u590D\u6838\u5F71\u54CD\u4E0E\u539F\u95EE\u9898\u72B6\u6001\u3002");
+    this.setData({ reviewAcknowledged: !this.data.reviewAcknowledged });
+    return true;
+  }
+  if (action === "review-preview") {
+    await refreshBulkSession(this);
+    if (state.reworkForRun !== ((_a3 = state.run) == null ? void 0 : _a3.run_id)) throw new Error("\u65B0\u4F1A\u8BDD\u4E0E\u539F\u7ED3\u679C\u4E0D\u5339\u914D\u3002");
+    const run = state.run, issue = state.selectedIssue, owner = state.accountId, request2 = reviewRequest(this.data, run, issue, state.reworkSession);
+    clearIssueReviewPreview(this);
+    const epoch = this.reviewEpoch;
+    let response;
+    try {
+      response = await write(this, "issue-review-preview", "/runs/" + run.run_id + "/issue-review-previews", request2);
+    } catch (error) {
+      if ((epoch !== this.reviewEpoch || owner !== state.accountId || run.run_id !== ((_b2 = state.run) == null ? void 0 : _b2.run_id) || run.result_version !== ((_c = state.run) == null ? void 0 : _c.result_version) || issue.issue_id !== ((_d = state.selectedIssue) == null ? void 0 : _d.issue_id)) && Number.isInteger(error.httpStatus)) return true;
+      throw error;
+    }
+    if (epoch !== this.reviewEpoch || owner !== state.accountId || ((_e = state.run) == null ? void 0 : _e.run_id) !== run.run_id || ((_f = state.run) == null ? void 0 : _f.result_version) !== run.result_version || ((_g = state.selectedIssue) == null ? void 0 : _g.issue_id) !== issue.issue_id) return true;
+    this.setData({ reviewPreview: reviewPreviewView(response, request2, run, issue, state.resultSchema), reviewAcknowledged: false });
+    return true;
+  }
+  if (action === "review-submit") {
+    const p = this.data.reviewPreview;
+    if (!p || !this.data.reviewAcknowledged) throw new Error("\u8BF7\u5148\u9884\u89C8\uFF0C\u5E76\u660E\u786E\u627F\u8BA4\u539F\u95EE\u9898\u4FDD\u6301\u5F00\u653E\u3001\u539F\u7ED3\u679C\u4E0D\u53D8\u3002");
+    const request2 = reviewRequest(this.data, state.run, state.selectedIssue, state.reworkSession);
+    if (digestText(canonical(request2)) !== p.request_sha256 || Date.parse(p.preview.expires_at) <= Date.now()) throw new Error("\u590D\u6838\u8BF4\u660E\u3001\u8303\u56F4\u6216\u4F1A\u8BDD\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u9884\u89C8\u3002");
+    const owner = state.accountId, run = state.run, epoch = this.reviewEpoch;
+    if (!await confirm("\u5B89\u6392 " + p.context.affected_records + " \u6761\u8303\u56F4\u91CD\u65B0\u6838\u5BF9", "\u53EA\u628A\u4F60\u660E\u786E\u586B\u5199\u7684\u8BF4\u660E\u9001\u5165\u65B0\u7684\u5B8C\u6574\u5206\u6790\u3002\u539F\u963B\u65AD\u7EE7\u7EED\u4FDD\u7559\uFF0C\u4E0D\u5220\u9664\u539F\u8BB0\u5F55\uFF0C\u4E0D\u81EA\u52A8\u6539\u4E8B\u5B9E\u6216\u653E\u5BBD\u89C4\u5219\u3002\u65B0\u65B9\u6848\u4ECD\u9700\u91C7\u7528\u3001\u786E\u8BA4\u3001\u4F30\u8D39\u548C\u5B9E\u4ED8\u6838\u9A8C\u3002", "\u786E\u8BA4\u5B89\u6392\u65B0\u5206\u6790")) return true;
+    if (owner !== state.accountId || run.run_id !== ((_h = state.run) == null ? void 0 : _h.run_id) || run.result_version !== ((_i = state.run) == null ? void 0 : _i.result_version) || epoch !== this.reviewEpoch || pendingRecovery()) throw new Error("\u4E0A\u4E0B\u6587\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u6838\u5BF9\u539F\u52A8\u4F5C\u3002");
+    const r = await write(this, "issue-review-submit", "/runs/" + run.run_id + "/issue-reviews", { preview_id: p.preview.preview_id, preview_hash: p.preview.preview_hash, expected_result_version: run.result_version, new_session_id: p.new_session_id, scope_sha256: p.scope_sha256, affected_records: p.context.affected_records, original_result_unchanged_acknowledged: true, confirm: true });
+    if (r.new_session_id !== p.new_session_id || r.requires_seven_step_flow !== true) throw new Error("\u539F\u590D\u6838\u63D0\u4EA4\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\u3002");
+    if (owner !== state.accountId || run.run_id !== ((_j = state.run) == null ? void 0 : _j.run_id) || run.result_version !== ((_k = state.run) == null ? void 0 : _k.result_version) || epoch !== this.reviewEpoch) return true;
+    clearDraft(true);
+    state.session = await api("/agent-sessions/" + r.new_session_id);
+    state.draftMode = "PROVIDED";
+    remember();
+    clearIssueReviewPreview(this);
+    await navigate("MP01");
+    return true;
+  }
+  return false;
+}
+
 // miniapp/src/record-query-view.js
-var UUID6 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-var HASH4 = /^[a-f0-9]{64}$/;
+var UUID7 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH5 = /^[a-f0-9]{64}$/;
 var safeInt = (x, min, max) => Number.isSafeInteger(x) && x >= min && x <= max;
 var recordDispositions = [{ id: "ALL", label: "\u5168\u90E8" }, { id: "ACCEPTED", label: "\u901A\u8FC7" }, { id: "NEEDS_REVIEW", label: "\u5F85\u786E\u8BA4" }, { id: "EXCLUDED", label: "\u5DF2\u6392\u9664" }];
 function recordQueryScope(runId, resultId, bindingHash, request2, selected) {
@@ -1154,7 +1291,7 @@ function queryBody(version, filters = {}, cursor) {
 function recordQueryView(data, run, schema, request2, previous) {
   var _a3;
   const all = [...schema.fields].sort((a, b) => a.order - b.order).map((f) => f.field_id), selected = all.filter((id) => request2.fields === null || request2.fields.includes(id)), binding = digestText(canonical(schema));
-  if ((data == null ? void 0 : data.protocol) !== "P07-RECORD-QUERY-1" || !UUID6.test(data.run_id) || data.run_id !== run.run_id || !UUID6.test(data.result_id) || data.result_version !== request2.result_version || data.result_version !== run.result_version || data.binding_sha256 !== binding || !HASH4.test(data.query_sha256) || data.match_mode !== "EXACT_LITERAL_SUBSTRING_V1" || data.search_scope !== "RAW_AND_TYPED_SCALARS" || data.search_field_id !== request2.search_field_id || canonical(data.selected_fields) !== canonical(selected) || !safeInt(data.matched_records, 0, 1e3) || !Array.isArray(data.records) || data.records.length > request2.limit || !(data.next_cursor === null || typeof data.next_cursor === "string" && data.next_cursor.length > 0 && data.next_cursor.length <= 3e3)) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u56DE\u6267\u4E0E\u5F53\u524D\u7ED3\u679C\u6216\u8303\u56F4\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u67E5\u8BE2\u3002");
+  if ((data == null ? void 0 : data.protocol) !== "P07-RECORD-QUERY-1" || !UUID7.test(data.run_id) || data.run_id !== run.run_id || !UUID7.test(data.result_id) || data.result_version !== request2.result_version || data.result_version !== run.result_version || data.binding_sha256 !== binding || !HASH5.test(data.query_sha256) || data.match_mode !== "EXACT_LITERAL_SUBSTRING_V1" || data.search_scope !== "RAW_AND_TYPED_SCALARS" || data.search_field_id !== request2.search_field_id || canonical(data.selected_fields) !== canonical(selected) || !safeInt(data.matched_records, 0, 1e3) || !Array.isArray(data.records) || data.records.length > request2.limit || !(data.next_cursor === null || typeof data.next_cursor === "string" && data.next_cursor.length > 0 && data.next_cursor.length <= 3e3)) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u56DE\u6267\u4E0E\u5F53\u524D\u7ED3\u679C\u6216\u8303\u56F4\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u67E5\u8BE2\u3002");
   const expected = digestText(canonical(recordQueryScope(run.run_id, data.result_id, binding, request2, selected)));
   if (expected !== data.query_sha256) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u6761\u4EF6\u6458\u8981\u4E0D\u7B26\uFF0C\u672A\u6DF7\u5165\u65E7\u9875\u9762\u3002");
   const counts = data.counts;
@@ -1162,7 +1299,7 @@ function recordQueryView(data, run, schema, request2, previous) {
   if (previous && (previous.query_sha256 !== data.query_sha256 || previous.result_id !== data.result_id || previous.matched_records !== data.matched_records || canonical(previous.selected_fields) !== canonical(selected))) throw new Error("\u5206\u9875\u67E5\u8BE2\u8303\u56F4\u53D8\u5316\uFF0C\u8BF7\u4ECE\u7B2C\u4E00\u9875\u91CD\u65B0\u67E5\u8BE2\u3002");
   let after = (_a3 = previous == null ? void 0 : previous.lastOrdinal) != null ? _a3 : -1;
   const records = data.records.map((r) => {
-    if (!UUID6.test(r.record_id) || !safeInt(r.ordinal, 0, Number.MAX_SAFE_INTEGER) || r.ordinal <= after || !recordDispositions.some((d) => d.id !== "ALL" && d.id === r.disposition) || request2.disposition !== null && r.disposition !== request2.disposition || request2.record_id !== null && r.record_id !== request2.record_id || !Array.isArray(r.fields) || canonical(r.fields.map((f) => f.field_id)) !== canonical(selected) || !Array.isArray(r.issue_ids) || r.issue_ids.some((id) => !UUID6.test(id))) throw new Error("\u8BB0\u5F55\u9875\u6709\u91CD\u590D\u3001\u9519\u5E8F\u6216\u9519\u8BEF\u5B57\u6BB5\u3002");
+    if (!UUID7.test(r.record_id) || !safeInt(r.ordinal, 0, Number.MAX_SAFE_INTEGER) || r.ordinal <= after || !recordDispositions.some((d) => d.id !== "ALL" && d.id === r.disposition) || request2.disposition !== null && r.disposition !== request2.disposition || request2.record_id !== null && r.record_id !== request2.record_id || !Array.isArray(r.fields) || canonical(r.fields.map((f) => f.field_id)) !== canonical(selected) || !Array.isArray(r.issue_ids) || r.issue_ids.some((id) => !UUID7.test(id))) throw new Error("\u8BB0\u5F55\u9875\u6709\u91CD\u590D\u3001\u9519\u5E8F\u6216\u9519\u8BEF\u5B57\u6BB5\u3002");
     after = r.ordinal;
     const values2 = r.fields.map((f) => {
       if (!(f.typed_value === null || typeof f.typed_value === "string" || typeof f.typed_value === "boolean" || Number.isSafeInteger(f.typed_value))) throw new Error("\u8BB0\u5F55\u503C\u4E0D\u53EF\u6838\u5BF9\u3002");
@@ -1281,15 +1418,15 @@ async function recordQueryAction(action, id) {
 }
 
 // miniapp/src/private-schema-view.js
-var UUID7 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
-var HASH5 = /^[a-f0-9]{64}$/;
+var UUID8 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH6 = /^[a-f0-9]{64}$/;
 var number = (x) => Number.isSafeInteger(x) && x > 0;
 function metadata(v, id) {
-  if (!v || v.template_id !== id || !UUID7.test(v.template_version_id) || !number(v.version) || !HASH5.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID7.test(v.copied_from_version_id) && HASH5.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (!v || v.template_id !== id || !UUID8.test(v.template_version_id) || !number(v.version) || !HASH6.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID8.test(v.copied_from_version_id) && HASH6.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   return v;
 }
 function privateHistoryView(value, id) {
-  if (!UUID7.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
+  if (!UUID8.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
   let last = value.snapshot_version + 1;
   const rows = value.versions.map((row) => {
     var _a3;
@@ -1303,7 +1440,7 @@ function privateHistoryView(value, id) {
 function privateVersionView(value, id, versionId) {
   var _a3;
   metadata(value, id);
-  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID7.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID8.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   const schema = value.schema;
   return __spreadProps(__spreadValues({}, value), { title: ((_a3 = value.name_at_save) != null ? _a3 : "\u65E9\u671F\u7248\u672C\u672A\u8BB0\u5F55\u540D\u79F0") + " \xB7 v" + value.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) });
 }
@@ -1354,7 +1491,7 @@ function appliedPrivateView(draft) {
   var _a3, _b2;
   const ref = draft == null ? void 0 : draft.private_template_reference;
   if (ref === null || ref === void 0) return null;
-  if (!UUID7.test(ref.template_id) || !UUID7.test(ref.template_version_id) || !number(ref.version) || !HASH5.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
+  if (!UUID8.test(ref.template_id) || !UUID8.test(ref.template_version_id) || !number(ref.version) || !HASH6.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
   const schema = draft.schema;
   return { template_id: ref.template_id, template_version_id: ref.template_version_id, version: ref.version, name: (_a3 = ref.name_at_save) != null ? _a3 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303", name_at_save: ref.name_at_save, content_sha256: ref.content_sha256, schema, title: ((_b2 = ref.name_at_save) != null ? _b2 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303") + " \xB7 v" + ref.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) };
 }
@@ -1727,6 +1864,12 @@ function createPage(page) {
       note: "",
       category: "\u8D44\u6599\u6574\u7406\u95EE\u9898",
       supportAccess: false,
+      scopedIssue: false,
+      reviewRuleOpen: false,
+      reviewContext: null,
+      reviewText: "",
+      reviewPreview: null,
+      reviewAcknowledged: false,
       bulkOpen: false,
       bulkOptions: [],
       bulkOption: null,
@@ -1849,6 +1992,7 @@ function createPage(page) {
       var _a3, _b2;
       this.visible = false;
       clearTimeout(this.poller);
+      clearIssueReviewPreview(this);
       clearBulkPreview(this);
       this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
       this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
@@ -1858,6 +2002,7 @@ function createPage(page) {
       this.visible = false;
       clearTimeout(this.poller);
       this.localFile = null;
+      clearIssueReviewPreview(this);
       clearBulkPreview(this);
       this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
       this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
@@ -1869,8 +2014,12 @@ function createPage(page) {
       try {
         await fn();
       } catch (e) {
+        if (["ISSUE_REVIEW_SCOPE_STALE", "ISSUE_REVIEW_PREVIEW_STALE", "REWORK_SESSION_REQUIRED"].includes(e.code)) clearIssueReviewPreview(this);
         if (["DECISION_SCOPE_STALE", "DECISION_PREVIEW_STALE", "REWORK_SESSION_REQUIRED"].includes(e.code)) clearBulkPreview(this);
         if (["MP08", "MP09", "MP10"].includes(page) && [401, 403, 404, 410].includes(e.httpStatus)) {
+          this.reviewKey = null;
+          clearIssueReviewPreview(this);
+          this.setData({ reviewContext: null, reviewText: "" });
           this.issueKey = null;
           this.issueRecordEpoch = ((_a3 = this.issueRecordEpoch) != null ? _a3 : 0) + 1;
           resetRecordQuery(this);
@@ -1901,6 +2050,7 @@ function createPage(page) {
     },
     onInput(e) {
       const field = e.currentTarget.dataset.field;
+      if (field === "reviewText") clearIssueReviewPreview(this);
       if (field === "queryText" || field === "bulkValue") clearBulkPreview(this);
       if (field === "queryText") this.setData({ queryDirty: true });
       if (field === "revisionGoal") this.setData({ revisionGoalDirty: true });
@@ -1975,9 +2125,11 @@ function createPage(page) {
       if (state.order) this.setData({ orderRecovery: originalOrderRecovery(await businessTransport("/orders/" + state.order.order_id + "/recovery"), state.order.order_id) });
     },
     async refresh() {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K, _L;
       await authenticate();
       if (this.scopeOwner && this.scopeOwner !== state.accountId) {
+        this.reviewKey = null;
+        this.reviewEpoch = ((_a3 = this.reviewEpoch) != null ? _a3 : 0) + 1;
         this.route = {};
         this.pendingKeys = {};
         this.editorKey = null;
@@ -1987,7 +2139,7 @@ function createPage(page) {
         this.issueKey = null;
         this.schemaRun = null;
         this.recordQueryKey = null;
-        this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
+        this.recordQueryEpoch = ((_b2 = this.recordQueryEpoch) != null ? _b2 : 0) + 1;
         const cleared = Object.fromEntries(Object.entries(this.data).map(([key, value]) => [key, Array.isArray(value) ? [] : typeof value === "boolean" ? false : typeof value === "string" ? "" : null]));
         this.setData(__spreadProps(__spreadValues(__spreadValues({}, cleared), createPage(page).data), { notice: "\u5F53\u524D\u8D26\u53F7\u5DF2\u53D8\u66F4\uFF0C\u5DF2\u6E05\u7A7A\u672C\u9875\u8349\u7A3F\uFF1B\u65E7\u8D26\u53F7\u7684\u5F85\u6838\u5BF9\u52A8\u4F5C\u4E0D\u4F1A\u5728\u65B0\u8D26\u53F7\u91CD\u653E\u3002" }));
       }
@@ -2001,7 +2153,7 @@ function createPage(page) {
         this.loadEditor(t.schema, "private:" + t.template_id + ":" + t.version);
         return;
       }
-      if (this.route.task && ((_b2 = state.task) == null ? void 0 : _b2.task_id) !== this.route.task) {
+      if (this.route.task && ((_c = state.task) == null ? void 0 : _c.task_id) !== this.route.task) {
         state.task = await api("/tasks/" + this.route.task);
         state.session = await api("/agent-sessions/" + state.task.agent_session_id);
         state.run = null;
@@ -2010,11 +2162,11 @@ function createPage(page) {
         state.proposal = null;
         state.order = null;
       }
-      if (this.route.run && ((_c = state.run) == null ? void 0 : _c.run_id) !== this.route.run) state.run = await api("/runs/" + this.route.run);
+      if (this.route.run && ((_d = state.run) == null ? void 0 : _d.run_id) !== this.route.run) state.run = await api("/runs/" + this.route.run);
       if (this.route.order) {
         state.order = await api("/orders/" + this.route.order);
         const c = await orderContext(state.order.order_id);
-        if (((_d = state.task) == null ? void 0 : _d.task_id) !== c.task_id) {
+        if (((_e = state.task) == null ? void 0 : _e.task_id) !== c.task_id) {
           state.task = await api("/tasks/" + c.task_id);
           state.session = await api("/agent-sessions/" + c.session_id);
           state.run = c.run_id ? await api("/runs/" + c.run_id) : null;
@@ -2023,23 +2175,26 @@ function createPage(page) {
           state.proposal = null;
         }
       }
-      if (state.session) state.session = await api("/agent-sessions/" + state.session.session_id);
+      if (state.session) {
+        state.session = await api("/agent-sessions/" + state.session.session_id);
+        if (state.session.required_input_mode === "PROVIDED") state.draftMode = "PROVIDED";
+      }
       if (state.task) await refreshTask();
       if (state.task && ["MP01", "MP02", "MP03"].includes(page)) this.setData({ uploadItems: await refreshUploads() });
       if (state.correction && !state.task) this.setData({ mode: "PROVIDED", notice: "\u8FD9\u662F\u539F\u5355\u7EA0\u9519\u7684\u65B0\u4F1A\u8BDD\u3002\u8BF7\u91CD\u4F20\u9700\u8981\u6838\u5BF9\u7684\u539F\u59CB\u8D44\u6599\uFF0C\u5206\u6790\u786E\u8BA4\u540E\u518D\u63D0\u4EA4\u9650\u65F6\u552E\u540E\u5BA1\u6838\uFF1B\u5BA1\u6838\u901A\u8FC7\u524D\u4E0D\u6536\u53D6\u7B2C\u4E8C\u6B21\u8D39\u7528\u3002" });
       const env = environment();
       if (!state.capability || ["MP04", "MP16"].includes(page)) state.capability = await api("/capabilities?" + Object.entries(env).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), "GET", null, null, true);
-      const sources = ((_f = (_e = state.task) == null ? void 0 : _e.sources) != null ? _f : []).map(sourceView), homeSources = sources.filter((s) => s.role !== "TEMPLATE");
+      const sources = ((_g = (_f = state.task) == null ? void 0 : _f.sources) != null ? _g : []).map(sourceView), homeSources = sources.filter((s) => s.role !== "TEMPLATE");
       this.setData({
         session: state.session,
         task: state.task,
         sources,
         homeSources: homeSources.slice(0, 3),
         sourceCount: homeSources.length,
-        goal: (_i = (_h = (_g = state.task) == null ? void 0 : _g.goal) != null ? _h : state.draftGoal) != null ? _i : "",
+        goal: (_j = (_i = (_h = state.task) == null ? void 0 : _h.goal) != null ? _i : state.draftGoal) != null ? _j : "",
         ready: !!writable2(),
-        mode: (_l = (_k = (_j = state.task) == null ? void 0 : _j.mode) != null ? _k : state.draftMode) != null ? _l : this.data.mode,
-        phase: (_n = STATUS[(_m = state.session) == null ? void 0 : _m.status]) != null ? _n : "\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u51C6\u5907\u597D\u540E\u518D\u6DFB\u52A0\u8D44\u6599\u3002",
+        mode: (_m = (_l = (_k = state.task) == null ? void 0 : _k.mode) != null ? _l : state.draftMode) != null ? _m : this.data.mode,
+        phase: (_o = STATUS[(_n = state.session) == null ? void 0 : _n.status]) != null ? _o : "\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u51C6\u5907\u597D\u540E\u518D\u6DFB\u52A0\u8D44\u6599\u3002",
         capability: state.capability
       });
       if (page === "MP03") {
@@ -2047,14 +2202,14 @@ function createPage(page) {
         state.privateApplied = applied ? { task_id: state.task.task_id, version_id: applied.template_version_id } : null;
         if (!state.selectedPrivateVersion && applied) state.selectedPrivateVersion = applied;
         const selected = state.selectedPrivateVersion;
-        this.setData({ fields: (_q = (_p = selected == null ? void 0 : selected.schema.fields) != null ? _p : (_o = standard == null ? void 0 : standard.schema) == null ? void 0 : _o.fields) != null ? _q : [], name: (_r = selected == null ? void 0 : selected.name) != null ? _r : "", privateVersion: selected != null ? selected : null, privateApplied: !!applied && (selected == null ? void 0 : selected.template_version_id) === applied.template_version_id && (selected == null ? void 0 : selected.content_sha256) === applied.content_sha256 });
+        this.setData({ fields: (_r = (_q = selected == null ? void 0 : selected.schema.fields) != null ? _q : (_p = standard == null ? void 0 : standard.schema) == null ? void 0 : _p.fields) != null ? _r : [], name: (_s = selected == null ? void 0 : selected.name) != null ? _s : "", privateVersion: selected != null ? selected : null, privateApplied: !!applied && (selected == null ? void 0 : selected.template_version_id) === applied.template_version_id && (selected == null ? void 0 : selected.content_sha256) === applied.content_sha256 });
       }
       if (["MP03", "MP06", "MP07"].includes(page) && state.task) {
-        if (!(page === "MP03" && state.selectedPrivateVersion) && (((_s = state.session) == null ? void 0 : _s.status) === "WAITING_CONFIRMATION" || ((_t = state.session) == null ? void 0 : _t.status) === "QUOTABLE")) {
+        if (!(page === "MP03" && state.selectedPrivateVersion) && (((_t = state.session) == null ? void 0 : _t.status) === "WAITING_CONFIRMATION" || ((_u = state.session) == null ? void 0 : _u.status) === "QUOTABLE")) {
           state.proposal = await api("/tasks/" + state.task.task_id + "/schema-proposal");
-          const diff = changeView(state.proposal), sameChange = ((_u = this.data.change) == null ? void 0 : _u.sha256) === (diff == null ? void 0 : diff.sha256);
+          const diff = changeView(state.proposal), sameChange = ((_v = this.data.change) == null ? void 0 : _v.sha256) === (diff == null ? void 0 : diff.sha256);
           this.setData({ change: diff, changeAcknowledged: sameChange ? this.data.changeAcknowledged : false, expandedChange: sameChange ? this.data.expandedChange : "" });
-          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_v = state.task.goal) != null ? _v : "" });
+          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_w = state.task.goal) != null ? _w : "" });
           this.setData(__spreadProps(__spreadValues({
             proposal: state.proposal,
             fields: state.proposal.schema.fields,
@@ -2074,11 +2229,11 @@ function createPage(page) {
         state.correction = correction.is_correction;
         this.setData({ correction });
         if (p.contract_id) state.confirmation = { contract_id: p.contract_id, contract_hash: p.contract_hash, confirmed_plan: p.plan };
-        if (p.order_id || ((_w = state.order) == null ? void 0 : _w.order_id)) state.order = await api("/orders/" + ((_x = p.order_id) != null ? _x : state.order.order_id));
+        if (p.order_id || ((_x = state.order) == null ? void 0 : _x.order_id)) state.order = await api("/orders/" + ((_y = p.order_id) != null ? _y : state.order.order_id));
         await this.readOriginalRecovery();
-        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_y = state.capability) == null ? void 0 : _y.commercial_enabled) === true && ((_z = state.quote) == null ? void 0 : _z.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_A = state.quote) == null ? void 0 : _A.access_mode) === "PAID" && ((_B = state.capability) == null ? void 0 : _B.commercial_enabled) !== true });
+        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_z = state.capability) == null ? void 0 : _z.commercial_enabled) === true && ((_A = state.quote) == null ? void 0 : _A.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_B = state.quote) == null ? void 0 : _B.access_mode) === "PAID" && ((_C = state.capability) == null ? void 0 : _C.commercial_enabled) !== true });
       }
-      if (((_C = state.task) == null ? void 0 : _C.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
+      if (((_D = state.task) == null ? void 0 : _D.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
       if (state.run && ["MP05", "MP08", "MP09", "MP10", "MP12"].includes(page)) {
         state.run = await api("/runs/" + state.run.run_id);
         this.setData({ run: state.run, stageLabel: state.run.stage === "AGENT_BATCH" ? "\u6574\u7406\u4E0E\u6821\u9A8C" : state.run.execution_status === "SUCCEEDED" ? "\u7ED3\u679C\u5DF2\u4FDD\u5B58" : "\u7B49\u5F85\u5904\u7406" });
@@ -2092,32 +2247,36 @@ function createPage(page) {
         }
         if (page === "MP09" && state.run.result_version) {
           const r = await api(`/runs/${state.run.run_id}/issues?result_version=${state.run.result_version}&limit=20${this.data.filter ? "&severity=" + this.data.filter : ""}`);
-          this.setData({ issues: r.issues, nextCursor: r.next_cursor, affected: r.affected_records });
+          this.setData({ issues: reviewIssueRows(r.issues), nextCursor: r.next_cursor, affected: r.affected_records });
         }
         if (page === "MP10") {
           const issue = state.selectedIssue;
           if (!issue) throw new Error("\u8BF7\u4ECE\u95EE\u9898\u5217\u8868\u9009\u62E9\u4E00\u9879\u3002");
-          this.setData({ issue, canUserValue: issue.allowed_decisions.includes("USER_VALUE"), canEvidence: issue.allowed_decisions.includes("CHOOSE_EVIDENCE"), canKeep: issue.allowed_decisions.includes("KEEP_UNRESOLVED") });
-          const recordKey = state.run.run_id + ":" + state.run.result_version + ":" + issue.issue_id;
-          if (this.issueKey !== recordKey) {
-            const owner = state.accountId, run = state.run, schema = state.resultSchema, epoch = this.issueRecordEpoch = ((_D = this.issueRecordEpoch) != null ? _D : 0) + 1;
-            this.setData({ selectedAction: "", selectedEvidence: "", decisionPreview: null, issueRecordAvailable: false, issueFacts: [], issueRecordTitle: "", issueRecordSubtitle: "" });
-            let record = null;
-            if (issue.record_id) {
-              const request2 = queryBody(run.result_version, { record_id: issue.record_id }), response = await queryRecords(run.run_id, request2);
-              if (this.issueRecordEpoch !== epoch || state.accountId !== owner || ((_E = state.run) == null ? void 0 : _E.run_id) !== run.run_id || ((_F = state.run) == null ? void 0 : _F.result_version) !== run.result_version || state.selectedIssue !== issue) return;
-              record = (_G = recordQueryView(response, run, schema, request2).records[0]) != null ? _G : null;
+          this.setData({ issue, scopedIssue: !!scopedReviewKind(issue), canUserValue: issue.allowed_decisions.includes("USER_VALUE"), canEvidence: issue.allowed_decisions.includes("CHOOSE_EVIDENCE"), canKeep: issue.allowed_decisions.includes("KEEP_UNRESOLVED") });
+          if (this.data.scopedIssue) {
+            await refreshIssueReview(this);
+          } else {
+            const recordKey = state.run.run_id + ":" + state.run.result_version + ":" + issue.issue_id;
+            if (this.issueKey !== recordKey) {
+              const owner = state.accountId, run = state.run, schema = state.resultSchema, epoch = this.issueRecordEpoch = ((_E = this.issueRecordEpoch) != null ? _E : 0) + 1;
+              this.setData({ selectedAction: "", selectedEvidence: "", decisionPreview: null, issueRecordAvailable: false, issueFacts: [], issueRecordTitle: "", issueRecordSubtitle: "" });
+              let record = null;
+              if (issue.record_id) {
+                const request2 = queryBody(run.result_version, { record_id: issue.record_id }), response = await queryRecords(run.run_id, request2);
+                if (this.issueRecordEpoch !== epoch || state.accountId !== owner || ((_F = state.run) == null ? void 0 : _F.run_id) !== run.run_id || ((_G = state.run) == null ? void 0 : _G.result_version) !== run.result_version || state.selectedIssue !== issue) return;
+                record = (_H = recordQueryView(response, run, schema, request2).records[0]) != null ? _H : null;
+              }
+              this.setData(issueView(issue, record, schema));
+              this.issueKey = recordKey;
             }
-            this.setData(issueView(issue, record, schema));
-            this.issueKey = recordKey;
+            if (state.reworkSession && state.reworkForRun === state.run.run_id) {
+              state.reworkSession = await api("/agent-sessions/" + state.reworkSession.session_id);
+              this.setData({ reworkReady: state.reworkSession.status === "READY_FOR_INPUT", reworkPhase: STATUS[state.reworkSession.status] });
+            } else this.setData({ reworkReady: false, reworkPhase: "\u5148\u660E\u786E\u51C6\u5907\u65B0\u7684\u8C03\u6574\u4F1A\u8BDD\uFF0C\u5B8C\u6210\u521D\u59CB\u5316\u540E\u518D\u63D0\u4EA4\u4FEE\u6539\u3002" });
+            const excerpts = [];
+            for (const id of issue.evidence_ids.slice(0, 8)) excerpts.push(await api("/evidence/" + id));
+            this.setData({ excerpts });
           }
-          if (state.reworkSession && state.reworkForRun === state.run.run_id) {
-            state.reworkSession = await api("/agent-sessions/" + state.reworkSession.session_id);
-            this.setData({ reworkReady: state.reworkSession.status === "READY_FOR_INPUT", reworkPhase: STATUS[state.reworkSession.status] });
-          } else this.setData({ reworkReady: false, reworkPhase: "\u5148\u660E\u786E\u51C6\u5907\u65B0\u7684\u8C03\u6574\u4F1A\u8BDD\uFF0C\u5B8C\u6210\u521D\u59CB\u5316\u540E\u518D\u63D0\u4EA4\u4FEE\u6539\u3002" });
-          const excerpts = [];
-          for (const id of issue.evidence_ids.slice(0, 8)) excerpts.push(await api("/evidence/" + id));
-          this.setData({ excerpts });
         }
         if (page === "MP12" && state.run.result_version) {
           const r = await api("/runs/" + state.run.run_id + "/artifacts"), names = ["result.xlsx", "standard.xlsx", "issues.xlsx"];
@@ -2148,12 +2307,12 @@ function createPage(page) {
       }
       if (page === "MP17") {
         this.setData({ policy: await api("/privacy/policies?environment=" + env.provider + "_" + env.os, "GET", null, null, true) });
-        const deletionId = (_I = (_H = this.data.deletion) == null ? void 0 : _H.deletion_request_id) != null ? _I : deletionReference();
+        const deletionId = (_J = (_I = this.data.deletion) == null ? void 0 : _I.deletion_request_id) != null ? _J : deletionReference();
         if (deletionId) this.setData({ deletion: await api("/data-deletion-requests/" + deletionId) });
       }
       if (page === "MP18" && state.correction) this.setData({ category: "\u5E73\u53F0\u7EA0\u9519", notice: "\u8BF7\u8BF4\u660E\u539F\u8D44\u6599\u4E2D\u7684\u9057\u6F0F\u6216\u9519\u8BEF\uFF0C\u5E76\u9009\u62E9\u662F\u5426\u6388\u6743\u552E\u540E\u9650\u65F6\u6838\u5BF9\u5F53\u524D\u4EFB\u52A1\u3002\u5BA1\u6838\u53EA\u8986\u76D6\u5DF2\u786E\u8BA4\u7684\u539F\u8D44\u6599\u7EA0\u9519\u8303\u56F4\u3002" });
       remember();
-      if (this.visible && (((_J = state.session) == null ? void 0 : _J.status) === "INITIALIZING" || ["MP08", "MP10"].includes(page) && ((_K = state.reworkSession) == null ? void 0 : _K.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
+      if (this.visible && (((_K = state.session) == null ? void 0 : _K.status) === "INITIALIZING" || ["MP08", "MP10"].includes(page) && ((_L = state.reworkSession) == null ? void 0 : _L.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
         clearTimeout(this.poller);
         this.poller = setTimeout(() => {
           if (this.visible) this.perform(() => this.refresh());
@@ -2166,9 +2325,10 @@ function createPage(page) {
       this.perform(() => this.act(action, id));
     },
     async act(action, id) {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u;
       const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
       if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
+      if (await issueReviewAction.call(this, action, id)) return;
       if (await bulkDecisionAction.call(this, action, id)) return;
       if (await recordQueryAction.call(this, action, id)) return;
       if (await privateSchemaAction.call(this, action, id)) return;
@@ -2389,6 +2549,7 @@ function createPage(page) {
         return;
       }
       if (action === "mode-discover" || action === "mode-provided") {
+        if (action === "mode-discover" && ((_f = state.session) == null ? void 0 : _f.required_input_mode) === "PROVIDED") throw new Error("\u672C\u6B21\u8303\u56F4\u590D\u6838\u5148\u6CBF\u7528\u539F\u89C4\u8303\u3002\u9700\u8981\u6539\u89C4\u5219\u8BF7\u5728\u5206\u6790\u540E\u660E\u786E\u8C03\u6574\u3002");
         if (state.task) throw new Error("\u5F53\u524D\u4EFB\u52A1\u5DF2\u7ECF\u63D0\u4EA4\uFF0C\u5207\u6362\u6A21\u5F0F\u8BF7\u65B0\u5EFA\u4F1A\u8BDD\u3002");
         state.draftMode = action === "mode-discover" ? "DISCOVER" : "PROVIDED";
         this.setData({ mode: state.draftMode });
@@ -2419,7 +2580,7 @@ function createPage(page) {
         return;
       }
       if (action === "add-image" || action === "add-office" || action === "add-template") {
-        if (!((_f = state.capability) == null ? void 0 : _f.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
+        if (!((_g = state.capability) == null ? void 0 : _g.flags[action === "add-template" ? "template_input" : "file_input"])) throw new Error("\u5F53\u524D\u5E73\u53F0\u6784\u5EFA\u5C1A\u672A\u5F00\u653E\u6587\u4EF6\u5165\u53E3\uFF0C\u53EF\u5148\u7C98\u8D34\u6587\u5B57\u3002");
         const task = await this.ensureTask(), selected = action === "add-image" ? await chooseImage() : await chooseOffice();
         if (!selected.path) throw new Error("\u672A\u9009\u62E9\u6587\u4EF6\u3002");
         const bytes = await fileBytes(selected.path), role = action === "add-template" ? "TEMPLATE" : "SOURCE";
@@ -2457,7 +2618,7 @@ function createPage(page) {
       }
       if (action === "clear-sources") {
         if (!writable2()) throw new Error("\u5F53\u524D\u4F1A\u8BDD\u4E0D\u53EF\u8C03\u6574\u8D44\u6599\u3002");
-        const sources = (_h = (_g = state.task) == null ? void 0 : _g.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _h : [];
+        const sources = (_i = (_h = state.task) == null ? void 0 : _h.sources.filter((s) => s.role !== "TEMPLATE")) != null ? _i : [];
         if (!sources.length) return;
         if (!await confirm("\u6E05\u7A7A\u6765\u6E90\u8D44\u6599", "\u79FB\u9664\u672C\u6B21\u5168\u90E8\u6765\u6E90\u8D44\u6599\uFF1B\u89C4\u8303\u6587\u4EF6\u4FDD\u7559\u3002\u540E\u7EED\u65B9\u6848\u548C\u672A\u4ED8\u62A5\u4EF7\u9700\u8981\u91CD\u65B0\u786E\u8BA4\u3002", "\u6E05\u7A7A\u8D44\u6599")) return;
         try {
@@ -2472,7 +2633,7 @@ function createPage(page) {
         return;
       }
       if (action === "analyze") {
-        if (state.selectedPrivateVersion && (((_i = state.privateApplied) == null ? void 0 : _i.task_id) !== ((_j = state.task) == null ? void 0 : _j.task_id) || ((_k = state.privateApplied) == null ? void 0 : _k.version_id) !== state.selectedPrivateVersion.template_version_id)) throw new Error("\u8BF7\u5148\u660E\u786E\u540C\u610F\u5C06\u6240\u9009\u7CBE\u786E\u89C4\u8303\u7248\u672C\u7528\u4E8E\u672C\u6B21\u4EFB\u52A1\u3002");
+        if (state.selectedPrivateVersion && (((_j = state.privateApplied) == null ? void 0 : _j.task_id) !== ((_k = state.task) == null ? void 0 : _k.task_id) || ((_l = state.privateApplied) == null ? void 0 : _l.version_id) !== state.selectedPrivateVersion.template_version_id)) throw new Error("\u8BF7\u5148\u660E\u786E\u540C\u610F\u5C06\u6240\u9009\u7CBE\u786E\u89C4\u8303\u7248\u672C\u7528\u4E8E\u672C\u6B21\u4EFB\u52A1\u3002");
         const task = await this.ensureTask();
         if (!state.consent) {
           await navigate("MP17");
@@ -2495,8 +2656,8 @@ function createPage(page) {
       if (action === "adopt") {
         const p = state.proposal, t = await refreshTask();
         if (!p) throw new Error("\u89C4\u8303\u8349\u6848\u5C1A\u672A\u51C6\u5907\u597D\u3002");
-        const change = (_l = p.change_preview) == null ? void 0 : _l.schema_change;
-        if (change && (!this.data.changeAcknowledged || ((_m = this.data.change) == null ? void 0 : _m.sha256) !== change.sha256)) throw new Error("\u8BF7\u5C55\u5F00\u5BA1\u9605\u5B8C\u6574\u5DEE\u5F02\uFF0C\u6838\u5BF9\u6837\u672C\u4E0E\u672A\u77E5\u8303\u56F4\u540E\u660E\u786E\u786E\u8BA4\u3002");
+        const change = (_m = p.change_preview) == null ? void 0 : _m.schema_change;
+        if (change && (!this.data.changeAcknowledged || ((_n = this.data.change) == null ? void 0 : _n.sha256) !== change.sha256)) throw new Error("\u8BF7\u5C55\u5F00\u5BA1\u9605\u5B8C\u6574\u5DEE\u5F02\uFF0C\u6838\u5BF9\u6837\u672C\u4E0E\u672A\u77E5\u8303\u56F4\u540E\u660E\u786E\u786E\u8BA4\u3002");
         await this.write("adopt", "/tasks/" + t.task_id + "/schema-adoptions", __spreadProps(__spreadValues({}, change ? { expected_change_sha256: change.sha256 } : {}), { session_id: state.session.session_id, expected_proposal_version: p.version, expected_source_set_version: t.source_set_version, expected_goal_version: t.goal_version }));
         await navigate("MP04");
         return;
@@ -2510,7 +2671,7 @@ function createPage(page) {
           if (!patch.length) throw new Error("\u8FD8\u6CA1\u6709\u4FEE\u6539\u5B57\u6BB5\u3001\u89C4\u5219\u6216\u884C\u5BF9\u8C61\u3002");
           request2 = __spreadProps(__spreadValues({}, request2), { patch });
         } else if (action === "revise-goal") {
-          if (!this.data.revisionGoalDirty || this.data.revisionGoal === ((_n = t.goal) != null ? _n : "")) throw new Error("\u7528\u9014\u5C1A\u672A\u6539\u53D8\u3002");
+          if (!this.data.revisionGoalDirty || this.data.revisionGoal === ((_o = t.goal) != null ? _o : "")) throw new Error("\u7528\u9014\u5C1A\u672A\u6539\u53D8\u3002");
           request2 = __spreadProps(__spreadValues({}, request2), { new_goal: this.data.revisionGoal, instruction: "\u6309\u7528\u6237\u660E\u786E\u7684\u65B0\u7528\u9014\u91CD\u65B0\u5206\u6790\u5168\u90E8\u5DF2\u63D0\u4EA4\u8D44\u6599\uFF0C\u5E76\u63D0\u4EA4\u5B8C\u6574\u5DEE\u5F02\u4F9B\u786E\u8BA4\u3002" });
         } else {
           if (!this.data.instruction.trim()) throw new Error("\u8BF7\u8BF4\u660E\u9700\u8981\u8C03\u6574\u7684\u5B57\u6BB5\u3001\u89C4\u5219\u6216\u4E00\u884C\u4EE3\u8868\u7684\u5BF9\u8C61\u3002");
@@ -2558,7 +2719,7 @@ function createPage(page) {
         const original = this.data.orderRecovery;
         if (!(original == null ? void 0 : original.canReconfirm)) throw new Error("\u539F\u5355\u5C1A\u4E0D\u80FD\u5B89\u5168\u91CD\u786E\u8BA4\uFF0C\u8BF7\u5148\u6838\u5BF9\u4ED8\u6B3E\uFF0F\u5173\u5355\u4E8B\u5B9E\u3002");
         if (!await confirm("\u505C\u6B62\u65E7\u5355\u65B0\u6536\u94F6\u5E76\u91CD\u65B0\u786E\u8BA4", "\u6B64\u64CD\u4F5C\u6D88\u8017\u539F\u4F1A\u8BDD\u5269\u4F59\u8C03\u6574\u989D\u5EA6\uFF0C\u4E0D\u5EF6\u957F\u95F2\u7F6E\u671F\u9650\u3002\u65E7\u5355\u6C38\u4E45\u53EA\u67E5\uFF0C\u4E0D\u4F1A\u590D\u7528\u65E7\u8BA2\u5355\u3001\u81EA\u52A8\u4ED8\u6B3E\u6216\u8DE8\u5E73\u53F0\u4ED8\u6B3E\u3002\u9700\u91CD\u65B0\u5206\u6790\u5168\u90E8\u8D44\u6599\u3001\u5BA1\u9605\u5DEE\u5F02\u3001\u91C7\u7528\u89C4\u8303\u5E76\u660E\u786E\u65B0\u8D39\u7528\uFF1B\u665A\u5230\u4ED8\u6B3E\u4ECD\u6309\u539F\u8BA2\u5355\u4E8B\u5B9E\u5904\u7F6E\u3002", "\u660E\u786E\u91CD\u65B0\u5206\u6790\u4E0E\u786E\u8BA4")) return;
-        if (((_o = state.order) == null ? void 0 : _o.order_id) !== originalId || original.order_id !== originalId) throw new Error("\u539F\u5355\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6062\u590D\u51ED\u636E\u3002");
+        if (((_p = state.order) == null ? void 0 : _p.order_id) !== originalId || original.order_id !== originalId) throw new Error("\u539F\u5355\u5DF2\u53D8\u5316\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u6062\u590D\u51ED\u636E\u3002");
         const result = await businessTransport("/orders/" + originalId + "/reconfirm", "POST", { expected_order_version: original.order_version, expected_task_version: original.task_version, expected_session_version: original.session_version, confirm: true }, this.key("reconfirm-original-order"));
         if ((result == null ? void 0 : result.order_id) !== originalId || result.old_order_reused !== false || result.batch_started !== false || [result.task_id, result.session_id, result.operation_id].some((id2) => typeof id2 !== "string" || !/^[a-f0-9-]{36}$/i.test(id2))) throw new Error("\u6062\u590D\u56DE\u6267\u4E0D\u53EF\u6838\u5BF9\uFF0C\u8BF7\u67E5\u8BE2\u539F\u52A8\u4F5C\uFF0C\u4E0D\u80FD\u91CD\u590D\u63D0\u4EA4\u3002");
         this.done("reconfirm-original-order");
@@ -2579,7 +2740,7 @@ function createPage(page) {
       if (action === "checkout" || action === "continue-checkout") {
         if (state.correction) throw new Error("\u539F\u5355\u7EA0\u9519\u8BF7\u8D70\u552E\u540E\u5BA1\u6838\u4E0E\u539F\u5B9E\u4ED8\u6743\u76CA\u6838\u9A8C\u3002");
         if (!state.order) {
-          if (!((_p = state.quote) == null ? void 0 : _p.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
+          if (!((_q = state.quote) == null ? void 0 : _q.quote_id) || !state.confirmation) throw new Error("\u8BF7\u5148\u786E\u8BA4\u5F53\u524D\u65B9\u6848\u4E0E\u8D39\u7528\u3002");
           state.order = await this.write("order", "/orders", { quote_id: state.quote.quote_id, contract_hash: state.confirmation.contract_hash });
           remember();
         }
@@ -2647,7 +2808,7 @@ function createPage(page) {
         let d = { issue_id: i.issue_id, record_id: i.record_id, field_id: i.field_id, action: this.data.selectedAction };
         if (d.action === "USER_VALUE") {
           if (!this.data.value.trim()) throw new Error("\u8BF7\u8F93\u5165\u660E\u786E\u7684\u8865\u5145\u503C\u3002");
-          const field = (_q = state.resultSchema) == null ? void 0 : _q.fields.find((f) => f.field_id === i.field_id);
+          const field = (_r = state.resultSchema) == null ? void 0 : _r.fields.find((f) => f.field_id === i.field_id);
           let value = this.data.value;
           if ((field == null ? void 0 : field.type) === "INTEGER") {
             value = Number(value);
@@ -2675,7 +2836,7 @@ function createPage(page) {
         return;
       }
       if (action === "copy-file-link") {
-        if (!((_r = state.capability) == null ? void 0 : _r.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
+        if (!((_s = state.capability) == null ? void 0 : _s.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id);
         if (!file) throw new Error("\u8BF7\u5237\u65B0\u6587\u4EF6\u5217\u8868\u3002");
         if (!await confirm("\u590D\u5236\u6B64\u6587\u4EF6\u7684\u77ED\u671F\u9886\u53D6\u94FE\u63A5", "\u6B64\u94FE\u63A5\u4E94\u5206\u949F\u5185\u6709\u6548\uFF0C\u6301\u6709\u94FE\u63A5\u7684\u4EBA\u53EF\u4EE5\u9886\u53D6\u8BE5\u6587\u4EF6\u3002\u8BF7\u53EA\u5728\u81EA\u5DF1\u7684\u8BBE\u5907\u6216\u53EF\u4FE1\u63A5\u6536\u65B9\u4F7F\u7528\u3002", "\u590D\u5236\u94FE\u63A5")) return;
@@ -2685,7 +2846,7 @@ function createPage(page) {
         return;
       }
       if (action === "download") {
-        if (!((_s = state.capability) == null ? void 0 : _s.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
+        if (!((_t = state.capability) == null ? void 0 : _t.flags.export)) throw new Error("\u5F53\u524D\u6784\u5EFA\u5C1A\u672A\u901A\u8FC7\u7ED3\u679C\u9886\u53D6\u80FD\u529B\u9A8C\u8BC1\uFF0C\u8BF7\u4FDD\u7559\u4EFB\u52A1\u540E\u7A0D\u540E\u9886\u53D6\u3002");
         const file = this.data.files.find((f) => f.artifact_id === id), attempt = uuid();
         if (!file) throw new Error("\u6587\u4EF6\u4FE1\u606F\u5DF2\u66F4\u65B0\uFF0C\u8BF7\u5237\u65B0\u3002");
         const observe = async (status) => this.write("export-" + status, "/artifacts/" + id + "/export-attempts", { client_attempt_id: attempt, observed_action: status, receipt_source: "CLIENT", environment: environment(), observed_at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -2796,8 +2957,8 @@ function createPage(page) {
           key = page === "MP09" ? "issues" : "records";
           path2 = "/runs/" + state.run.run_id + "/" + key + "?result_version=" + state.run.result_version + "&limit=20&cursor=" + cursor + (this.data.filter ? "&severity=" + this.data.filter : "");
         }
-        const r = await api(path2), items = (_t = r.items) != null ? _t : r[key];
-        this.setData({ [key]: [...this.data[key], ...key === "records" ? items.map((x) => recordView(x, state.resultSchema)) : items], nextCursor: r.next_cursor });
+        const r = await api(path2), items = (_u = r.items) != null ? _u : r[key];
+        this.setData({ [key]: [...this.data[key], ...key === "records" ? items.map((x) => recordView(x, state.resultSchema)) : key === "issues" ? reviewIssueRows(items) : items], nextCursor: r.next_cursor });
         return;
       }
       throw new Error("\u6B64\u64CD\u4F5C\u5F53\u524D\u4E0D\u53EF\u7528\uFF0C\u8BF7\u5237\u65B0\u9875\u9762\u540E\u91CD\u8BD5\u3002");

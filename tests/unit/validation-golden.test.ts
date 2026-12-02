@@ -36,6 +36,11 @@ describe('30 typed-value golden acceptance cases',()=>{
  });
 });
 describe('independent result decisions and provenance',()=>{
+ it('keeps generated or preseeded rule/identity blockers open without falsely offering field-value decisions',()=>{
+  const f=golden();f.schema.identity_keys=['name'];f.schema.rules=[{op:'COMPARE',comparator:'EQ',args:[{op:'FIELD',field_id:'name'},{op:'CONST',value:'not the original name'}]}];f.candidate.schema_sha256=contentHash(f.schema);const second=structuredClone(f.record);second.record_id=newId();second.ordinal=1;f.candidate.records.push(second);
+  f.candidate.issues.push({issue_id:newId(),record_id:f.record.record_id,field_id:null,code:'RULE_FAILED_0',severity:'WARNING',message:'Synthetic preseed claims safe',status:'OPEN',allowed_decisions:['USER_VALUE'],evidence_ids:[]});const result=validateResult(contracts,f.schema,[f.unit],f.candidate,new Map(),3),scopes=result.issues.filter(i=>i.field_id===null);
+  expect(scopes.filter(i=>i.code==='DUPLICATE_IDENTITY')).toHaveLength(2);expect(scopes.filter(i=>i.code==='RULE_FAILED_0')).toHaveLength(2);expect(scopes.some(i=>i.code==='RECORD_COUNT_CHANGED')).toBe(true);for(const issue of scopes)expect(issue).toMatchObject({severity:'BLOCKER',status:'OPEN',allowed_decisions:[]});expect(result.quality).toBe('NEEDS_REVIEW');expect(result.counts.accepted).toBe(0);expect(result.counts.needs_review).toBe(2);expect(f.candidate.issues[0]!.allowed_decisions).toEqual(['USER_VALUE']);
+ });
  it('marks changed candidate counts for review instead of claiming semantic completeness from READ coverage',()=>{
   const f=golden(),result=validateResult(contracts,f.schema,[f.unit],f.candidate,new Map(),2);
   expect(result.quality).toBe('NEEDS_REVIEW');expect(result.counts.accepted).toBe(0);expect(result.counts.needs_review).toBe(1);

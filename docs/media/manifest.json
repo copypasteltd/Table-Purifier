@@ -1,6 +1,6 @@
 {
   "protocol": "P07-MEDIA-MANIFEST-1",
-  "captured_at": "2026-12-02T18:22:34.349Z",
+  "captured_at": "2026-12-02T19:55:54.237Z",
   "scope": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "verification": {
     "live_codex": "NOT_RUN",
@@ -8,7 +8,7 @@
     "real_payments": "NOT_RUN",
     "ubuntu_cleanup": "NOT_RUN"
   },
-  "capture_receipt_sha256": "1357309941db66fc9e75689994ee44f83e175f5e47571452d1096833dabd2ce3",
+  "capture_receipt_sha256": "e9a5a2d4ff9fb9cd8bce68cb615d9db29d662b777825342a1a07b30392909ce6",
   "ffmpeg": "ffmpeg version 8.1-full_build-www.gyan.dev Copyright (c) 2000-2026 the FFmpeg developers\r",
   "timeline": [
     {
@@ -18,125 +18,131 @@
       "en": "Session + full Skill before any user input"
     },
     {
-      "seconds": 6.41,
+      "seconds": 6.35,
       "step": 2,
       "zh": "粘贴资料，说明表格用途",
       "en": "Only user-submitted data enters the session"
     },
     {
-      "seconds": 12.22,
+      "seconds": 11.99,
       "step": 3,
       "zh": "先分析全部资料，再提出规范",
       "en": "Synthetic Agent states · No live model call"
     },
     {
-      "seconds": 17.78,
+      "seconds": 17.42,
       "step": 4,
       "zh": "你确认一行是什么、字段是什么",
       "en": "Review the schema and a small preview before quoting"
     },
     {
-      "seconds": 22.52,
+      "seconds": 22.03,
       "step": 5,
       "zh": "确认方案，查看原单位封顶报价",
       "en": "199 CNY fen is a fixture amount, not a service price"
     },
     {
-      "seconds": 25.42,
+      "seconds": 24.89,
       "step": 6,
       "zh": "模拟实付确认后，才进入批量",
       "en": "Mock order verification · No checkout or money transfer"
     },
     {
-      "seconds": 34.02,
+      "seconds": 33.49,
       "step": 7,
       "zh": "保留结果，把不确定的事实留给你",
       "en": "2 accepted + 1 needs review · Missing does not become zero"
     },
     {
-      "seconds": 41.4,
+      "seconds": 40.76,
       "step": 7,
       "zh": "每个疑问，都能回到保留的依据",
       "en": "Evidence excerpt and locator remain with the result"
     },
     {
-      "seconds": 43.64,
+      "seconds": 43,
       "step": 7,
       "zh": "九文件持续保留，任务环境整体清理",
       "en": "Simulated CLOSED state · Native Ubuntu cleanup is NOT_RUN"
     },
     {
-      "seconds": 47.27,
+      "seconds": 46.63,
       "step": 7,
       "zh": "提交未知先查原动作，不重复提交",
       "en": "Recovery is synthetic · No automatic replay or payment"
     },
     {
-      "seconds": 53.67,
+      "seconds": 53.01,
       "step": 7,
       "zh": "登录失效后明确授权，再核对账号",
       "en": "Explicit authorization only · No original write is repeated"
     },
     {
-      "seconds": 57.91,
+      "seconds": 57.19,
       "step": 7,
       "zh": "上传响应未知先核对原文件，不重复计量",
       "en": "Synthetic upload receipt · No actual file is transferred"
     },
     {
-      "seconds": 64.37,
+      "seconds": 63.39,
       "step": 7,
       "zh": "新交易停止，仍可核对原单与售后",
       "en": "Revoked admission is synthetic · No actual checkout, payment or refund"
     },
     {
-      "seconds": 69.33,
+      "seconds": 68.32,
       "step": 4,
       "zh": "格式约束保留原值，不自动补零改写",
       "en": "Versioned full-value format · Bounded syntax · Host validation required"
     },
     {
-      "seconds": 73.57,
+      "seconds": 72.4,
       "step": 4,
       "zh": "采用前明确审阅派生、默认与舍入",
       "en": "Approved same-record rules · No inferred defaults · Synthetic demonstration only"
     },
     {
-      "seconds": 80.4,
+      "seconds": 78.85,
       "step": 4,
       "zh": "完整差异与样本影响分开核对",
       "en": "Full schema diff · Sample-only impact · No guessed full-record count"
     },
     {
-      "seconds": 88.73,
+      "seconds": 86.84,
       "step": 5,
       "zh": "原单过期不等于未付，未知先查原单",
       "en": "Expired quote is not unpaid proof · Never automatically reopen cashier"
     },
     {
-      "seconds": 95.46,
+      "seconds": 93.5,
       "step": 4,
       "zh": "查看旧版完整规则，复制与复用分别确认",
       "en": "Exact private schema history · Independent copy · Explicit reuse consent"
     },
     {
-      "seconds": 111.35,
+      "seconds": 109.14,
       "step": 7,
       "zh": "在指定结果版本中搜索，选列不改匹配范围",
       "en": "Read-only literal search · Matched count is not the batch total"
     },
     {
-      "seconds": 123.55,
+      "seconds": 121.78,
       "step": 7,
       "zh": "完整筛选范围与例外分别确认，原结果不直接改写",
       "en": "Exact whole-query batch preview · Explicit exceptions · New seven-step flow only"
+    },
+    {
+      "seconds": 132.14,
+      "step": 7,
+      "zh": "规则、同键组与整批问题先复核，原阻断不自动解除",
+      "en": "Scope recheck · Explicit instruction · Original schema and blockers preserved"
     }
   ],
   "files": [
     {
       "path": "docs/media/alipay-pages.png",
       "bytes": 963537,
-      "sha256": "010971d444a1f98fe369e6806215c2cb98c1ab934dc2020d89a6c17ad99ebbeb",
+      "sha256": "c2450bf4f505bbbf33b239ac6731809e89fff20d9cdb8e0ef4b8188257304f71",
       "width": 924,
       "height": 4170,
       "codec": "png",
@@ -574,6 +580,66 @@
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     },
     {
+      "path": "docs/media/design-review/MP10-alipay-review-batch_count.png",
+      "bytes": 34553,
+      "sha256": "09dddff25edf38f773b270f390bddff2bb106a5eea5fcc2b202ef75d444cf29b",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
+      "path": "docs/media/design-review/MP10-alipay-review-identity_group.png",
+      "bytes": 34753,
+      "sha256": "aa8bbb10aad342a01f2b25efcac64c54b2735cf4a2bbdc60609dac34f44f8b40",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
+      "path": "docs/media/design-review/MP10-alipay-review-record_rule.png",
+      "bytes": 34271,
+      "sha256": "732c7f7d31d964b121655f3655c3cb7c31a093de073ac60f9c33b33fd967ece1",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
+      "path": "docs/media/design-review/MP10-douyin-review-batch_count.png",
+      "bytes": 34454,
+      "sha256": "2ed5b259e024e3451262efcae24ce0dc4655b6d6c5e55e6d6a61fe4cabc5b314",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
+      "path": "docs/media/design-review/MP10-douyin-review-identity_group.png",
+      "bytes": 34656,
+      "sha256": "65ed69062150991e36ea1da246b87aac93cb8fd1b75c74c389510cffaacb6770",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
+      "path": "docs/media/design-review/MP10-douyin-review-record_rule.png",
+      "bytes": 34172,
+      "sha256": "56642a42ee9d56e28e3bf52da871032b48423908cf602f0c5da9960e13fbfa68",
+      "width": 320,
+      "height": 700,
+      "codec": "png",
+      "pixel_format": "rgb24",
+      "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
+    },
+    {
       "path": "docs/media/design-review/MP14-alipay-private-history.png",
       "bytes": 36780,
       "sha256": "96858a5859f33f4bf96f401b95af6ea7a1680636ca5a0c7710d1c3e961544be4",
@@ -675,8 +741,8 @@
     },
     {
       "path": "docs/media/douyin-pages.png",
-      "bytes": 963819,
-      "sha256": "d8cdaff035e47fbf97410461391ccec13ed36b265d924fb81307c47d44dbe34c",
+      "bytes": 963818,
+      "sha256": "f645f16596f0e5a8a69411c0979d30aa4d8b826ea01bafde4aff209ac52d585a",
       "width": 924,
       "height": 4170,
       "codec": "png",
@@ -685,8 +751,8 @@
     },
     {
       "path": "docs/media/evidence.gif",
-      "bytes": 1250517,
-      "sha256": "9ea1709f21d6bbee8c7e35f543ed48ece72ba88564f60c169691b7b815098f6c",
+      "bytes": 1360992,
+      "sha256": "d044d1149c5e3109a40cb12063d23990e00e7cb9da4800f33abea681ce704df9",
       "width": 430,
       "height": 920,
       "codec": "gif",
@@ -796,8 +862,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP09.png",
-      "bytes": 28858,
-      "sha256": "6b296e799daa2ab9d796c8346670db30a2db4c05d9e5f21a14bf799757bfa622",
+      "bytes": 28888,
+      "sha256": "c0e182af7c564ebd31097f4a5771583921a55ddcdc7d5b8d2d21fd762e5266e4",
       "width": 430,
       "height": 920,
       "codec": "png",
@@ -976,8 +1042,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP09.png",
-      "bytes": 28726,
-      "sha256": "a69bf7dfb460313672fdd17361132270af1bcc65b24c3a7baf215275a5ba7309",
+      "bytes": 28755,
+      "sha256": "9be24e770b272757ee2b2ccf80a9de20be2e5dd0baaec874e21f29e608e0e98d",
       "width": 430,
       "height": 920,
       "codec": "png",
@@ -1076,24 +1142,24 @@
     },
     {
       "path": "docs/media/walkthrough.gif",
-      "bytes": 13276880,
-      "sha256": "78f05cbe4aab20f23e877f97e5b995c63879de617ccf015c544baaa97709a1bc",
+      "bytes": 14245831,
+      "sha256": "6768fbd6813b15a60beb7a74223e5cb8c4d61f0c0540451966bfd4339f987ace",
       "width": 880,
       "height": 748,
       "codec": "gif",
       "pixel_format": "bgra",
-      "duration_seconds": 73.8,
+      "duration_seconds": 80,
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     },
     {
       "path": "docs/media/walkthrough.mp4",
-      "bytes": 3719068,
-      "sha256": "8c2cf785efcbffab0182d3f1bac3ba669cb83a4e46743ff7673ff2f6f507d22a",
+      "bytes": 4006221,
+      "sha256": "41f6022f5490407d89faf8f4558f45b32f219bce4c379c3a7dd4a7752704ea2f",
       "width": 1440,
       "height": 954,
       "codec": "h264",
       "pixel_format": "yuv420p",
-      "duration_seconds": 134,
+      "duration_seconds": 145.32,
       "description": "Synthetic documentation source preview; not native-device or live-integration evidence."
     }
   ]

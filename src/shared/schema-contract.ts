@@ -1,3 +1,4 @@
+import {extendIssueReviewContracts,issueReviewContextDefinition,issueReviewPreviewDefinition} from './issue-review.js';
 import {extendBulkDecisionContracts,bulkDecisionDefinition} from './bulk-decision.js';
 import {extendRecordQueryContracts,recordQueryDefinition} from './record-query.js';
 import {extendPrivateSchemaContracts,privateSchemaContractExtension} from './private-schema-contract.js';
@@ -18,7 +19,7 @@ export const valueRuleJsonSchema={oneOf:[
  {type:'object',additionalProperties:false,properties:{...common,mode:{const:'DERIVE'}},required:['version','rule_id','mode','reason','expression']},
  {type:'object',additionalProperties:false,properties:{...common,mode:{const:'DEFAULT'},source_field_id:id,missing_text:{type:'string',minLength:1,maxLength:1000},when:{type:'object',additionalProperties:false,properties:{field_id:id,equals:scalar},required:['field_id','equals']}},required:['version','rule_id','mode','reason','expression','source_field_id','missing_text','when']}
 ],description:'Host-compiled same-record approved value rule. DERIVE requires referenced inputs; DEFAULT reads an explicit original source field, copying it if present or using a confirmed constant only for verified missing input and a verified true condition. No automatic write/repair.'};
-export const schemaContractExtension={protocol:'P07-SCHEMA-EXTENSION-1',base:'P07-DEV-3.0.0',bulk_decision:{protocol:'P07-BULK-DECISION-1',response:bulkDecisionDefinition},record_query:{protocol:'P07-RECORD-QUERY-1',readonly_method:'POST',response:recordQueryDefinition},private_schema:privateSchemaContractExtension,extensions:{SchemaField:{text_format:textFormatJsonSchema,value_rule:{$ref:'#/components/schemas/ValueRule'}}},definitions:{ValueExpression:valueExpressionJsonSchema,ValueRule:valueRuleJsonSchema,SchemaChange:schemaChangeJsonSchema},patches:{Request19:{operations:['SET_ROUNDING','SET_PURPOSE','SET_IDENTITY_KEYS','SET_LOCALE','SET_TIMEZONE','SET_EXPORT_POLICY'],new_goal:true,optimistic_versions:['expected_task_version','expected_source_set_version','expected_goal_version']},Request20:{expected_change_sha256:true},ChangePreview:{schema_change:true}}};
+export const schemaContractExtension={protocol:'P07-SCHEMA-EXTENSION-1',base:'P07-DEV-3.0.0',issue_review:{protocol:'P07-ISSUE-REVIEW-1',Session:{required_input_mode:'PROVIDED'},context:issueReviewContextDefinition,preview:issueReviewPreviewDefinition},bulk_decision:{protocol:'P07-BULK-DECISION-1',response:bulkDecisionDefinition},record_query:{protocol:'P07-RECORD-QUERY-1',readonly_method:'POST',response:recordQueryDefinition},private_schema:privateSchemaContractExtension,extensions:{SchemaField:{text_format:textFormatJsonSchema,value_rule:{$ref:'#/components/schemas/ValueRule'}}},definitions:{ValueExpression:valueExpressionJsonSchema,ValueRule:valueRuleJsonSchema,SchemaChange:schemaChangeJsonSchema},patches:{Request19:{operations:['SET_ROUNDING','SET_PURPOSE','SET_IDENTITY_KEYS','SET_LOCALE','SET_TIMEZONE','SET_EXPORT_POLICY'],new_goal:true,optimistic_versions:['expected_task_version','expected_source_set_version','expected_goal_version']},Request20:{expected_change_sha256:true},ChangePreview:{schema_change:true}}};
 export function extendSchemaContracts(document:{components:{schemas:Record<string,object>}}):void{
  const field=document.components.schemas.SchemaField as {properties?:Record<string,unknown>}|undefined;
  if(!field?.properties||'text_format' in field.properties||'value_rule' in field.properties||document.components.schemas.ValueRule)throw new Error('Schema extension base missing or already modified.');
@@ -30,6 +31,8 @@ export function extendSchemaContracts(document:{components:{schemas:Record<strin
  extendPrivateSchemaContracts(document.components.schemas);
  extendRecordQueryContracts(document.components.schemas);
  extendBulkDecisionContracts(document.components.schemas);
+ extendIssueReviewContracts(document.components.schemas);
+ const session=document.components.schemas.Session as {properties:Record<string,object>};session.properties.required_input_mode={const:'PROVIDED'};
 }
 
 /** Iterative admission before Ajv or cloning: recursive calculation inputs never reach an unbounded validator. */

@@ -1,0 +1,521 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R018",
+  "date": "2026-12-03",
+  "baseline": "06f37ed30c25690c074a725c17c18ed51d948be5",
+  "phase": "IN_PROGRESS",
+  "scope": "LOCAL_FIELDLESS_RULE_IDENTITY_GROUP_AND_BATCH_COUNT_RECHECK_NOT_DIRECT_ISSUE_RESOLUTION",
+  "checks": [
+    {
+      "command": "initial review context typecheck",
+      "status": "FAILED_RULE_TYPE_NAME",
+      "exit_code": 2,
+      "reason": "The new helper referenced Schema.Rule instead of the existing SchemaDefinition.rules element type. Corrected its TypeScript annotation without changing frozen contracts or runtime validation."
+    },
+    {
+      "command": "initial scoped issue review native database suite",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 7,
+      "tests_failed": 0
+    },
+    {
+      "command": "first native scoped review and existing bulk/query/journal client suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 107,
+      "scoped_review_cases": 16,
+      "existing_cases": 91
+    },
+    {
+      "command": "extended native review, existing bulk and scoped client suites",
+      "status": "PASS_FINAL_PRODUCTION_SOURCE_BEFORE_GOLDEN_ACTION_HINT_CORRECTION",
+      "exit_code": 0,
+      "test_files": 3,
+      "tests_passed": 36,
+      "native_review_cases": 9,
+      "existing_bulk_cases": 11,
+      "scoped_client_cases": 16,
+      "facts": [
+        "Checks complete rule, identity-group and batch scopes, exact version/session/instruction, supersession, changed facts, duplicate confirmation and HTTP recovery.",
+        "Reads original schema into new PROVIDED task, verifies approved instruction in actual Worker ANALYZE input, leaves original issue OPEN and rejects first-analysis schema replacement.",
+        "Normal cleanup purges scope/instruction and cached response; consent withdrawal orders before waiting confirmation, expired sessions and incomplete projections refuse access."
+      ]
+    },
+    {
+      "command": "initial expanded design audit",
+      "status": "FAILED_SCRIPT_DUPLICATE_LOCAL_VARIABLE_BEFORE_BROWSER_START",
+      "exit_code": 1,
+      "reason": "New review cancel assertion reused the existing canceled variable in the provider loop. Renamed only the script variable; no browser started and no action assertion was weakened."
+    },
+    {
+      "command": "final typecheck/build and golden/client regressions",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 5,
+      "tests_passed": 148,
+      "tests_failed": 0,
+      "golden_cases": 39,
+      "scoped_review_client_cases": 18,
+      "existing_bulk_query_journal_cases": 91,
+      "facts": [
+        "Fieldless Host-generated/preseeded rule/identity blockers retain BLOCKER/OPEN and no fake field-value actions.",
+        "Explicit recheck text, cancellation, acknowledgement/native confirmation, exact original-action recovery and restored PROVIDED mode are tested.",
+        "Changed text/owner/result/hidden pages discard old approvals; stale HTTP revocations cannot erase newer drafts.",
+        "Complete impact IDs, result/schema/request/issue/session bounds and original OPEN/no-direct-edit semantics reject forged replies."
+      ]
+    },
+    {
+      "command": "final native build and design:audit",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 344,
+      "interaction_regressions": 242,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "final docs:capture and docs:media",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 102,
+      "total_bytes": 26464758,
+      "video_seconds": 145.32,
+      "owned_browser_resources_closed": true
+    },
+    {
+      "command": "source/generated/design/media identity proof",
+      "status": "PASS",
+      "exit_code": 0,
+      "source_files": 40,
+      "errors": []
+    },
+    {
+      "command": "documentation, Python document tools and preserved frozen baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "docs_checks_passed": 2808,
+      "docs_checks_failed": 0,
+      "links_checked": 360,
+      "python_tests": 11,
+      "frozen_checks_passed": 2382,
+      "frozen_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_SOURCE_MEDIA_AND_FROZEN_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-39af6af1652c439f",
+      "durable_result": "runtime/build-progress/R018/final-result.json",
+      "durable_check_log": "runtime/build-progress/R018/final-check.log",
+      "durable_native_log": "runtime/build-progress/R018/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 41,
+      "tests_passed": 584,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T19:57:11.129Z",
+          "finished_at": "2026-12-02T20:12:14.443Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T20:12:14.445Z",
+          "finished_at": "2026-12-02T20:12:24.090Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "native_review_cases": 9,
+      "native_review_client_cases": 18,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1106634,
+      "douyin_bytes": 1113438
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "11543e5187c59c229511caca889be83a76d245f211e50b1e7dce6f59e865fd58",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-project resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "final numbered inventory/source/generated/design/media identity proof",
+      "status": "PASS",
+      "source_files": 40,
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "errors": []
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-ISSUE-REVIEW-1",
+    "context_protocol": "P07-ISSUE-REVIEW-CONTEXT-1",
+    "snapshot_protocol": "P07-ISSUE-REVIEW-SNAPSHOT-1",
+    "new_transport_routes": 3,
+    "new_migrations": [
+      "0023_scoped_issue_review.sql"
+    ],
+    "new_database_tables": 0,
+    "frozen_business_operations": 56,
+    "review_kinds": [
+      "RECORD_RULE",
+      "IDENTITY_GROUP",
+      "BATCH_COUNT"
+    ],
+    "qualification": {
+      "owner_rls": true,
+      "current_active_account": true,
+      "exact_result_version": true,
+      "task_not_deleted": true,
+      "ready_nonrevoked_original_artifacts": true,
+      "original_binding_hash_verified": true,
+      "open_issue_required": true,
+      "field_id_null_required": true,
+      "supported_code_required": true,
+      "rule_recompiled_and_current_failure_verified": true,
+      "complete_nonexcluded_nonnull_identity_group": true,
+      "original_confirmed_plan_count_verified": true,
+      "max_records": 1000,
+      "max_fields": 50,
+      "complete_projection_required": true,
+      "locating_samples_max": 5,
+      "complete_impact_ids_not_samples": true
+    },
+    "request": {
+      "explicit_nonblank_instruction": true,
+      "instruction_max_unicode_codepoints": 1000,
+      "instruction_max_utf16": 2000,
+      "nul_and_unpaired_surrogates_rejected": true,
+      "ready_unused_preloaded_unexpired_new_session": true,
+      "exact_context_hash_required": true,
+      "preview_expires_ms": 900000,
+      "original_result_unchanged_acknowledged_required": true,
+      "confirm_true_required": true,
+      "affected_count_exact": true
+    },
+    "snapshot": {
+      "immutable_review_body_and_hash": true,
+      "new_preview_supersedes_previous_single_bulk_or_review": true,
+      "confirm_recomputes_original_scope_facts": true,
+      "cross_issue_version_or_session_not_allowed": true,
+      "original_issue_status": "OPEN",
+      "original_result_modified": false,
+      "original_rules_modified": false,
+      "field_decision_rows_created": 0,
+      "rounds_reserved_on_preview": 0,
+      "confirmation_directly_starts_run": false,
+      "confirmation_collects_payment": false
+    },
+    "new_analysis": {
+      "requires_seven_step_flow": true,
+      "parent_persistent_files_readback_verified": true,
+      "task_create_requires_original_PROVIDED_schema": true,
+      "restored_ready_session_required_input_mode": "PROVIDED",
+      "first_analyze_checks_original_schema_hash": true,
+      "existing_validateAnalysis_checks_provided_schema_hash": true,
+      "worker_consumes_exact_confirmed_review_snapshot": true,
+      "worker_review_data_is_not_privileged_instruction": true,
+      "control_original_issue_resolved": false,
+      "control_may_change_facts": false,
+      "control_may_relax_rules": false,
+      "control_requires_full_reanalysis": true,
+      "later_schema_edits_require_existing_full_diff_adoption_confirmation_and_payment_flow": true
+    },
+    "recovery": {
+      "idempotency_required_for_preview_confirm": true,
+      "current_permissions_scope_session_rechecked_on_cached_reply": true,
+      "preview_recovery_preserves_parent": true,
+      "confirm_recovery_only_original_new_session": true,
+      "automatic_unknown_write_replay": false,
+      "client_stored_instruction_or_original_scope_body": false,
+      "restored_PROVIDED_mode": true
+    },
+    "privacy": {
+      "review_body_temporary_until_new_session_cleanup": true,
+      "preview_expiry_is_not_immediate_deletion_promise": true,
+      "normal_cleanup_and_covered_privacy_purge_clear_review_scope_decisions_impact_and_cached_reply": true,
+      "necessary_ids_hashes_retained": true,
+      "parent_result_files_preserved_on_new_session_cleanup": true
+    },
+    "native": {
+      "fieldless_issue_list_entry": true,
+      "full_original_rule_expandable": true,
+      "affected_count_and_samples_separate": true,
+      "no_prefilled_instruction_or_resolution": true,
+      "explicit_acknowledgement_and_native_confirm": true,
+      "cancel_no_confirm_request": true,
+      "edit_hide_owner_version_changes_invalidate_approval": true,
+      "old_http_errors_do_not_erase_new_drafts": true,
+      "current_access_loss_clears_context_and_text": true
+    },
+    "validation": {
+      "host_generated_fieldless_rule_identity_actions_empty": true,
+      "preseeded_low_severity_cannot_downgrade_blocker": true,
+      "review_confirmation_does_not_change_quality_or_resolve_issue": true
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0023_scoped_issue_review.sql",
+      "bytes": 1546,
+      "sha256": "387b206ddb5b9e312ac0c0e74b00d63f3351f406e8365ec95f5c352537e8fb52"
+    },
+    {
+      "path": "src/shared/issue-review.ts",
+      "bytes": 4450,
+      "sha256": "55c042b822c732d7afa45d9427dca091444330ad61c09efe12372043ccb15926"
+    },
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 6639,
+      "sha256": "ce713ca261f6ff7f0fd529aaf0ae834cd0d3994c1b57d3d9d20e8a677aaa0950"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 303500,
+      "sha256": "66e1962141b69ad4f61182eb050e67f2cdcaa01d551d181d1e5793696b4db5bd"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 34363,
+      "sha256": "7c382b59d527d42f7467b3e22b20aff4cc9c8c4e961a514599b314e674c4c1e0"
+    },
+    {
+      "path": "src/domain/issue-review-context.ts",
+      "bytes": 7044,
+      "sha256": "25da35e0d25940aa5f71d388658432f194f09dbbc9348d8be21c253bb5e24bbe"
+    },
+    {
+      "path": "src/domain/issue-review-service.ts",
+      "bytes": 9027,
+      "sha256": "edcb2a78aea069e57f7662d40571c5e5c1323454f09a01d161ff10fd140ed2e0"
+    },
+    {
+      "path": "src/domain/decision-service.ts",
+      "bytes": 9563,
+      "sha256": "2a15aa87391bb9abaf3561902299083d1a31deb75b475ae3aaa0911f132012d1"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 38384,
+      "sha256": "d6274c936df99cb975ea7d2f4e5a486070e92a73478315a269436da20e1c32b6"
+    },
+    {
+      "path": "src/api/issue-review-routes.ts",
+      "bytes": 2969,
+      "sha256": "3818c371cb76fdf39a82551c937eba91de6ef5452be9af0da1293332bac7468b"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 24605,
+      "sha256": "beee93ed577e44d3acba73152e4da5b1ffc81d4d402272d9770f9cfc87919986"
+    },
+    {
+      "path": "src/api/recovery-routes.ts",
+      "bytes": 7349,
+      "sha256": "18622a57a931a33504b13d6842f641a1eb82f8877d4bfe0cb99155399a820823"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6658,
+      "sha256": "673be72d9ba5248b8932f2c06421e83cbbf2aa275a388e77a81cd02b78e6e167"
+    },
+    {
+      "path": "src/validation/result.ts",
+      "bytes": 14324,
+      "sha256": "8f295a3b614ca8163ae06be188d44787fb7f13f6bfa69b7fb6e8a4ee7c0bfee9"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 54677,
+      "sha256": "6a2fd0c5d5ca7b6f6f44801fb3641aed6871018b192805855ff80c28ca048a2b"
+    },
+    {
+      "path": "src/worker/cleanup.ts",
+      "bytes": 6655,
+      "sha256": "b4e2fac1fa6961d8f24424e93d21d8b561f4a9a9b20dfa1fbefb471258a98b0f"
+    },
+    {
+      "path": "src/worker/deletion.ts",
+      "bytes": 7546,
+      "sha256": "644a235a2677831c54e65a3181002bde8116d1391f74add581f1498ba4f2253c"
+    },
+    {
+      "path": "miniapp/src/issue-review-actions.js",
+      "bytes": 5279,
+      "sha256": "87b615e384c70dbdbf824a98631774db684de7a1f8c301345967891de9592275"
+    },
+    {
+      "path": "miniapp/src/issue-review-view.js",
+      "bytes": 5667,
+      "sha256": "c1ff9e55de8f8a7bdf198a5515bb512722b36e6b69b9b2787c30d9b2cd1d3b7d"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "bytes": 21851,
+      "sha256": "6dcc93dbe223abbede3b3de1af92f29eac23a7a30b4017bfa600a9eef33bc82a"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 57621,
+      "sha256": "3bcf1038683a9d98ae5d4266ebd663b9302f371f9be1aa12f15eaa166ab9fc30"
+    },
+    {
+      "path": "miniapp/src/journal.js",
+      "bytes": 5463,
+      "sha256": "d91076937901a29dcf5ade9af9ab1d6b7f59306c3f6b91934f9f3b44c0730407"
+    },
+    {
+      "path": "miniapp/src/pages/MP09.xml",
+      "bytes": 1465,
+      "sha256": "9676ed2207ea956623fbd099f9afdff7b9d7531eb9df620405d5752cf94638dd"
+    },
+    {
+      "path": "miniapp/src/pages/MP10.xml",
+      "bytes": 7027,
+      "sha256": "becaa97709478401e30fc49326a13557b070d8156e1a4adb79de53a2639c87a2"
+    },
+    {
+      "path": "tests/integration/issue-review.test.ts",
+      "bytes": 16937,
+      "sha256": "1e872fe09fea1e603ace3d787570e2a003d2bc6a0711aa7459087e954237580c"
+    },
+    {
+      "path": "tests/unit/issue-review-client.test.ts",
+      "bytes": 15997,
+      "sha256": "fe309fa4c97af4f877dca4ff351059472cfbecba453f821459ec46655bee1ec0"
+    },
+    {
+      "path": "tests/unit/validation-golden.test.ts",
+      "bytes": 8291,
+      "sha256": "976b8e2b346277b8c1f2ca3edd7c39e9fdc9052bfa384b9b96a079ccfa7ff5a8"
+    },
+    {
+      "path": "tests/helpers/result-query-fixture.ts",
+      "bytes": 10608,
+      "sha256": "779b0f557a708684b72ebff3eb6a3f411c1b75b1781815c1353dc05564e42851"
+    },
+    {
+      "path": "docs/preview/issue-review-fixture.js",
+      "bytes": 3837,
+      "sha256": "e1dbda539300689e9fa65926e978e003b57185923acb05801ae5b73fa7439723"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 21190,
+      "sha256": "75fbebd37bb9d46c9f4ba9102b1df3034586ff6c79fa7f2d6e91fb5e2ec1d89d"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 18906,
+      "sha256": "1ec92d3260400fb7b168942b60dbd2bb0e22d7ab346ac7c1907f269211918b9f"
+    },
+    {
+      "path": "docs/preview/build.mjs",
+      "bytes": 2092,
+      "sha256": "0f77da6d75e21bfec6cfe30ea80779616bb430d00ff7508930a3978da2858980"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 41951,
+      "sha256": "98c7ace4696c4debfccd4ecfdfdae3aa799a182f9d90efe8f9a8fa11e4e5b7ba"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 18630,
+      "sha256": "2d57c8d5adfc6eebec6e2373331859187ed643b95ca4ed63252ce85996296ce5"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 22718,
+      "sha256": "8990dc9efd7a3bdbff1753857e3a9139973d5d80891b2a9d081ce32dba780061"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54629,
+      "sha256": "982e90cc7f832957a5c6545cceeb0a0b48affaddbb6dfd2de0dcd521fe7f33e8"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54632,
+      "sha256": "7202603447d08456affbc1af77452efc88470889147104ba2f957b25668f4a0c"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 22685,
+      "sha256": "e9a5a2d4ff9fb9cd8bce68cb615d9db29d662b777825342a1a07b30392909ce6"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 44490,
+      "sha256": "5ed914c0aa1313945600feace2c3d4ed12f1032228067cf36131f6c795c6e60e"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+      "bytes": 221642,
+      "sha256": "a13e4cea15a81bac0b08d42e5df5e3ae8479c81cfe972bc19a80969e35a1a213"
+    }
+  ],
+  "media": {
+    "scope": "SYNTHETIC_ACTUAL_NATIVE_SOURCE_BROWSER_PREVIEW_ONLY",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+    "layout_cases": 344,
+    "interaction_regressions": 242,
+    "media_files": 102,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "video_seconds": 145.32,
+    "old_round_receipts_preserved": true
+  },
+  "remaining": [
+    "G21 implements three fieldless recheck-to-new-analysis actions only, not direct semantic split/merge/exclusion, arbitrary semantic resolution or bulk evidence choice.",
+    "The original issue/result/schema remains unchanged by recheck approval. Actual revised-output semantic suitability and complete cross-version record interpretation remain unverified without live model acceptance.",
+    "Full 1000-record/50-field performance, native-device/IME/accessibility, complete crash/privacy behavior and all 240 planned-case mappings remain open.",
+    "Hashes are not confidential-value encryption; reverse-proxy/DB diagnostics/network/device logging and real processor/deletion acceptance remain separately unverified.",
+    "Other numbered gaps and V01-V15 remain tracked. No deployment, platform submission or sales."
+  ],
+  "not_run": [
+    "live model execution and revised-output semantic acceptance",
+    "real platform funds and authentication acceptance",
+    "native-device IME/accessibility acceptance",
+    "complete performance and exhaustive fault/privacy acceptance",
+    "deployment and platform submission",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_SUBSET_VERIFIED",
+    "test_files": 41,
+    "passed": 584,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 40,
+    "host_sha256": "11543e5187c59c229511caca889be83a76d245f211e50b1e7dce6f59e865fd58",
+    "owned_processes_observed": 0
+  }
+}

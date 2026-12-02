@@ -2250,6 +2250,8 @@ export interface components {
             result_id: string | null;
             /** @constant */
             result_files_preserved: true;
+            /** @constant */
+            required_input_mode?: "PROVIDED";
         };
         ExecutionPlan: {
             /** Format: uuid */
@@ -2508,6 +2510,59 @@ export interface components {
             /** @constant */
             original_result_unchanged: true;
             preview: components["schemas"]["Data24"] | null;
+        };
+        IssueReviewContext: {
+            /** @constant */
+            protocol: "P07-ISSUE-REVIEW-CONTEXT-1";
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            result_id: string;
+            result_version: number;
+            /** Format: uuid */
+            issue_id: string;
+            issue_code: string;
+            /** @enum {unknown} */
+            kind: "RECORD_RULE" | "IDENTITY_GROUP" | "BATCH_COUNT";
+            context_sha256: string;
+            binding_sha256: string;
+            issue_message: string;
+            affected_records: number;
+            expected_record_count: number | null;
+            actual_record_count: number;
+            field_labels: {
+                field_id: string;
+                label: string;
+                type: string;
+                unit: string | null;
+            }[];
+            rule_description: string | null;
+            /** @constant */
+            sample_only: true;
+            sample_records: components["schemas"]["Record"][];
+            /** @constant */
+            original_issue_status: "OPEN";
+            /** @constant */
+            can_recheck: true;
+            /** @constant */
+            original_result_unchanged: true;
+        };
+        IssueReviewPreview: {
+            /** @constant */
+            protocol: "P07-ISSUE-REVIEW-1";
+            context: components["schemas"]["IssueReviewContext"];
+            /** Format: uuid */
+            new_session_id: string;
+            request_sha256: string;
+            scope_sha256: string;
+            instruction: string;
+            preview: components["schemas"]["Data24"];
+            /** @constant */
+            original_issue_status: "OPEN";
+            /** @constant */
+            requires_new_analysis: true;
+            /** @constant */
+            original_result_unchanged: true;
         };
     };
     responses: never;

@@ -1,4 +1,5 @@
 import {bindPrivateReuse,privateConsent,privateVersion,REUSE_PRIVATE_SCHEMA_SCOPE} from './private-schema.js';
+import {approvedIssueReview} from './issue-review-service.js';
 import type { Transaction } from '../db/database.js';
 import { insertRow,one } from '../db/database.js';
 import { cleanup,enqueue,operation } from '../db/queue.js';
@@ -41,7 +42,7 @@ export class TaskService {
     await enqueue(tx,actor.owner,'BOOTSTRAP','bootstrap:'+session,{session_id:session},op);
     return {session_id:session,status:'INITIALIZING' as const,operation_id:op};
   }
-  async readSession(tx:Transaction,id:string){return sessionView(await get<SessionRow>(tx,'agent_sessions',id));}
+  async readSession(tx:Transaction,id:string){const row=await get<SessionRow>(tx,'agent_sessions',id),review=row.task_id===null&&row.status==='READY_FOR_INPUT'&&row.cleanup_status==='NOT_REQUESTED'?await approvedIssueReview(tx,null,id):null;return {...sessionView(row),...(review?{required_input_mode:'PROVIDED' as const}:{})};}
   async closeSession(tx:Transaction,actor:Actor,id:string,body:Body<'56'>){
     const snapshot=await get<SessionRow>(tx,'agent_sessions',id);
     if(snapshot.task_id)await get<TaskRow>(tx,'tasks',snapshot.task_id,true);
@@ -63,6 +64,8 @@ export class TaskService {
     const task=await get<TaskRow>(tx,'tasks',id,true);
     const revision=await one<{id:string;batch_id:string|null;parent_result_id:string;billing_class:string}>(tx,'SELECT * FROM p07.revision_intents WHERE session_id=$1',[session.id]);
     if(revision){
+      const review=revision.batch_id?await approvedIssueReview(tx,null,session.id):null;
+      if(review)invariant(body.mode==='PROVIDED'&&review.scope.result_id===revision.parent_result_id,'ISSUE_REVIEW_ORIGINAL_SCHEMA_REQUIRED','范围复核须先沿用原规范。需要修改规则请在分析后明确编辑和确认。',409);
       invariant(revision.batch_id||revision.billing_class==='PLATFORM_CORRECTION','DECISIONS_NOT_CONFIRMED','请先在新会话中预览并确认调整决定。',409);
       const parent=await one<{binding_id:string;deleted_at:Date|null}>(tx,'SELECT v.binding_id,t.deleted_at FROM p07.result_versions v JOIN p07.tasks t ON t.id=v.task_id WHERE v.id=$1',[revision.parent_result_id]);
       invariant(parent&&!parent.deleted_at,'PARENT_RESULT_UNAVAILABLE','父结果已被删除，无法作为新资料。',410);
@@ -76,7 +79,7 @@ export class TaskService {
           media_type:'text/plain',byte_count:bytes.length,content_sha256:file.sha256,object_key:key,status:'RECEIVED',expires_at:session.idle_expires_at});
         await insertRow(tx,'task_source_links',{id:newId(),owner_id:actor.owner,task_id:id,source_id:sourceId,role:'SOURCE',ordinal:index});
       }
-      if(body.mode==='PROVIDED'){const binding=await get<BindingRow>(tx,'schema_bindings',parent.binding_id);await tx.query('UPDATE p07.tasks SET standard_definition=$2 WHERE id=$1',[id,binding.content]);}
+      if(body.mode==='PROVIDED'){const binding=await get<BindingRow>(tx,'schema_bindings',parent.binding_id);if(review)invariant(contentHash(binding.content)===review.scope.binding_sha256&&binding.content_sha256===review.scope.binding_sha256,'ISSUE_REVIEW_SNAPSHOT_INVALID','复核原规范摘要不符。',503);await tx.query('UPDATE p07.tasks SET standard_definition=$2 WHERE id=$1',[id,binding.content]);}
       await tx.query("UPDATE p07.revision_intents SET task_id=$2,status='INPUT_READY' WHERE id=$1",[revision.id,id]);
     }
     await this.newSourceSet(tx,actor,task);
@@ -163,6 +166,8 @@ export class TaskService {
     const task=await get<TaskRow>(tx,'tasks',id,true);const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);
     invariant(task.agent_session_id===body.agent_session_id&&!task.deleted_at,'SESSION_SCOPE_MISMATCH','会话与任务不匹配。',403);
     await this.processingConsent(tx);
+    const review=!task.current_plan_id?await approvedIssueReview(tx,task.id,session.id):null;
+    if(review)invariant(task.mode==='PROVIDED'&&task.standard_definition&&contentHash(task.standard_definition)===review.scope.binding_sha256,'ISSUE_REVIEW_ORIGINAL_SCHEMA_REQUIRED','首轮范围复核须先沿用原规范，不能在初次分析前换规则。',409);
     invariant(['INPUT_RECEIVED','WAITING_CONFIRMATION','QUOTABLE'].includes(session.status),'INVALID_SESSION_PHASE','当前不能重新分析资料。');
     const unfinished=await one(tx,"SELECT u.id FROM p07.upload_sessions u WHERE u.task_id=$1 AND u.abandoned_at IS NULL AND (u.status IN('ISSUED','RECEIVING','RECEIVED') OR (u.status='COMPLETED' AND NOT EXISTS(SELECT 1 FROM p07.task_source_links l WHERE l.task_id=u.task_id AND l.source_id=u.source_id AND l.role=u.role))) LIMIT 1",[id]);
     invariant(!unfinished,'UPLOADS_UNRESOLVED','请先核对每个原上传并完成关联，或明确放弃未完成上传，再开始分析。',409);

@@ -1,3 +1,4 @@
+import {approvedIssueReview} from '../domain/issue-review-service.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Database,Transaction } from '../db/database.js';
 import { one,insertRow } from '../db/database.js';
@@ -260,8 +261,9 @@ export class WorkerEngine {
     const selected=provenance.get(evidence.excerpt_object_key)!.find(e=>e.evidence_id===decision.evidence_id);
     invariant(selected&&contentHash(selected.excerpt)===evidence.excerpt_sha256,'PARENT_EVIDENCE_UNAVAILABLE','来源摘录完整性校验失败。',503);decision.selected_excerpt=selected.excerpt;
    }
+   const review=task?await approvedIssueReview(tx,task.id,session.id):null;
    const control={analysis_scope:'FULL_SUBMITTED_SCOPE',mode:task?.mode??null,goal:task?.goal??null,
-    schema:task?.standard_definition??null,source_set_sha256:set?.content_sha256??null,limits:contract?.budget_snapshot??BUDGET,runtime_snapshot:executionSnapshot,confirmed_decisions:confirmedDecisions,
+    schema:task?.standard_definition??null,source_set_sha256:set?.content_sha256??null,limits:contract?.budget_snapshot??BUDGET,runtime_snapshot:executionSnapshot,confirmed_decisions:confirmedDecisions,confirmed_issue_review:review?{protocol:'P07-ISSUE-REVIEW-CONTROL-1',request:review.request,original_scope:review.scope,original_issue_resolved:false,may_change_facts:false,may_relax_rules:false,requires_full_reanalysis:true}:null,
     revision_note:confirmedDecisions.length?'父结果是本次新提交资料；保留父记录的候选本地标识以匹配用户决定，Host 发布时重新编号。原件已清理，仅能分析本次实际输入。':null};
    if(!replay)await insertRow(tx,'agent_turns',{id:turnId,owner_id:job.owner_id,session_id:session.id,ordinal,job_id:job.id,attempt_id:attemptId,fence:job.fence,
     input_sha256:contentHash(control),status:'RUNNING',started_at:new Date()});

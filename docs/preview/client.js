@@ -1,4 +1,5 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
+import {issueScopeFixture,issueScopeContext,issueScopePreview} from './issue-review-fixture.js';
 import {bulkSessionId,bulkOptionsFixture,bulkPreviewFixture} from './bulk-decision-fixture.js';
 import {recordQueryRunId,normalizeRecordFixture,recordSearchFixture,recordQueryReceipt} from './record-query-fixture.js';
 import {quotationFixture} from './quotation-fixture.js';
@@ -43,7 +44,7 @@ const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
  privateSchemas=privateSchemaFixture(scenario.startsWith('private-')?scenario.slice(8):'standard');
  state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
-  const fixture=scenario.startsWith('records-')?recordSearchFixture(scenario.slice(8)):scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
+  const fixture=scenario.startsWith('review-')?issueScopeFixture(scenario.slice(7)):scenario.startsWith('records-')?recordSearchFixture(scenario.slice(8)):scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
   ({schema,records,issue,evidence}=normalizeRecordFixture(fixture));
   for (const key of Object.keys(state)) delete state[key];
   const unit = __P07_PROVIDER__ === 'ALIPAY' ? 'CNY_FEN' : 'DOUYIN_DIAMOND';
@@ -103,7 +104,7 @@ export async function api(path, method = 'GET', body) {
     database.session.status = 'INITIALIZING'; created = Date.now(); return copy(database.session);
   }
   if (route.startsWith('/agent-sessions/')) {
-    if (route.includes('demo-rework')||route.endsWith('/'+bulkSessionId)) return { session_id:bulkSessionId, version:1, status:state.bulkVariant==='preparing'?'INITIALIZING':'READY_FOR_INPUT' };
+    if (route.includes('demo-rework')||route.endsWith('/'+bulkSessionId)) return { session_id:bulkSessionId, version:1, status:state.bulkVariant==='preparing'||state.reviewVariant==='preparing'?'INITIALIZING':'READY_FOR_INPUT',...(state.reviewApproved?{required_input_mode:'PROVIDED'}:{}) };
     if (created && Date.now() - created > 700 && database.session.status === 'INITIALIZING') database.session.status = 'READY_FOR_INPUT';
     if (analysis && Date.now() - analysis > 1200 && database.session.status === 'ANALYZING') database.session.status = 'WAITING_CONFIRMATION';
     if (batch && Date.now() - batch > 1300) complete();
@@ -147,6 +148,9 @@ export async function queryRecords(runId,body){await wait();return copy(recordQu
 export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; database.order.allowed_actions=[{action:'CHECKOUT',enabled:false,reason_code:'PAYMENT_CONFIRMED'},{action:'RUN',enabled:true,reason_code:null}]; }
 export async function readPlan() { await wait(); return { plan: copy(database.plan), binding_id: database.binding, contract_id: database.contract, contract_hash: database.contract ? 'documentation-contract-hash' : null }; }
 export async function businessTransport(path,method='GET',body) {
+ if(path?.includes('/review-context?'))return copy(issueScopeContext(schema,records,issue));
+ if(path?.endsWith('/issue-review-previews')&&method==='POST')return copy(issueScopePreview(schema,records,issue,body));
+ if(path?.endsWith('/issue-reviews')&&method==='POST'){if(body.confirm!==true||body.original_result_unchanged_acknowledged!==true)throw new Error('Synthetic explicit recheck confirmation missing');state.reviewApproved=true;return {operation_id:'00000000-0000-4000-8000-000000180003',new_session_id:bulkSessionId,revision_intent_id:'00000000-0000-4000-8000-000000180004',requires_seven_step_flow:true};}
  if(path?.includes('/bulk-decision-options?'))return copy(bulkOptionsFixture(schema,records));
  if(path?.endsWith('/bulk-decision-previews')&&method==='POST')return copy(bulkPreviewFixture(schema,records,body,state.bulkVariant));
  if(path?.endsWith('/bulk-decisions')&&method==='POST'){if(body.confirm!==true||body.exceptions_acknowledged!==true)throw new Error('Synthetic bulk confirmation missing');state.bulkSubmitted=true;return {operation_id:'00000000-0000-4000-8000-000000170002',new_session_id:bulkSessionId,revision_intent_id:'00000000-0000-4000-8000-000000170003',requires_seven_step_flow:true};}

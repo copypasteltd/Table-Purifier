@@ -56,7 +56,7 @@ export class RuntimeCleaner {
    await tx.query('DELETE FROM p07.agent_checkpoints WHERE session_id=$1',[id]);
    await tx.query(`UPDATE p07.decisions SET user_value=CASE WHEN action='USER_VALUE' THEN '""'::jsonb ELSE NULL END,note=NULL
     WHERE batch_id IN(SELECT batch_id FROM p07.revision_intents WHERE session_id=$1)`,[id]);
-   await tx.query("UPDATE p07.decision_previews SET decisions='[]',scope='{}',impact='{}',bulk_scope=NULL WHERE session_id=$1",[id]);
+   await tx.query("UPDATE p07.decision_previews SET decisions='[]',scope='{}',impact='{}',bulk_scope=NULL,review_scope=NULL WHERE session_id=$1",[id]);
    await tx.query("UPDATE p07.revision_intents SET status=CASE WHEN $2::uuid IS NOT NULL THEN 'COMPLETED' ELSE 'CANCELED' END WHERE session_id=$1",[id,current.result_id]);
    await tx.query('UPDATE p07.idempotency_records SET response_body=NULL WHERE session_id=$1',[id]);
    await tx.query("UPDATE p07.agent_workspaces SET status='DELETED',isolation_receipt=NULL WHERE id=$1",[session.workspace_id]);

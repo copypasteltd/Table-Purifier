@@ -48,7 +48,7 @@ export class DeletionWorker {
      await tx.query(`UPDATE p07.source_units SET locator='{}',text_object_key=NULL WHERE source_id IN(SELECT s.id FROM p07.source_files s JOIN p07.agent_sessions x ON x.id=s.session_id WHERE x.task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query(`UPDATE p07.schema_bindings SET content='{}' WHERE task_id=ANY($1::uuid[])`,[taskIds]);
      await tx.query(`UPDATE p07.runs SET result_summary='{}' WHERE task_id=ANY($1::uuid[])`,[taskIds]);
-     await tx.query(`UPDATE p07.decision_previews SET decisions='[]',scope='{}',impact='{}',bulk_scope=NULL WHERE run_id IN(SELECT id FROM p07.runs WHERE task_id=ANY($1::uuid[]))`,[taskIds]);
+     await tx.query(`UPDATE p07.decision_previews SET decisions='[]',scope='{}',impact='{}',bulk_scope=NULL,review_scope=NULL WHERE run_id IN(SELECT id FROM p07.runs WHERE task_id=ANY($1::uuid[]))`,[taskIds]);
      await tx.query('UPDATE p07.tombstones SET purged_at=now() WHERE resource_kind=\'TASK\' AND resource_id=ANY($1::uuid[])',[taskIds]);
     }
     if(row.scope.kind!=='TASK_CONTENT'){

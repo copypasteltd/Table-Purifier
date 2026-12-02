@@ -180,6 +180,13 @@ window.__preview = {
     if(variant==='acknowledged')await current.act('bulk-ack');if(variant==='dirty')current.onInput({currentTarget:{dataset:{field:'bulkValue'}},detail:{value:'修改后需重新预览'}});
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async issueReview(kind='RECORD_RULE',variant='standard'){
+    dispose();reset('delivered','review-'+kind);state.selectedIssue=issue;state.reviewVariant=variant;await navigate(variant==='list'?'MP09':'MP10');const target=current,start=performance.now();while(target.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(target.data.loading||target.data.error)throw new Error('Scope fixture not ready: '+target.data.error);
+    if(['list','initial'].includes(variant))return;
+    await current.act('prepare-rework');if(variant==='preparing')return;
+    current.onInput({currentTarget:{dataset:{field:'reviewText'}},detail:{value:variant==='long'?'请逐项核对原规则与原记录关系，保留所有事实，不自动删行或放宽验收。'.repeat(24):'请核对原问题与完整影响范围，保留事实；如需改规则，先出明确差异供我确认。'}});await current.act('review-preview');
+    if(variant==='acknowledged')await current.act('review-ack');if(variant==='dirty')current.onInput({currentTarget:{dataset:{field:'reviewText'}},detail:{value:'改过的复核说明须重新预览。'}});if(variant==='expanded')await current.act('review-rule-toggle');await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

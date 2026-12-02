@@ -10,7 +10,7 @@ import type { TaskService } from './task-service.js';
 import type { ResultService } from './result-service.js';
 import type { CommerceService } from './commerce-service.js';
 
-interface Preview {id:string;session_id:string;run_id:string;result_id:string;expected_result_version:number;preview_sha256:string;decisions:Schema['Decision'][];scope:Body<'24'>['scope'];impact:Schema['ChangePreview'];expires_at:Date;decision_facts_sha256:string|null;bulk_scope:BulkSnapshot|null;bulk_scope_sha256:string|null;superseded_at:Date|null;}
+interface Preview {id:string;session_id:string;run_id:string;result_id:string;expected_result_version:number;preview_sha256:string;decisions:Schema['Decision'][];scope:Body<'24'>['scope'];impact:Schema['ChangePreview'];expires_at:Date;decision_facts_sha256:string|null;bulk_scope:BulkSnapshot|null;bulk_scope_sha256:string|null;superseded_at:Date|null;review_scope_sha256:string|null;}
 export class DecisionService {
  constructor(readonly tasks:TaskService,readonly results:ResultService,readonly commerce:CommerceService){}
  async prepare(tx:Transaction,actor:Actor,id:string,body:Body<'54'>){
@@ -36,6 +36,7 @@ export class DecisionService {
   const {result,binding}=await lockDecisionParent(this.results,tx,actor,id,body.expected_result_version),preview=await get<Preview>(tx,'decision_previews',body.preview_id,true);
   invariant(!preview.superseded_at&&preview.run_id===id&&preview.result_id===result.id&&preview.expected_result_version===result.version&&preview.preview_sha256===body.preview_hash&&preview.expires_at.getTime()>Date.now(),
    'DECISION_PREVIEW_STALE','决定预览已失效，请重新检查影响。');
+  invariant(!preview.review_scope_sha256,'ISSUE_REVIEW_CONFIRMATION_REQUIRED','范围复核须明确确认原问题保持开放与新分析范围。',409);
   invariant(!preview.bulk_scope||bulkValidated,'BULK_CONFIRMATION_REQUIRED','批量预览必须明确确认完整范围和例外。',409);
   const old=await one<{id:string;session_id:string}>(tx,'SELECT id,session_id FROM p07.revision_intents WHERE batch_id IN(SELECT id FROM p07.decision_batches WHERE preview_id=$1)',[preview.id]);
   if(old){const session=await get<SessionRow>(tx,'agent_sessions',old.session_id);return {operation_id:session.operation_id,new_session_id:session.id,revision_intent_id:old.id,requires_seven_step_flow:true};}

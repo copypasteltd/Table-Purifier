@@ -1,6 +1,230 @@
 {
   "protocol": "P07-SCHEMA-EXTENSION-1",
   "base": "P07-DEV-3.0.0",
+  "issue_review": {
+    "protocol": "P07-ISSUE-REVIEW-1",
+    "Session": {
+      "required_input_mode": "PROVIDED"
+    },
+    "context": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "P07-ISSUE-REVIEW-CONTEXT-1"
+        },
+        "run_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "result_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "issue_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "issue_code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "kind": {
+          "enum": [
+            "RECORD_RULE",
+            "IDENTITY_GROUP",
+            "BATCH_COUNT"
+          ]
+        },
+        "context_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "binding_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "issue_message": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "affected_records": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "expected_record_count": {
+          "anyOf": [
+            {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 1000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "actual_record_count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000
+        },
+        "field_labels": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "field_id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              },
+              "label": {
+                "type": "string",
+                "maxLength": 1000
+              },
+              "type": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "unit": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 200
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "field_id",
+              "label",
+              "type",
+              "unit"
+            ]
+          }
+        },
+        "rule_description": {
+          "anyOf": [
+            {
+              "type": "string",
+              "maxLength": 200000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sample_only": {
+          "const": true
+        },
+        "sample_records": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "$ref": "#/components/schemas/Record"
+          }
+        },
+        "original_issue_status": {
+          "const": "OPEN"
+        },
+        "can_recheck": {
+          "const": true
+        },
+        "original_result_unchanged": {
+          "const": true
+        }
+      },
+      "required": [
+        "protocol",
+        "run_id",
+        "result_id",
+        "result_version",
+        "issue_id",
+        "issue_code",
+        "kind",
+        "context_sha256",
+        "binding_sha256",
+        "issue_message",
+        "affected_records",
+        "expected_record_count",
+        "actual_record_count",
+        "field_labels",
+        "rule_description",
+        "sample_only",
+        "sample_records",
+        "original_issue_status",
+        "can_recheck",
+        "original_result_unchanged"
+      ]
+    },
+    "preview": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "protocol": {
+          "const": "P07-ISSUE-REVIEW-1"
+        },
+        "context": {
+          "$ref": "#/components/schemas/IssueReviewContext"
+        },
+        "new_session_id": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "request_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "scope_sha256": {
+          "type": "string",
+          "pattern": "^[a-f0-9]{64}$"
+        },
+        "instruction": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "preview": {
+          "$ref": "#/components/schemas/Data24"
+        },
+        "original_issue_status": {
+          "const": "OPEN"
+        },
+        "requires_new_analysis": {
+          "const": true
+        },
+        "original_result_unchanged": {
+          "const": true
+        }
+      },
+      "required": [
+        "protocol",
+        "context",
+        "new_session_id",
+        "request_sha256",
+        "scope_sha256",
+        "instruction",
+        "preview",
+        "original_issue_status",
+        "requires_new_analysis",
+        "original_result_unchanged"
+      ]
+    }
+  },
   "bulk_decision": {
     "protocol": "P07-BULK-DECISION-1",
     "response": {

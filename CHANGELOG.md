@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R018范围问题复核与新分析 / Fieldless issue recheck and original-schema reanalysis
+
+- 为无字段的跨字段规则、重复识别键和整批条数问题提供独立范围复核：Host重编原规则、枚举完整同键组／全批，最多5条样本不冒充范围，原问题继续OPEN。
+  Added fieldless record-rule, duplicate-identity and batch-count recheck. Host re-evaluates the original rule or complete group/batch; at most five samples never replace the full scope and original issues remain OPEN.
+- 0023前向迁移增加不可变review快照与定向清理。明确说明／上下文／原版本／新Session的15分钟预览，提交重算范围和资格；旧预览取代、撤同意、权限／会话到期均拒绝，确认不改原结果／规则、不收款或生产。
+  Forward migration 0023 adds immutable temporary review snapshots and scoped purge. Fifteen-minute previews bind instruction/context/version/new session, with rechecks on confirm and stale/revoked/expired guards; confirmation changes no original rules/results and starts neither payment nor production.
+- 双端支持三类问题入口、完整规则展开、影响／样本分计、空说明拒绝、独立承认和原生确认；改说明／hide撤旧批准，旧HTTP撤权不清新草稿。原动作恢复不存正文，新会话恢复仍强制PROVIDED；Worker收到精确批准说明，首轮分析核原schema，后续编辑仍需差异采用与独立验收。
+  Native clients show all three scopes, full rules and honest impact samples, requiring explicit text, acknowledgement and native confirmation. Changed/hidden drafts invalidate approval; stale HTTP errors cannot erase newer drafts. Content-free original-action recovery restores PROVIDED mode. Worker consumes the exact approved instruction while initial analysis retains the original schema; later edits still require explicit diff/adoption and independent validation.
+- 9项原生DB复核、18项双端与既有端侧及golden阻断专项通过；344布局／242交互、更新媒体仅合成源码预览。初始Rule类型名、设计变量重名与编辑定位错误保留，不扩大白名单、不放宽JSON／时限；最终全量、源码／媒体身份与退出码见R018记录。
+  Local evidence includes 9 native-database and 18 native-client review cases plus existing native/golden blocker regressions. The 344-layout/242-interaction media remains synthetic source preview. Initial rule-type, audit variable and edit-location failures remain recorded without broadening generic permissions or relaxing JSON/deadlines; full checks and identities are in the R018 receipt.
+- G21仅完成三类范围复核新分析的本地子集；直接拆合／排除、任意语义问题、真实模型／设备／平台和全规模接受继续待做。冻结规格／Skill／旧迁移保持，无部署、提审或启售。
+  This is the local three-scope reanalysis subset only. Direct split/merge/exclusion, arbitrary semantic issues and real model/device/platform/full-scale acceptance remain open. Frozen specifications/Skill/old migrations stay intact, with no deployment, submission or sales.
+
 ### 2026-12-03 — R017完整范围批量决定 / Whole-query batch decision snapshots
 
 - 增加单字段／同问题类型的USER_VALUE或KEEP_UNRESOLVED批量预览，枚举精确结果版本完整literal查询范围而非当前页，逐条资格、例外和最多5条定位样本分开；原结果不直接改写。

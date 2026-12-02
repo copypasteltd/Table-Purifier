@@ -54,6 +54,12 @@ MP08按已应用查询打开同类问题面板：明确选字段／问题与补�
 
 [最终设计收据](<验证记录/ui-design-fidelity-2026-12-03-R017.json>)300布局／192交互，实际核对等待初始化、未确认／已确认例外、零资格、取消与新流程跳转。新增[支付宝完整影响](<../media/design-review/MP08-alipay-bulk-standard.png>)、[抖音明确承认](<../media/design-review/MP08-douyin-bulk-acknowledged.png>)等6图及录屏属合成源码预览；真机／输入法／辅助功能、真实再加工和完整规模接受仍待验，不改旧收据。
 
+## 2026-12-03 R018范围问题复核 / Fieldless scope recheck
+
+MP09原无字段问题增加“提出范围复核”，MP10区分规则、同键组与整批条数：完整影响数与最多5条样本分开，原规则可完整展开，复核说明不预填。新会话完整就绪后预览，明确承认原问题开放／原结果不变，再原生确认新分析。改说明、hide／版本／账号变化失效；恢复仍先用原规范，不直接改事实／删行／放宽规则。
+
+[最终收据](<验证记录/ui-design-fidelity-2026-12-03-R018.json>)344布局／242交互涵盖三类入口、完整影响、规则展开、等待就绪、取消和新流程跳转，新增[规则复核](<../media/design-review/MP10-alipay-review-record_rule.png>)、[整批复核](<../media/design-review/MP10-douyin-review-batch_count.png>)等6张图与媒体仅为同源码合成预览。真机／输入法／辅助功能、真实再加工及全规模接受仍待验，旧收据保持。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

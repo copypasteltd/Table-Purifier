@@ -56,10 +56,10 @@ export function validateResult(contracts:Contracts,schema:Schema['SchemaDefiniti
     const existing=issues.find(i=>i.record_id===record.record_id&&i.field_id===fieldId&&i.code===code);
     if(existing){
       // A candidate cannot downgrade a mechanically established Host failure by pre-seeding a warning with this code.
-      existing.severity='BLOCKER';existing.status='OPEN';existing.message=message;existing.allowed_decisions=['USER_VALUE','KEEP_UNRESOLVED'];return;
+      existing.severity='BLOCKER';existing.status='OPEN';existing.message=message;existing.allowed_decisions=fieldId===null?[]:['USER_VALUE','KEEP_UNRESOLVED'];return;
     }
     const issue:Schema['Issue']={issue_id:newId(),record_id:record.record_id,field_id:fieldId,code,severity:'BLOCKER',message,
-      allowed_decisions:['USER_VALUE','KEEP_UNRESOLVED'],evidence_ids:[],status:'OPEN'};
+      allowed_decisions:fieldId===null?[]:['USER_VALUE','KEEP_UNRESOLVED'],evidence_ids:[],status:'OPEN'};
     issues.push(issue);issueIds.add(issue.issue_id);
   };
   const fieldMap=new Map(schema.fields.map(f=>[f.field_id,f]));const rules=schema.rules.map(r=>compileRule(r,schema.fields));
