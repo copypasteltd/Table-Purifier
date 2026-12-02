@@ -1,0 +1,433 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R016",
+  "date": "2026-12-03",
+  "baseline": "519d0852e2a37462c3dcaf22b08384566e42e841",
+  "phase": "IN_PROGRESS",
+  "scope": "EXACT_RESULT_VERSION_LITERAL_RECORD_SEARCH_AND_EXPLICIT_COLUMNS_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "initial native record-query fixture typecheck",
+      "status": "FAILED_FIXTURE_IMPORT_INJECTION_REQUEST_TYPES",
+      "exit_code": 2,
+      "reason": "The fixture imported a publication-private batch helper as if it were a database export, reassigned a readonly verifier and used an unknown Fastify payload type. Replaced only the fixture with explicit row inserts, an injected CommerceService and a typed object request. Production dependency immutability, resources and contracts were not weakened."
+    },
+    {
+      "command": "first native record-query suite",
+      "status": "PASS_NATIVE_QUERY_SOURCE",
+      "exit_code": 0,
+      "test_files": 1,
+      "tests_passed": 6,
+      "tests_failed": 0,
+      "facts": [
+        "Independent scalar substring oracle includes Unicode, exact raw/typed, null/boolean and wildcard/SQL-looking text.",
+        "Selected schema-ordered columns do not restrict default all-field matching; explicit field and exact-record filters are separate.",
+        "Batch/matched counts, pagination, changed-scope/tampered/expired cursors, publication/owner checks and strict request bounds are tested.",
+        "Read-only request creates no write-journal, operation or audit records; current revocation and damaged projections refuse access."
+      ]
+    },
+    {
+      "command": "initial exact-issue retry test typecheck",
+      "status": "FAILED_TEST_FIXTURE_NULLABILITY_AND_IMPLICIT_ANY",
+      "exit_code": 2,
+      "reason": "New fixture array access and a test callback needed explicit non-null/type annotations. Production code and validation limits were unchanged."
+    },
+    {
+      "command": "native query and existing request-recovery suites during final hardening",
+      "status": "PASS_EARLIER_NATIVE_SOURCE",
+      "exit_code": 0,
+      "tests_passed": 73,
+      "record_query_client_cases": 16,
+      "existing_journal_cases": 57
+    },
+    {
+      "command": "final native record query and original journal suites after stale HTTP revocation handling",
+      "status": "PASS_FINAL_NATIVE_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 75,
+      "tests_failed": 0,
+      "record_query_client_cases": 18,
+      "existing_journal_cases": 57,
+      "facts": [
+        "Search text stays out of URL, write journal, idempotency keys and local stored resource references.",
+        "Unapplied query drafts and canceled column drafts never change applied pagination scope.",
+        "Late success, hidden/unloaded page, changed owner/version and stale HTTP revocation cannot mix old pages into newer results.",
+        "Current permission loss clears displayed records/counts and exact-issue lookup caches only successful scope-checked reads."
+      ]
+    },
+    {
+      "command": "final native source build and design:audit",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "layout_cases": 284,
+      "interaction_regressions": 170,
+      "failures": 0,
+      "browser_closed": true
+    },
+    {
+      "command": "final docs:capture and docs:media after stale HTTP error hardening",
+      "status": "PASS_FINAL_NATIVE_SOURCE_PREVIEW_ONLY",
+      "exit_code": 0,
+      "screenshots": 38,
+      "browser_errors": 0,
+      "media_files": 90,
+      "total_bytes": 22780761,
+      "video_seconds": 121.2,
+      "all_owned_browser_resources_closed": true
+    },
+    {
+      "command": "first round helper source proof",
+      "status": "FAILED_VERIFICATION_HELPER_OLD_DESIGN_REFERENCE",
+      "exit_code": 1,
+      "reason": "The new ignored helper listed the current R016 receipt as a source but still opened the older R014 design receipt for verification. Corrected only that helper reference; no history/receipt content, production code or checks were relaxed."
+    },
+    {
+      "command": "corrected final source/generated/design/media identity proof",
+      "status": "PASS",
+      "exit_code": 0,
+      "source_files": 29,
+      "errors": []
+    },
+    {
+      "command": "npm run docs:verify plus Python document tools and frozen repository baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "docs_checks_passed": 2572,
+      "docs_checks_failed": 0,
+      "links_checked": 352,
+      "media_files": 90,
+      "python_tests": 11,
+      "static_checks_passed": 2382,
+      "static_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_SOURCE_MEDIA_AND_FROZEN_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-e073e431658344af",
+      "durable_result": "runtime/build-progress/R016/final-result.json",
+      "durable_check_log": "runtime/build-progress/R016/final-check.log",
+      "durable_native_log": "runtime/build-progress/R016/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 37,
+      "tests_passed": 529,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "native_database_query_cases": 6,
+      "native_client_query_cases": 18,
+      "existing_request_journal_cases": 57,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1067256,
+      "douyin_bytes": 1073994,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T16:35:16.107Z",
+          "finished_at": "2026-12-02T16:47:47.713Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T16:47:47.715Z",
+          "finished_at": "2026-12-02T16:47:51.024Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ]
+    },
+    {
+      "check": "final compiled Host fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "d89af2a6a86e8f1ba4f98a6e33a61e226fdc829fab2d10b948f78a297a76552a",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-process inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "numbered inventory and final source/generated/design/media identities",
+      "status": "PASS",
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "source_files": 29
+    }
+  ],
+  "implementation": {
+    "record_query_protocol": "P07-RECORD-QUERY-1",
+    "new_transport_routes": 1,
+    "readonly_http_method": "POST",
+    "frozen_business_operations": 56,
+    "new_migrations": 0,
+    "new_database_tables": 0,
+    "request": {
+      "result_version_required": true,
+      "text_max_unicode_codepoints": 100,
+      "null_character_or_unpaired_surrogate_rejected": true,
+      "limit_default": 20,
+      "limit_max": 20,
+      "field_selection_max": 50,
+      "empty_or_duplicate_or_unknown_fields_rejected": true,
+      "unknown_query_parameters_or_properties_rejected": true
+    },
+    "matching": {
+      "mode": "EXACT_LITERAL_SUBSTRING_V1",
+      "scope": "RAW_AND_TYPED_SCALARS",
+      "case_sensitive": true,
+      "unicode_normalization": false,
+      "trim": false,
+      "wildcards_or_regex_executed": false,
+      "null_means_zero": false,
+      "selected_fields_change_default_search_scope": false,
+      "explicit_single_search_field": true,
+      "exact_record_id_lookup": true
+    },
+    "result_scope": {
+      "owner_rls": true,
+      "current_active_account": true,
+      "not_deleted_task": true,
+      "ready_nonrevoked_artifact_set": true,
+      "exact_result_version": true,
+      "binding_digest_recomputed": true,
+      "schema_compiled": true,
+      "projected_record_count_matches_published_candidate_count": true,
+      "selected_field_order": "SCHEMA_ORDER",
+      "matching_count_separate_from_total_and_loaded": true,
+      "issue_refs_preserved": true,
+      "per_statement_timeout_ms": 5000,
+      "complete_nine_file_or_semantic_revalidation_on_every_query": false
+    },
+    "cursor": {
+      "protocol": "P07-RECORD-CURSOR-1",
+      "signed": true,
+      "expires_ms": 900000,
+      "scope": [
+        "owner",
+        "result ID/version",
+        "schema digest",
+        "exact query text digest",
+        "disposition",
+        "selected fields",
+        "search field",
+        "record ID",
+        "matched count"
+      ],
+      "raw_search_text_in_cursor": false,
+      "page_size_changes_within_limits_allowed": true,
+      "expiry_extended_on_each_page": false
+    },
+    "client": {
+      "dedicated_readonly_post_not_send_write": true,
+      "search_in_url": false,
+      "local_search_content_persisted": false,
+      "journal_or_operation_created": false,
+      "automatic_query_retry": false,
+      "query_drafts_separate_from_applied": true,
+      "column_drafts_cancelable": true,
+      "at_least_one_field": true,
+      "exact_result_schema_and_query_receipt_digest_rechecked": true,
+      "ordinals_and_record_ids_deduplicated": true,
+      "hide_unload_owner_version_schema_generation_guard": true,
+      "old_http_error_does_not_clear_new_query": true,
+      "current_permission_loss_clears_displayed_content": true,
+      "exact_issue_record_query_replaces_full_scan": true,
+      "issue_cache_written_only_after_success": true
+    },
+    "privacy": {
+      "product_search_body_saved_in_db_or_audit": false,
+      "cache_control": "no-store",
+      "infrastructure_db_diagnostic_or_device_logging_proven_absent": false,
+      "query_digests_are_secret_encryption": false
+    },
+    "bulk_decisions": {
+      "implemented": false,
+      "decision_scope_impact_preview_and_submit_conflicts": "REMAIN_OPEN"
+    }
+  },
+  "media": {
+    "scope": "SYNTHETIC_NATIVE_SOURCE_PREVIEW_NOT_MODEL_PLATFORM_DEVICE_OR_PERFORMANCE_ACCEPTANCE",
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R016.json",
+    "layout_cases": 284,
+    "interaction_regressions": 170,
+    "media_files": 90,
+    "screenshots": 38,
+    "video": "docs/media/walkthrough.mp4",
+    "duration_seconds": 121.2,
+    "old_round_receipts_preserved": true
+  },
+  "remaining": [
+    "G20 has locally verified literal search and explicit-column projection only. Bulk-decision scope snapshots, impact counts, per-record eligibility and concurrent submission/cancel behavior remain unimplemented.",
+    "This search reads the current published result projection, not all raw files/images or destroyed runtime context; mechanical matches do not certify semantic completeness.",
+    "Complete 1000-record/50-field performance, every fault boundary, native Android/iOS/IME, screen readers and device lifecycle acceptance remain open.",
+    "Product code checks no write journal/body persistence; reverse-proxy/DB diagnostic/network/device logging and production processor/privacy acceptance remain independently unverified.",
+    "Other numbered code gaps and V01-V15 continue in current.json; no deployment, submission or sales."
+  ],
+  "not_run": [
+    "live Codex/model suitability",
+    "real platform funds or authentication acceptance",
+    "native-device/IME/accessibility acceptance",
+    "complete-scale or exhaustive query/performance/fault acceptance",
+    "production deployment",
+    "full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "source_files": [
+    {
+      "path": "src/shared/record-query.ts",
+      "bytes": 2218,
+      "sha256": "d4c7c91d73f7b2b346b81c0086cf284eeb00514f7c3bdf5322276ee0ad65cbcb"
+    },
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 5928,
+      "sha256": "dfdbee6dc90718a043f1f8579db950abce89e5777e95ddbefa3bd542c3a5e780"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 300253,
+      "sha256": "90e2f139418f02adc95889c53e854ef97dff6574bce039fed6f6bcf0e6163f27"
+    },
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 25183,
+      "sha256": "39fb8efa6084257e6630b9706fdf545ab7e1a7f748894f6725d6da11cd11d14e"
+    },
+    {
+      "path": "src/domain/result-query.ts",
+      "bytes": 7072,
+      "sha256": "5e0598704c7c68f768c317846d3d74e1efbaa8c4d808f42c865367e8ddc0aa43"
+    },
+    {
+      "path": "src/domain/result-service.ts",
+      "bytes": 13981,
+      "sha256": "46c74a2e657a9edf8ff0230f8a8e25d7e9ba71fb2f53db11a4ab2cab1be1377e"
+    },
+    {
+      "path": "src/api/record-query-routes.ts",
+      "bytes": 1147,
+      "sha256": "1734ef47f4a22b0b129b1e6310a90952e0532c310a396fdc6cb13b2c94c75e5c"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 24382,
+      "sha256": "2056f2807298df2b60d7931969d42e0c629e420d018129ac70130b58d98c2c7e"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6472,
+      "sha256": "a96705156a456b3ddfa23ee831a9cfe0e57873fd33e8e6ead648359619de732f"
+    },
+    {
+      "path": "miniapp/src/record-query-actions.js",
+      "bytes": 5837,
+      "sha256": "f18701edef0d6ca6db5222555258adcafff97bbffcf1b6f5785e99072ffb6389"
+    },
+    {
+      "path": "miniapp/src/record-query-view.js",
+      "bytes": 5195,
+      "sha256": "212d9f4655bc3ca37501c47921e3ef061c90a464396de22a27d5f7d2231f23e0"
+    },
+    {
+      "path": "miniapp/src/client.js",
+      "bytes": 21441,
+      "sha256": "a9a60a726f9dbe71b76648acb60f378e6d8b8454ab9b35bcc0865098e773b75b"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 55814,
+      "sha256": "9d5f5d56ebcfd8a0588aa331334616542ee3af3985af4bd3e763353d37bbf30c"
+    },
+    {
+      "path": "miniapp/src/pages/MP08.xml",
+      "bytes": 5160,
+      "sha256": "998aecb86c8d1c9e4727d5362eb8a9905712dcaeb739f99bccfeb0478e499a5d"
+    },
+    {
+      "path": "miniapp/src/theme.css",
+      "bytes": 12542,
+      "sha256": "a1ffd4e42f6feaac693bbfc8c7fb246c7bbdba3d078bde31347cabcba725e08b"
+    },
+    {
+      "path": "tests/integration/record-query.test.ts",
+      "bytes": 17020,
+      "sha256": "a0a2cbd4cd455df5c434292c0b3f254beb463249175d0abf8369b6fbafab0286"
+    },
+    {
+      "path": "tests/unit/record-query-client.test.ts",
+      "bytes": 14990,
+      "sha256": "85d7cc45587086de2537364e8761b16f12901effaff00ca4aef649f04655d0bf"
+    },
+    {
+      "path": "docs/preview/record-query-fixture.js",
+      "bytes": 5202,
+      "sha256": "0e04dcd1e5fbe8e6a98cc8e48a6ae2af19df8845370de20b90dddb6bb10d9216"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 19531,
+      "sha256": "2ffbebce0fe8077406de8ccb2485ffe7ecf2e01273dbcf168804e97bc48e8f70"
+    },
+    {
+      "path": "docs/preview/main.js",
+      "bytes": 16564,
+      "sha256": "69b2889d0a0c16bb11194d60ecc40401fb8501bb43ae2456d70125588868fe9c"
+    },
+    {
+      "path": "docs/preview/build.mjs",
+      "bytes": 2039,
+      "sha256": "33ffb74584dc0939f03f6bffcb7acbd2a0ea4b5de5602edc38e73f21fc570686"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 35011,
+      "sha256": "42bcf8c71333ed6d67bc04c7c455e35343c4d81f17b1ccc7c18310c43c7d73e9"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 16532,
+      "sha256": "50ed298a740d845541fb1681e275d4d541b294cf9d5d2497f612fa384686ee76"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 20989,
+      "sha256": "41f339d0a7ea480a750e7c16db008064608e5cd0c8a9d39a1fced26e39ef863f"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 53952,
+      "sha256": "44f2ba3ac52bcbf4497fc7a71757094734cc73f14fe6254adfc13f16de99067e"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 53955,
+      "sha256": "dad6ec873a444ca451b2c51d4fa7a19fcb653dcae66034aa2677365249740fef"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 21792,
+      "sha256": "5a5c65a4d73cf36f4350a9183354b19f1c773c316e28a0670c94d9ec809e4f04"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 39233,
+      "sha256": "8e8d000fe47b6cfc83d20c4e1b38e91ce6217f62b3cfc91c407ebe4593f5a2b1"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R016.json",
+      "bytes": 178557,
+      "sha256": "c370ff0c8671a56a13ba0811f309e137fa11e1b393e3223387d9f6af2669cce2"
+    }
+  ]
+}

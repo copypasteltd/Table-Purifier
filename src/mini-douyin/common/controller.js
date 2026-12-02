@@ -644,6 +644,11 @@ async function prepareRework(id, key, clientRequestId, skillReleaseId) {
 async function businessTransport(path2, method = "GET", body, key) {
   return send("/transport/v1" + path2, method, body, key);
 }
+async function queryRecords(runId, body) {
+  await authenticate();
+  if (!UUID3.test(runId)) throw fault("INVALID_RESULT_SCOPE", "\u8BF7\u9009\u62E9\u6709\u6548\u7684\u7ED3\u679C\u3002");
+  return raw("/transport/v1/runs/" + runId + "/records/query", "POST", body);
+}
 function deletionReference() {
   const value = scope ? getStored("p07-deletion-" + scope) : null;
   return (value == null ? void 0 : value.owner_id) === state.accountId && UUID3.test(value.id) ? value.id : null;
@@ -1001,16 +1006,163 @@ function ruleFromForm(schema, form) {
   return condition;
 }
 
-// miniapp/src/private-schema-view.js
+// miniapp/src/record-query-view.js
 var UUID4 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 var HASH3 = /^[a-f0-9]{64}$/;
+var safeInt = (x, min, max) => Number.isSafeInteger(x) && x >= min && x <= max;
+var recordDispositions = [{ id: "ALL", label: "\u5168\u90E8" }, { id: "ACCEPTED", label: "\u901A\u8FC7" }, { id: "NEEDS_REVIEW", label: "\u5F85\u786E\u8BA4" }, { id: "EXCLUDED", label: "\u5DF2\u6392\u9664" }];
+function recordQueryScope(runId, resultId, bindingHash, request2, selected) {
+  var _a3, _b2, _c, _d;
+  return { protocol: "P07-RECORD-QUERY-1", run_id: runId, result_id: resultId, result_version: request2.result_version, binding_sha256: bindingHash, text: (_a3 = request2.text) != null ? _a3 : "", disposition: (_b2 = request2.disposition) != null ? _b2 : null, selected_fields: selected, search_field_id: (_c = request2.search_field_id) != null ? _c : null, record_id: (_d = request2.record_id) != null ? _d : null };
+}
+function queryBody(version, filters = {}, cursor) {
+  var _a3, _b2, _c, _d;
+  const text = (_a3 = filters.text) != null ? _a3 : "";
+  if (typeof text !== "string" || Array.from(text).length > 100 || text.includes("\0")) throw new Error("\u641C\u7D22\u6700\u591A100\u4E2A\u5B57\u7B26\uFF0C\u4E14\u4E0D\u80FD\u5305\u542B\u7A7A\u5B57\u7B26\u3002");
+  canonical(text);
+  if (!safeInt(version, 1, Number.MAX_SAFE_INTEGER) || !recordDispositions.some((d) => {
+    var _a4;
+    return d.id === ((_a4 = filters.disposition) != null ? _a4 : "ALL");
+  })) throw new Error("\u7ED3\u679C\u7248\u672C\u6216\u7B5B\u9009\u72B6\u6001\u4E0D\u53EF\u6838\u5BF9\u3002");
+  const fields = (_b2 = filters.fields) != null ? _b2 : null;
+  if (fields !== null && (!Array.isArray(fields) || !fields.length || fields.length > 50 || new Set(fields).size !== fields.length || fields.some((id) => typeof id !== "string" || !id.length || id.length > 200))) throw new Error("\u81F3\u5C11\u9009\u62E9\u4E00\u4E2A\u5B57\u6BB5\uFF0C\u5B57\u6BB5\u4E0D\u80FD\u91CD\u590D\u3002");
+  return __spreadValues({ result_version: version, text, disposition: filters.disposition && filters.disposition !== "ALL" ? filters.disposition : null, fields, search_field_id: (_c = filters.search_field_id) != null ? _c : null, record_id: (_d = filters.record_id) != null ? _d : null, limit: 20 }, cursor ? { cursor } : {});
+}
+function recordQueryView(data, run, schema, request2, previous) {
+  var _a3;
+  const all = [...schema.fields].sort((a, b) => a.order - b.order).map((f) => f.field_id), selected = all.filter((id) => request2.fields === null || request2.fields.includes(id)), binding = digestText(canonical(schema));
+  if ((data == null ? void 0 : data.protocol) !== "P07-RECORD-QUERY-1" || !UUID4.test(data.run_id) || data.run_id !== run.run_id || !UUID4.test(data.result_id) || data.result_version !== request2.result_version || data.result_version !== run.result_version || data.binding_sha256 !== binding || !HASH3.test(data.query_sha256) || data.match_mode !== "EXACT_LITERAL_SUBSTRING_V1" || data.search_scope !== "RAW_AND_TYPED_SCALARS" || data.search_field_id !== request2.search_field_id || canonical(data.selected_fields) !== canonical(selected) || !safeInt(data.matched_records, 0, 1e3) || !Array.isArray(data.records) || data.records.length > request2.limit || !(data.next_cursor === null || typeof data.next_cursor === "string" && data.next_cursor.length > 0 && data.next_cursor.length <= 3e3)) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u56DE\u6267\u4E0E\u5F53\u524D\u7ED3\u679C\u6216\u8303\u56F4\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u67E5\u8BE2\u3002");
+  const expected = digestText(canonical(recordQueryScope(run.run_id, data.result_id, binding, request2, selected)));
+  if (expected !== data.query_sha256) throw new Error("\u8BB0\u5F55\u67E5\u8BE2\u6761\u4EF6\u6458\u8981\u4E0D\u7B26\uFF0C\u672A\u6DF7\u5165\u65E7\u9875\u9762\u3002");
+  const counts = data.counts;
+  if (!counts || !["total_candidates", "accepted", "needs_review", "excluded", "issue_count"].every((k) => safeInt(counts[k], 0, Number.MAX_SAFE_INTEGER)) || counts.total_candidates > 1e3 || counts.total_candidates !== counts.accepted + counts.needs_review + counts.excluded || data.matched_records > counts.total_candidates) throw new Error("\u5339\u914D\u6761\u6570\u548C\u539F\u6279\u6B21\u603B\u6570\u4E0D\u5B88\u6052\u3002");
+  if (previous && (previous.query_sha256 !== data.query_sha256 || previous.result_id !== data.result_id || previous.matched_records !== data.matched_records || canonical(previous.selected_fields) !== canonical(selected))) throw new Error("\u5206\u9875\u67E5\u8BE2\u8303\u56F4\u53D8\u5316\uFF0C\u8BF7\u4ECE\u7B2C\u4E00\u9875\u91CD\u65B0\u67E5\u8BE2\u3002");
+  let after = (_a3 = previous == null ? void 0 : previous.lastOrdinal) != null ? _a3 : -1;
+  const records = data.records.map((r) => {
+    if (!UUID4.test(r.record_id) || !safeInt(r.ordinal, 0, Number.MAX_SAFE_INTEGER) || r.ordinal <= after || !recordDispositions.some((d) => d.id !== "ALL" && d.id === r.disposition) || request2.disposition !== null && r.disposition !== request2.disposition || request2.record_id !== null && r.record_id !== request2.record_id || !Array.isArray(r.fields) || canonical(r.fields.map((f) => f.field_id)) !== canonical(selected) || !Array.isArray(r.issue_ids) || r.issue_ids.some((id) => !UUID4.test(id))) throw new Error("\u8BB0\u5F55\u9875\u6709\u91CD\u590D\u3001\u9519\u5E8F\u6216\u9519\u8BEF\u5B57\u6BB5\u3002");
+    after = r.ordinal;
+    const values2 = r.fields.map((f) => {
+      if (!(f.typed_value === null || typeof f.typed_value === "string" || typeof f.typed_value === "boolean" || Number.isSafeInteger(f.typed_value))) throw new Error("\u8BB0\u5F55\u503C\u4E0D\u53EF\u6838\u5BF9\u3002");
+      return { id: f.field_id, label: schema.fields.find((x) => x.field_id === f.field_id).label, value: f.typed_value === null ? "\u2014" : String(f.typed_value), status: f.status, evidence: f.evidence_ids };
+    });
+    return __spreadProps(__spreadValues({}, r), { values: values2, keyValues: values2.slice(0, 5), moreFields: values2.length > 5 });
+  });
+  if (new Set(records.map((r) => r.record_id)).size !== records.length || data.next_cursor !== null && !records.length) throw new Error("\u8BB0\u5F55\u5206\u9875\u4E0D\u53EF\u7EE7\u7EED\uFF0C\u672A\u4FDD\u5B58\u65E7\u6E38\u6807\u3002");
+  return { records, counts, queryReceipt: { query_sha256: data.query_sha256, result_id: data.result_id, result_version: data.result_version, matched_records: data.matched_records, selected_fields: selected, lastOrdinal: after }, matchedRecords: data.matched_records, nextCursor: data.next_cursor, selectedColumns: selected.length };
+}
+
+// miniapp/src/record-query-actions.js
+var fieldOrder = () => [...state.resultSchema.fields].sort((a, b) => a.order - b.order);
+function resetRecordQuery(page) {
+  var _a3;
+  page.recordQueryEpoch = ((_a3 = page.recordQueryEpoch) != null ? _a3 : 0) + 1;
+  page.recordQueryKey = null;
+  page.setData({ queryText: "", queryDisposition: "ALL", querySearchField: null, querySearchLabel: "\u5168\u90E8\u5B57\u6BB5", queryApplied: null, queryReceipt: null, queryDirty: false, recordColumnsOpen: false, recordColumnDraft: [], recordColumnViews: [], recordSearchFields: [], searchFieldsOpen: false, selectedColumnLabels: "", matchedRecords: null, selectedColumns: 0, nextCursor: null, records: [], counts: null, expandedRecord: "" });
+}
+async function loadRecordQuery(page, filters, append = false) {
+  var _a3, _b2, _c, _d, _e, _f, _g, _h;
+  const owner = state.accountId, run = state.run, schema = state.resultSchema;
+  if (!(run == null ? void 0 : run.result_version) || !schema) throw new Error("\u8BF7\u9009\u62E9\u5DF2\u4FDD\u5B58\u7684\u5B8C\u6574\u7ED3\u679C\u7248\u672C\u3002");
+  const epoch = page.recordQueryEpoch = ((_a3 = page.recordQueryEpoch) != null ? _a3 : 0) + 1, key = run.run_id + ":" + run.result_version, previous = append ? page.data.queryReceipt : null, old = append ? page.data.records : [];
+  const request2 = queryBody(run.result_version, filters, append ? page.data.nextCursor : void 0);
+  if (append && !page.data.nextCursor) return;
+  let response;
+  try {
+    response = await queryRecords(run.run_id, request2);
+  } catch (error) {
+    const current = epoch === page.recordQueryEpoch && state.accountId === owner && ((_b2 = state.run) == null ? void 0 : _b2.run_id) === run.run_id && ((_c = state.run) == null ? void 0 : _c.result_version) === run.result_version;
+    if (!current && Number.isInteger(error.httpStatus)) return;
+    if (current && [401, 403, 404, 410].includes(error.httpStatus)) resetRecordQuery(page);
+    throw error;
+  }
+  if (epoch !== page.recordQueryEpoch || state.accountId !== owner || ((_d = state.run) == null ? void 0 : _d.run_id) !== run.run_id || ((_e = state.run) == null ? void 0 : _e.result_version) !== run.result_version || state.resultSchema !== schema) return;
+  const view = recordQueryView(response, run, schema, request2, previous), records = append ? [...old, ...view.records] : view.records;
+  if (new Set(records.map((r) => r.record_id)).size !== records.length || records.length > view.matchedRecords || records.length > 1e3) throw new Error("\u8BB0\u5F55\u9875\u5B58\u5728\u91CD\u590D\u6216\u6570\u91CF\u8D85\u51FA\u5F53\u524D\u67E5\u8BE2\uFF0C\u672A\u8FFD\u52A0\u3002");
+  page.recordQueryKey = key;
+  page.setData(__spreadProps(__spreadValues({}, view), { records, queryApplied: __spreadValues({}, filters), queryDirty: page.data.queryText !== ((_f = filters.text) != null ? _f : "") || page.data.queryDisposition !== ((_g = filters.disposition) != null ? _g : "ALL") || page.data.querySearchField !== ((_h = filters.search_field_id) != null ? _h : null), selectedColumnLabels: fieldOrder().filter((f) => view.queryReceipt.selected_fields.includes(f.field_id)).map((f) => f.label).join("\u3001"), expandedRecord: "" }));
+}
+async function refreshRecordQuery(page) {
+  var _a3, _b2;
+  const key = ((_a3 = state.run) == null ? void 0 : _a3.run_id) + ":" + ((_b2 = state.run) == null ? void 0 : _b2.result_version);
+  if (page.recordQueryKey !== key) resetRecordQuery(page);
+  page.setData({ recordSearchFields: fieldOrder().map((f) => ({ id: f.field_id, label: f.label })) });
+  if (!page.data.queryApplied) {
+    const fields = null;
+    page.setData({ queryApplied: { text: "", disposition: "ALL", fields, search_field_id: null } });
+  }
+  await loadRecordQuery(page, page.data.queryApplied);
+}
+async function recordQueryAction(action, id) {
+  var _a3, _b2, _c, _d, _e, _f;
+  if (action === "record-search") {
+    const filters = { text: this.data.queryText, disposition: this.data.queryDisposition, fields: (_b2 = (_a3 = this.data.queryApplied) == null ? void 0 : _a3.fields) != null ? _b2 : null, search_field_id: this.data.querySearchField };
+    await loadRecordQuery(this, filters);
+    return true;
+  }
+  if (action === "record-reset") {
+    this.setData({ queryText: "", queryDisposition: "ALL", querySearchField: null, querySearchLabel: "\u5168\u90E8\u5B57\u6BB5" });
+    await loadRecordQuery(this, { text: "", disposition: "ALL", fields: (_d = (_c = this.data.queryApplied) == null ? void 0 : _c.fields) != null ? _d : null, search_field_id: null });
+    return true;
+  }
+  if (action === "record-disposition") {
+    if (!recordDispositions.some((d) => d.id === id)) throw new Error("\u8BB0\u5F55\u72B6\u6001\u7B5B\u9009\u65E0\u6548\u3002");
+    this.setData({ queryDisposition: id, queryDirty: true });
+    return true;
+  }
+  if (action === "record-search-fields-toggle") {
+    this.setData({ searchFieldsOpen: !this.data.searchFieldsOpen });
+    return true;
+  }
+  if (action === "record-search-field") {
+    if (id !== "ALL" && !fieldOrder().some((f) => f.field_id === id)) throw new Error("\u641C\u7D22\u5B57\u6BB5\u4E0D\u5C5E\u4E8E\u5F53\u524D\u89C4\u8303\u3002");
+    this.setData({ querySearchField: id === "ALL" ? null : id, querySearchLabel: id === "ALL" ? "\u5168\u90E8\u5B57\u6BB5" : fieldOrder().find((f) => f.field_id === id).label, searchFieldsOpen: false, queryDirty: true });
+    return true;
+  }
+  if (action === "record-columns") {
+    const selected = (_f = (_e = this.data.queryReceipt) == null ? void 0 : _e.selected_fields) != null ? _f : fieldOrder().map((f) => f.field_id);
+    this.setData({ recordColumnsOpen: true, recordColumnDraft: [...selected], recordColumnViews: fieldOrder().map((f) => ({ id: f.field_id, label: f.label, selected: selected.includes(f.field_id) })) });
+    return true;
+  }
+  if (action === "record-column-toggle") {
+    if (!this.data.recordColumnsOpen || !fieldOrder().some((f) => f.field_id === id)) throw new Error("\u8BF7\u5148\u6253\u5F00\u9009\u5217\u9762\u677F\u3002");
+    const set = new Set(this.data.recordColumnDraft);
+    if (set.has(id)) set.delete(id);
+    else set.add(id);
+    this.setData({ recordColumnDraft: fieldOrder().filter((f) => set.has(f.field_id)).map((f) => f.field_id), recordColumnViews: fieldOrder().map((f) => ({ id: f.field_id, label: f.label, selected: set.has(f.field_id) })) });
+    return true;
+  }
+  if (action === "record-columns-all") {
+    this.setData({ recordColumnDraft: fieldOrder().map((f) => f.field_id), recordColumnViews: fieldOrder().map((f) => ({ id: f.field_id, label: f.label, selected: true })) });
+    return true;
+  }
+  if (action === "record-columns-cancel") {
+    this.setData({ recordColumnsOpen: false, recordColumnDraft: [], recordColumnViews: [] });
+    return true;
+  }
+  if (action === "record-columns-apply") {
+    if (!this.data.recordColumnDraft.length) throw new Error("\u81F3\u5C11\u4FDD\u7559\u4E00\u4E2A\u663E\u793A\u5B57\u6BB5\u3002");
+    const filters = __spreadProps(__spreadValues({}, this.data.queryApplied), { fields: [...this.data.recordColumnDraft] });
+    await loadRecordQuery(this, filters);
+    this.setData({ recordColumnsOpen: false, recordColumnDraft: [], recordColumnViews: [] });
+    return true;
+  }
+  if (action === "load-more-records") {
+    if (this.data.queryApplied) await loadRecordQuery(this, this.data.queryApplied, true);
+    return true;
+  }
+  return false;
+}
+
+// miniapp/src/private-schema-view.js
+var UUID5 = /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
+var HASH4 = /^[a-f0-9]{64}$/;
 var number = (x) => Number.isSafeInteger(x) && x > 0;
 function metadata(v, id) {
-  if (!v || v.template_id !== id || !UUID4.test(v.template_version_id) || !number(v.version) || !HASH3.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID4.test(v.copied_from_version_id) && HASH3.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (!v || v.template_id !== id || !UUID5.test(v.template_version_id) || !number(v.version) || !HASH4.test(v.content_sha256) || !Number.isFinite(Date.parse(v.created_at)) || typeof v.sanitizer_version !== "string" || !(v.name_at_save === null || typeof v.name_at_save === "string") || !(v.copied_from_version_id === null && v.copied_from_sha256 === null || UUID5.test(v.copied_from_version_id) && HASH4.test(v.copied_from_sha256))) throw new Error("\u79C1\u6709\u89C4\u8303\u7248\u672C\u56DE\u6267\u4E0D\u5B8C\u6574\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   return v;
 }
 function privateHistoryView(value, id) {
-  if (!UUID4.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
+  if (!UUID5.test(id) || (value == null ? void 0 : value.protocol) !== "P07-PRIVATE-SCHEMA-HISTORY-1" || value.template_id !== id || !number(value.head_version) || !number(value.snapshot_version) || value.head_version < value.snapshot_version || !Array.isArray(value.versions) || value.versions.length > 20 || !(value.next_cursor === null || typeof value.next_cursor === "string" && value.next_cursor.length > 0 && value.next_cursor.length <= 3e3)) throw new Error("\u79C1\u6709\u89C4\u8303\u5386\u53F2\u4E0D\u53EF\u6838\u5BF9\u3002");
   let last = value.snapshot_version + 1;
   const rows = value.versions.map((row) => {
     var _a3;
@@ -1024,7 +1176,7 @@ function privateHistoryView(value, id) {
 function privateVersionView(value, id, versionId) {
   var _a3;
   metadata(value, id);
-  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID4.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
+  if (value.protocol !== "P07-PRIVATE-SCHEMA-VERSION-1" || !UUID5.test(id) || value.template_version_id !== versionId || !number(value.head_version) || value.head_version < value.version || !value.schema || !Array.isArray(value.schema.fields) || digestText(canonical(value.schema)) !== value.content_sha256) throw new Error("\u89C4\u8303\u5B8C\u6574\u5B9A\u4E49\u4E0E\u6240\u9009\u7248\u672C\u6458\u8981\u4E0D\u7B26\uFF0C\u8BF7\u91CD\u65B0\u8BFB\u53D6\u3002");
   const schema = value.schema;
   return __spreadProps(__spreadValues({}, value), { title: ((_a3 = value.name_at_save) != null ? _a3 : "\u65E9\u671F\u7248\u672C\u672A\u8BB0\u5F55\u540D\u79F0") + " \xB7 v" + value.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) });
 }
@@ -1075,7 +1227,7 @@ function appliedPrivateView(draft) {
   var _a3, _b2;
   const ref = draft == null ? void 0 : draft.private_template_reference;
   if (ref === null || ref === void 0) return null;
-  if (!UUID4.test(ref.template_id) || !UUID4.test(ref.template_version_id) || !number(ref.version) || !HASH3.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
+  if (!UUID5.test(ref.template_id) || !UUID5.test(ref.template_version_id) || !number(ref.version) || !HASH4.test(ref.content_sha256) || !draft.schema || digestText(canonical(draft.schema)) !== ref.content_sha256) throw new Error("\u5F53\u524D\u4EFB\u52A1\u7684\u5DF2\u5E94\u7528\u89C4\u8303\u5F15\u7528\u4E0E\u5FEB\u7167\u4E0D\u7B26\u3002");
   const schema = draft.schema;
   return { template_id: ref.template_id, template_version_id: ref.template_version_id, version: ref.version, name: (_a3 = ref.name_at_save) != null ? _a3 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303", name_at_save: ref.name_at_save, content_sha256: ref.content_sha256, schema, title: ((_b2 = ref.name_at_save) != null ? _b2 : "\u5DF2\u5E94\u7528\u7684\u79C1\u6709\u89C4\u8303") + " \xB7 v" + ref.version, fieldDefinitions: schema.fields.map((field) => ({ id: field.field_id, label: field.label, definition: fieldDefinition(field, schema.fields) })), globalDefinition: globalDefinition(schema) };
 }
@@ -1448,6 +1600,22 @@ function createPage(page) {
       note: "",
       category: "\u8D44\u6599\u6574\u7406\u95EE\u9898",
       supportAccess: false,
+      queryText: "",
+      queryDisposition: "ALL",
+      querySearchField: null,
+      querySearchLabel: "\u5168\u90E8\u5B57\u6BB5",
+      searchFieldsOpen: false,
+      recordSearchFields: [],
+      queryApplied: null,
+      queryReceipt: null,
+      queryDirty: false,
+      recordColumnsOpen: false,
+      recordColumnDraft: [],
+      recordColumnViews: [],
+      recordDispositions,
+      matchedRecords: null,
+      selectedColumns: 0,
+      selectedColumnLabels: "",
       templateHistory: null,
       historyRows: [],
       historyCursor: null,
@@ -1544,22 +1712,34 @@ function createPage(page) {
       });
     },
     onHide() {
+      var _a3, _b2;
       this.visible = false;
       clearTimeout(this.poller);
+      this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
+      this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
     },
     onUnload() {
+      var _a3, _b2;
       this.visible = false;
       clearTimeout(this.poller);
       this.localFile = null;
+      this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
+      this.issueRecordEpoch = ((_b2 = this.issueRecordEpoch) != null ? _b2 : 0) + 1;
     },
     async perform(fn) {
-      var _a3;
+      var _a3, _b2;
       if (this.data.loading) return;
       this.setData({ loading: true, error: "" });
       try {
         await fn();
       } catch (e) {
-        this.setData(__spreadValues({ error: (_a3 = e.message) != null ? _a3 : "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002", authRequired: !!state.authRequired, conflictVersions: e.currentVersions ? Object.entries(e.currentVersions).map(([k, v]) => k + "\uFF1A" + v).join("\uFF1B") : this.data.conflictVersions }, e.requestId ? { notice: "\u8BF7\u6C42\u7F16\u53F7\uFF1A" + e.requestId } : {}));
+        if (["MP08", "MP09", "MP10"].includes(page) && [401, 403, 404, 410].includes(e.httpStatus)) {
+          this.issueKey = null;
+          this.issueRecordEpoch = ((_a3 = this.issueRecordEpoch) != null ? _a3 : 0) + 1;
+          resetRecordQuery(this);
+          this.setData({ issue: null, issues: [], issueFacts: [], issueRecordTitle: "", issueRecordSubtitle: "", issueRecordAvailable: false, excerpts: [], decisionPreview: null });
+        }
+        this.setData(__spreadValues({ error: (_b2 = e.message) != null ? _b2 : "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF0C\u8BF7\u91CD\u8BD5\u3002", authRequired: !!state.authRequired, conflictVersions: e.currentVersions ? Object.entries(e.currentVersions).map(([k, v]) => k + "\uFF1A" + v).join("\uFF1B") : this.data.conflictVersions }, e.requestId ? { notice: "\u8BF7\u6C42\u7F16\u53F7\uFF1A" + e.requestId } : {}));
       } finally {
         let uploadItems = this.data.uploadItems;
         try {
@@ -1584,6 +1764,7 @@ function createPage(page) {
     },
     onInput(e) {
       const field = e.currentTarget.dataset.field;
+      if (field === "queryText") this.setData({ queryDirty: true });
       if (field === "revisionGoal") this.setData({ revisionGoalDirty: true });
       if (field === "goal" && writable2() && !state.task) state.draftGoal = e.detail.value;
       this.setData({ [field]: e.detail.value });
@@ -1656,7 +1837,7 @@ function createPage(page) {
       if (state.order) this.setData({ orderRecovery: originalOrderRecovery(await businessTransport("/orders/" + state.order.order_id + "/recovery"), state.order.order_id) });
     },
     async refresh() {
-      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F;
+      var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t, _u, _v, _w, _x, _y, _z, _A, _B, _C, _D, _E, _F, _G, _H, _I, _J, _K;
       await authenticate();
       if (this.scopeOwner && this.scopeOwner !== state.accountId) {
         this.route = {};
@@ -1667,6 +1848,8 @@ function createPage(page) {
         this.lastDownload = null;
         this.issueKey = null;
         this.schemaRun = null;
+        this.recordQueryKey = null;
+        this.recordQueryEpoch = ((_a3 = this.recordQueryEpoch) != null ? _a3 : 0) + 1;
         const cleared = Object.fromEntries(Object.entries(this.data).map(([key, value]) => [key, Array.isArray(value) ? [] : typeof value === "boolean" ? false : typeof value === "string" ? "" : null]));
         this.setData(__spreadProps(__spreadValues(__spreadValues({}, cleared), createPage(page).data), { notice: "\u5F53\u524D\u8D26\u53F7\u5DF2\u53D8\u66F4\uFF0C\u5DF2\u6E05\u7A7A\u672C\u9875\u8349\u7A3F\uFF1B\u65E7\u8D26\u53F7\u7684\u5F85\u6838\u5BF9\u52A8\u4F5C\u4E0D\u4F1A\u5728\u65B0\u8D26\u53F7\u91CD\u653E\u3002" }));
       }
@@ -1680,7 +1863,7 @@ function createPage(page) {
         this.loadEditor(t.schema, "private:" + t.template_id + ":" + t.version);
         return;
       }
-      if (this.route.task && ((_a3 = state.task) == null ? void 0 : _a3.task_id) !== this.route.task) {
+      if (this.route.task && ((_b2 = state.task) == null ? void 0 : _b2.task_id) !== this.route.task) {
         state.task = await api("/tasks/" + this.route.task);
         state.session = await api("/agent-sessions/" + state.task.agent_session_id);
         state.run = null;
@@ -1689,11 +1872,11 @@ function createPage(page) {
         state.proposal = null;
         state.order = null;
       }
-      if (this.route.run && ((_b2 = state.run) == null ? void 0 : _b2.run_id) !== this.route.run) state.run = await api("/runs/" + this.route.run);
+      if (this.route.run && ((_c = state.run) == null ? void 0 : _c.run_id) !== this.route.run) state.run = await api("/runs/" + this.route.run);
       if (this.route.order) {
         state.order = await api("/orders/" + this.route.order);
         const c = await orderContext(state.order.order_id);
-        if (((_c = state.task) == null ? void 0 : _c.task_id) !== c.task_id) {
+        if (((_d = state.task) == null ? void 0 : _d.task_id) !== c.task_id) {
           state.task = await api("/tasks/" + c.task_id);
           state.session = await api("/agent-sessions/" + c.session_id);
           state.run = c.run_id ? await api("/runs/" + c.run_id) : null;
@@ -1708,17 +1891,17 @@ function createPage(page) {
       if (state.correction && !state.task) this.setData({ mode: "PROVIDED", notice: "\u8FD9\u662F\u539F\u5355\u7EA0\u9519\u7684\u65B0\u4F1A\u8BDD\u3002\u8BF7\u91CD\u4F20\u9700\u8981\u6838\u5BF9\u7684\u539F\u59CB\u8D44\u6599\uFF0C\u5206\u6790\u786E\u8BA4\u540E\u518D\u63D0\u4EA4\u9650\u65F6\u552E\u540E\u5BA1\u6838\uFF1B\u5BA1\u6838\u901A\u8FC7\u524D\u4E0D\u6536\u53D6\u7B2C\u4E8C\u6B21\u8D39\u7528\u3002" });
       const env = environment();
       if (!state.capability || ["MP04", "MP16"].includes(page)) state.capability = await api("/capabilities?" + Object.entries(env).map(([k, v]) => k + "=" + encodeURIComponent(v)).join("&"), "GET", null, null, true);
-      const sources = ((_e = (_d = state.task) == null ? void 0 : _d.sources) != null ? _e : []).map(sourceView), homeSources = sources.filter((s) => s.role !== "TEMPLATE");
+      const sources = ((_f = (_e = state.task) == null ? void 0 : _e.sources) != null ? _f : []).map(sourceView), homeSources = sources.filter((s) => s.role !== "TEMPLATE");
       this.setData({
         session: state.session,
         task: state.task,
         sources,
         homeSources: homeSources.slice(0, 3),
         sourceCount: homeSources.length,
-        goal: (_h = (_g = (_f = state.task) == null ? void 0 : _f.goal) != null ? _g : state.draftGoal) != null ? _h : "",
+        goal: (_i = (_h = (_g = state.task) == null ? void 0 : _g.goal) != null ? _h : state.draftGoal) != null ? _i : "",
         ready: !!writable2(),
-        mode: (_k = (_j = (_i = state.task) == null ? void 0 : _i.mode) != null ? _j : state.draftMode) != null ? _k : this.data.mode,
-        phase: (_m = STATUS[(_l = state.session) == null ? void 0 : _l.status]) != null ? _m : "\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u51C6\u5907\u597D\u540E\u518D\u6DFB\u52A0\u8D44\u6599\u3002",
+        mode: (_l = (_k = (_j = state.task) == null ? void 0 : _j.mode) != null ? _k : state.draftMode) != null ? _l : this.data.mode,
+        phase: (_n = STATUS[(_m = state.session) == null ? void 0 : _m.status]) != null ? _n : "\u5148\u65B0\u5EFA\u4F1A\u8BDD\uFF0C\u51C6\u5907\u597D\u540E\u518D\u6DFB\u52A0\u8D44\u6599\u3002",
         capability: state.capability
       });
       if (page === "MP03") {
@@ -1726,14 +1909,14 @@ function createPage(page) {
         state.privateApplied = applied ? { task_id: state.task.task_id, version_id: applied.template_version_id } : null;
         if (!state.selectedPrivateVersion && applied) state.selectedPrivateVersion = applied;
         const selected = state.selectedPrivateVersion;
-        this.setData({ fields: (_p = (_o = selected == null ? void 0 : selected.schema.fields) != null ? _o : (_n = standard == null ? void 0 : standard.schema) == null ? void 0 : _n.fields) != null ? _p : [], name: (_q = selected == null ? void 0 : selected.name) != null ? _q : "", privateVersion: selected != null ? selected : null, privateApplied: !!applied && (selected == null ? void 0 : selected.template_version_id) === applied.template_version_id && (selected == null ? void 0 : selected.content_sha256) === applied.content_sha256 });
+        this.setData({ fields: (_q = (_p = selected == null ? void 0 : selected.schema.fields) != null ? _p : (_o = standard == null ? void 0 : standard.schema) == null ? void 0 : _o.fields) != null ? _q : [], name: (_r = selected == null ? void 0 : selected.name) != null ? _r : "", privateVersion: selected != null ? selected : null, privateApplied: !!applied && (selected == null ? void 0 : selected.template_version_id) === applied.template_version_id && (selected == null ? void 0 : selected.content_sha256) === applied.content_sha256 });
       }
       if (["MP03", "MP06", "MP07"].includes(page) && state.task) {
-        if (!(page === "MP03" && state.selectedPrivateVersion) && (((_r = state.session) == null ? void 0 : _r.status) === "WAITING_CONFIRMATION" || ((_s = state.session) == null ? void 0 : _s.status) === "QUOTABLE")) {
+        if (!(page === "MP03" && state.selectedPrivateVersion) && (((_s = state.session) == null ? void 0 : _s.status) === "WAITING_CONFIRMATION" || ((_t = state.session) == null ? void 0 : _t.status) === "QUOTABLE")) {
           state.proposal = await api("/tasks/" + state.task.task_id + "/schema-proposal");
-          const diff = changeView(state.proposal), sameChange = ((_t = this.data.change) == null ? void 0 : _t.sha256) === (diff == null ? void 0 : diff.sha256);
+          const diff = changeView(state.proposal), sameChange = ((_u = this.data.change) == null ? void 0 : _u.sha256) === (diff == null ? void 0 : diff.sha256);
           this.setData({ change: diff, changeAcknowledged: sameChange ? this.data.changeAcknowledged : false, expandedChange: sameChange ? this.data.expandedChange : "" });
-          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_u = state.task.goal) != null ? _u : "" });
+          if (!this.data.revisionGoalDirty) this.setData({ revisionGoal: (_v = state.task.goal) != null ? _v : "" });
           this.setData(__spreadProps(__spreadValues({
             proposal: state.proposal,
             fields: state.proposal.schema.fields,
@@ -1753,22 +1936,19 @@ function createPage(page) {
         state.correction = correction.is_correction;
         this.setData({ correction });
         if (p.contract_id) state.confirmation = { contract_id: p.contract_id, contract_hash: p.contract_hash, confirmed_plan: p.plan };
-        if (p.order_id || ((_v = state.order) == null ? void 0 : _v.order_id)) state.order = await api("/orders/" + ((_w = p.order_id) != null ? _w : state.order.order_id));
+        if (p.order_id || ((_w = state.order) == null ? void 0 : _w.order_id)) state.order = await api("/orders/" + ((_x = p.order_id) != null ? _x : state.order.order_id));
         await this.readOriginalRecovery();
-        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_x = state.capability) == null ? void 0 : _x.commercial_enabled) === true && ((_y = state.quote) == null ? void 0 : _y.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_z = state.quote) == null ? void 0 : _z.access_mode) === "PAID" && ((_A = state.capability) == null ? void 0 : _A.commercial_enabled) !== true });
+        this.setData({ quote: state.quote, order: state.order, canRun: runEnabled(state.order), canCheckout: state.order ? checkoutEnabled(state.order) : ((_y = state.capability) == null ? void 0 : _y.commercial_enabled) === true && ((_z = state.quote) == null ? void 0 : _z.access_mode) === "PAID", tradeUnavailable: state.order ? ["NOT_CREATED", "PENDING"].includes(state.order.payment_status) && !checkoutEnabled(state.order) : ((_A = state.quote) == null ? void 0 : _A.access_mode) === "PAID" && ((_B = state.capability) == null ? void 0 : _B.commercial_enabled) !== true });
       }
-      if (((_B = state.task) == null ? void 0 : _B.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
+      if (((_C = state.task) == null ? void 0 : _C.current_run_id) && !state.run) state.run = await api("/runs/" + state.task.current_run_id);
       if (state.run && ["MP05", "MP08", "MP09", "MP10", "MP12"].includes(page)) {
         state.run = await api("/runs/" + state.run.run_id);
         this.setData({ run: state.run, stageLabel: state.run.stage === "AGENT_BATCH" ? "\u6574\u7406\u4E0E\u6821\u9A8C" : state.run.execution_status === "SUCCEEDED" ? "\u7ED3\u679C\u5DF2\u4FDD\u5B58" : "\u7B49\u5F85\u5904\u7406" });
-        if (state.run.result_version && (!state.resultSchema || this.schemaRun !== state.run.run_id)) {
+        if (state.run.result_version && (!state.resultSchema || this.schemaRun !== state.run.run_id + ":" + state.run.result_version)) {
           await resultSchema();
-          this.schemaRun = state.run.run_id;
+          this.schemaRun = state.run.run_id + ":" + state.run.result_version;
         }
-        if (page === "MP08" && state.run.result_version) {
-          const r = await api(`/runs/${state.run.run_id}/records?result_version=${state.run.result_version}&limit=20`);
-          this.setData({ records: r.records.map((x) => recordView(x, state.resultSchema)), counts: r.counts, nextCursor: r.next_cursor });
-        }
+        if (page === "MP08" && state.run.result_version) await refreshRecordQuery(this);
         if (page === "MP09" && state.run.result_version) {
           const r = await api(`/runs/${state.run.run_id}/issues?result_version=${state.run.result_version}&limit=20${this.data.filter ? "&severity=" + this.data.filter : ""}`);
           this.setData({ issues: r.issues, nextCursor: r.next_cursor, affected: r.affected_records });
@@ -1777,17 +1957,18 @@ function createPage(page) {
           const issue = state.selectedIssue;
           if (!issue) throw new Error("\u8BF7\u4ECE\u95EE\u9898\u5217\u8868\u9009\u62E9\u4E00\u9879\u3002");
           this.setData({ issue, canUserValue: issue.allowed_decisions.includes("USER_VALUE"), canEvidence: issue.allowed_decisions.includes("CHOOSE_EVIDENCE"), canKeep: issue.allowed_decisions.includes("KEEP_UNRESOLVED") });
-          if (this.issueKey !== issue.issue_id) {
-            this.issueKey = issue.issue_id;
-            this.setData({ selectedAction: "", selectedEvidence: "", decisionPreview: null });
-            let record = null, cursor = null;
-            for (let batch = 0; batch < 50; batch++) {
-              const r = await api(`/runs/${state.run.run_id}/records?result_version=${state.run.result_version}&limit=20${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`);
-              record = r.records.find((r2) => r2.record_id === issue.record_id);
-              if (record || !r.next_cursor) break;
-              cursor = r.next_cursor;
+          const recordKey = state.run.run_id + ":" + state.run.result_version + ":" + issue.issue_id;
+          if (this.issueKey !== recordKey) {
+            const owner = state.accountId, run = state.run, schema = state.resultSchema, epoch = this.issueRecordEpoch = ((_D = this.issueRecordEpoch) != null ? _D : 0) + 1;
+            this.setData({ selectedAction: "", selectedEvidence: "", decisionPreview: null, issueRecordAvailable: false, issueFacts: [], issueRecordTitle: "", issueRecordSubtitle: "" });
+            let record = null;
+            if (issue.record_id) {
+              const request2 = queryBody(run.result_version, { record_id: issue.record_id }), response = await queryRecords(run.run_id, request2);
+              if (this.issueRecordEpoch !== epoch || state.accountId !== owner || ((_E = state.run) == null ? void 0 : _E.run_id) !== run.run_id || ((_F = state.run) == null ? void 0 : _F.result_version) !== run.result_version || state.selectedIssue !== issue) return;
+              record = (_G = recordQueryView(response, run, schema, request2).records[0]) != null ? _G : null;
             }
-            this.setData(issueView(issue, record, state.resultSchema));
+            this.setData(issueView(issue, record, schema));
+            this.issueKey = recordKey;
           }
           if (state.reworkSession && state.reworkForRun === state.run.run_id) {
             state.reworkSession = await api("/agent-sessions/" + state.reworkSession.session_id);
@@ -1826,12 +2007,12 @@ function createPage(page) {
       }
       if (page === "MP17") {
         this.setData({ policy: await api("/privacy/policies?environment=" + env.provider + "_" + env.os, "GET", null, null, true) });
-        const deletionId = (_D = (_C = this.data.deletion) == null ? void 0 : _C.deletion_request_id) != null ? _D : deletionReference();
+        const deletionId = (_I = (_H = this.data.deletion) == null ? void 0 : _H.deletion_request_id) != null ? _I : deletionReference();
         if (deletionId) this.setData({ deletion: await api("/data-deletion-requests/" + deletionId) });
       }
       if (page === "MP18" && state.correction) this.setData({ category: "\u5E73\u53F0\u7EA0\u9519", notice: "\u8BF7\u8BF4\u660E\u539F\u8D44\u6599\u4E2D\u7684\u9057\u6F0F\u6216\u9519\u8BEF\uFF0C\u5E76\u9009\u62E9\u662F\u5426\u6388\u6743\u552E\u540E\u9650\u65F6\u6838\u5BF9\u5F53\u524D\u4EFB\u52A1\u3002\u5BA1\u6838\u53EA\u8986\u76D6\u5DF2\u786E\u8BA4\u7684\u539F\u8D44\u6599\u7EA0\u9519\u8303\u56F4\u3002" });
       remember();
-      if (this.visible && (((_E = state.session) == null ? void 0 : _E.status) === "INITIALIZING" || page === "MP10" && ((_F = state.reworkSession) == null ? void 0 : _F.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
+      if (this.visible && (((_J = state.session) == null ? void 0 : _J.status) === "INITIALIZING" || page === "MP10" && ((_K = state.reworkSession) == null ? void 0 : _K.status) === "INITIALIZING" || page === "MP05" && state.session && !["CLOSED", "FAILED", "CANCELED", "INITIALIZATION_FAILED", "WAITING_CONFIRMATION", "QUOTABLE", "AWAITING_PAYMENT"].includes(state.session.status))) {
         clearTimeout(this.poller);
         this.poller = setTimeout(() => {
           if (this.visible) this.perform(() => this.refresh());
@@ -1847,6 +2028,7 @@ function createPage(page) {
       var _a3, _b2, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
       const recoveryActions = ["reauthorize", "recover-original", "cancel-original", "acknowledge-recovery", "refresh"];
       if (!recoveryActions.includes(action) && pendingRecovery()) throw new Error("\u8BF7\u5148\u6838\u5BF9\u4E0A\u6B21\u63D0\u4EA4\u7684\u539F\u52A8\u4F5C\uFF0C\u5F53\u524D\u4E0D\u4F1A\u6E05\u9664\u8349\u7A3F\u6216\u518D\u6B21\u63D0\u4EA4\u3002");
+      if (await recordQueryAction.call(this, action, id)) return;
       if (await privateSchemaAction.call(this, action, id)) return;
       if (action === "refresh") {
         if (!state.session) await restore();

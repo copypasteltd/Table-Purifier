@@ -162,6 +162,15 @@ window.__preview = {
     if(id==='MP03'){await instance.act('select-private-version');const target=current,begin=performance.now();while(current===target&&target.data.loading&&performance.now()-begin<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(target.data.error||!target.data.privateVersion)throw new Error('Selected private version was not preserved on MP03');}
     await new Promise(resolve=>requestAnimationFrame(resolve));
   },
+  async recordSearch(variant='standard'){
+    dispose();reset('delivered','records-'+(variant==='long'?'long':'standard'));await navigate('MP08');const instance=current,start=performance.now();while(instance.data.loading&&performance.now()-start<5000)await new Promise(resolve=>requestAnimationFrame(resolve));if(instance.data.loading||instance.data.error||!instance.data.queryReceipt)throw new Error('Record query fixture needs completed real native query');
+    if(variant==='search'){instance.setData({queryText:'100%',queryDirty:true});await instance.act('record-search');}
+    if(variant==='empty'){instance.setData({queryText:'没有这个完整文字',queryDirty:true});await instance.act('record-search');}
+    if(variant==='columns'){await instance.act('record-columns');}
+    if(variant==='narrow'){await instance.act('record-columns');for(const id of ['group','amount','eligible','date','code','source'])await instance.act('record-column-toggle',id);await instance.act('record-columns-apply');instance.setData({queryText:'100%',queryDirty:true});await instance.act('record-search');}
+    if(variant==='paging')await instance.act('load-more-records');
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+  },
   dispose,
 };
 document.getElementById('back').onclick = back;

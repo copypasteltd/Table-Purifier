@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import {queryResultRecords} from './result-query.js';
 import type { Transaction } from '../db/database.js';
 import { one,insertRow } from '../db/database.js';
 import type { Config } from '../shared/config.js';
@@ -51,6 +52,7 @@ export class ResultService {
     unit:f.unit,transform_chain:f.transform_chain,evidence_ids:f.evidence_ids})),issue_ids:issues.filter(i=>i.record_id===r.id).map(i=>i.id)})),
    counts:summary.result_summary.counts,next_cursor:rows.length>limit?this.cursor(actor.owner,scope,slice.at(-1)!.ordinal):null};
  }
+ async queryRecords(tx:Transaction,actor:Actor,id:string,input:unknown){return queryResultRecords(this,tx,actor,id,input);}
  async issues(tx:Transaction,actor:Actor,id:string,page:Page):Promise<Schema['Data22']>{
   const result=await this.result(tx,id,page.result_version),limit=page.limit??20;
   const scope={kind:'issues',result:result.id,severity:page.severity??null,type:page.type??null};const after=this.after(actor.owner,scope,page.cursor);

@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R016记录搜索与明确选列 / Literal record search and explicit column selection
+
+- 新增认证只读记录查询，固定结果版本、规范摘要与owner权限，完整批次计数和匹配数分开；原值／typed标量逐字区分大小写搜索，%、_、反斜线等都作文字。搜索文本放正文，不入URL、写请求journal或后台作业。
+  An authenticated read-only query pins result version, schema digest and owner permissions, returning separate batch/match counts. Raw/typed scalar matching is exact and case-sensitive; wildcard-looking characters remain literal data. Search stays in the request body, not URLs, write journals or background jobs.
+- fields只控制显示，默认仍搜索全字段；明确单字段／状态筛选和exact record读取，规范order投影，签名游标绑定原账号／结果／所有条件／匹配数且15分钟到期。问题详情直接查询原记录，不逐页扫描全部结果。
+  Selected fields affect projection only; all-field search remains the default. Explicit field/disposition/exact-record filters, schema-ordered columns and 15-minute signed cursors preserve account/result/filter/match scope. Issue details read exact records instead of scanning every page.
+- 双端搜索草稿与已应用范围分开，选列可取消，翻页沿原范围；核回执摘要、去重／顺序和计数。hide／账号／版本变化拒绝旧回执，旧撤权错误不清新范围，当前权限丢失清显示正文。精确问题缓存只在成功后写入，失败可重试。
+  Native drafts are separate from applied scope; columns can be canceled and paging retains the applied query. Digests/order/counts reject mixed pages. Hidden/account/version changes discard late responses, stale revocations do not erase newer results, and current access loss clears displayed content. Exact-issue lookups cache only success and remain retryable.
+- 6项原生数据库查询专项与18项双端查询回归通过，既有57项journal回归亦通过；284布局／170交互及更新媒体属合成源码预览。夹具导入／只读依赖注入／请求类型及新增回归类型错误保留，未放宽生产合同或时限。最终全量验证见R016机器记录。
+  Local evidence includes 6 native-database and 18 native-client query cases plus 57 existing journal tests. The 284-layout/170-interaction media remains synthetic source preview. Fixture import/injection/request types and targeted-test type failures remain recorded without relaxing production contracts or timeouts; full checks are in the R016 receipt.
+- G20搜索／选列本地子集接通；批量决定范围／影响预览／并发提交、真实设备／输入法／辅助功能和完整规模接受仍待做。冻结规格／Skill／旧迁移不改，无部署、提审或启售。
+  G20 search/projection is locally connected; bulk decision scopes/impact/concurrent submit, devices/IME/accessibility and full-scale acceptance remain open. Frozen specifications/Skill/migrations stay intact, without deployment, submission or sales.
+
 ### 2026-12-02 — R015账本归属对象回收 / Reclamation of ledger-owned storage objects
 
 - 新增仅worker可调用的有限候选发现，每类最多20项；完成上传接收副本在原上传锁／task→session→upload锁下重新核原件归属、长度和摘要后删除。坏原件、活动传输和仍可完成的RECEIVED上传继续保留，令牌到期不当放弃。

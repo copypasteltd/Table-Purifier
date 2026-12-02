@@ -1,0 +1,24 @@
+// Documentation-only exact record query receipts. Synthetic IDs/data; never installed by product code.
+import {canonical,digestText} from '../../miniapp/src/journal.js';
+export const recordQueryRunId='00000000-0000-4000-8000-000000000016';
+export const recordQueryResultId='00000000-0000-4000-8000-000000160000';
+const uuid=n=>'00000000-0000-4000-8000-'+String(160000+n).padStart(12,'0');
+export function normalizeRecordFixture(fixture){
+ const copy=structuredClone(fixture),ids=new Map(copy.records.map((r,i)=>[r.record_id,uuid(i+1)]));
+ for(const record of copy.records){record.record_id=ids.get(record.record_id);record.exclusion_reason=record.exclusion_reason??null;record.issue_ids=copy.issue?.record_id&&ids.get(copy.issue.record_id)===record.record_id?[uuid(9001)]:[];for(const value of record.fields){value.raw_text=value.raw_text??null;value.transform_chain=value.transform_chain??[];value.unit=value.unit??copy.schema.fields.find(f=>f.field_id===value.field_id)?.unit??null;}}
+ if(copy.issue){copy.issue.record_id=copy.issue.record_id?ids.get(copy.issue.record_id):null;copy.issue.issue_id=uuid(9001);}return copy;
+}
+export function recordSearchFixture(variant='standard'){
+ const fields=[['name','登记名称','TEXT'],['group','组别','TEXT'],['amount','金额','DECIMAL'],['eligible','明确资格','BOOLEAN'],['date','日期','DATE'],['code','原始编码','TEXT'],['note','原始附注','TEXT'],['source','来源标识','TEXT']].map(([field_id,label,type],order)=>({field_id,label,type,order,required:false,nullable:true,unit:type==='DECIMAL'?'CNY':null,description:'合成演示字段，不推断缺失事实',...(type==='DECIMAL'?{scale:2}:{})}));
+ const schema={schema_id:uuid(8000),version:1,origin:'DISCOVERED',purpose:'合成活动登记核对',row_kind:'一项原始登记一行',identity_keys:['name','code'],locale:'zh-CN',timezone:'Asia/Shanghai',rounding:'NONE',export_policy:{version:'1',formula_protection:true,csv_encoding:'UTF-8-BOM',csv_separator:','},rules:[],fields};
+ const records=Array.from({length:45},(_,ordinal)=>({record_id:uuid(ordinal+1),ordinal,disposition:ordinal%5===4?'EXCLUDED':ordinal%3===1?'NEEDS_REVIEW':'ACCEPTED',exclusion_reason:ordinal%5===4?'合成演示：范围外且明确排除':null,issue_ids:[],fields:['样例'+String(ordinal+1).padStart(2,'0'),ordinal%2?'摄影组':'插画组',ordinal%4===0?null:(ordinal+'.20'),ordinal%2===0,'2026-12-02','ID_'+String(ordinal+1).padStart(4,'0'),ordinal%7===0?'原始进度100%｜保留_符号':variant==='long'?'合成附注完整显示，不能由截断文字推断事实。'.repeat(12):'合成登记附注','合成表格第'+(ordinal+1)+'行'].map((typed_value,i)=>({field_id:fields[i].field_id,typed_value,raw_text:typed_value===null?null:String(typed_value),unit:fields[i].unit,status:typed_value===null?'MISSING':'EXTRACTED',evidence_ids:[],transform_chain:[]}))}));
+ return {schema,records,issue:{issue_id:uuid(9001),record_id:records[1].record_id,field_id:'amount',severity:'BLOCKER',message:'合成演示：费用需要核对',allowed_decisions:['KEEP_UNRESOLVED'],evidence_ids:[]},evidence:{evidence_id:'demo-evidence',source_unit_id:'demo-unit',excerpt:'合成登记资料',locator:{page_or_ordinal:1,path:'合成登记表'},limitations:['合成预览，不是真实结果验收。']}};
+}
+export function recordQueryReceipt(runId,schema,records,body){
+ if(runId!==recordQueryRunId||body.result_version!==1)throw new Error('Synthetic result scope changed');
+ const query={text:'',fields:null,disposition:null,search_field_id:null,record_id:null,limit:20,...body},all=[...schema.fields].sort((a,b)=>a.order-b.order).map(f=>f.field_id),selected=all.filter(id=>query.fields===null||query.fields.includes(id));
+ const scope={protocol:'P07-RECORD-QUERY-1',run_id:runId,result_id:recordQueryResultId,result_version:1,binding_sha256:digestText(canonical(schema)),text:query.text,disposition:query.disposition,selected_fields:selected,search_field_id:query.search_field_id,record_id:query.record_id},hash=digestText(canonical(scope));
+ const matches=records.filter(r=>(query.record_id===null||r.record_id===query.record_id)&&(query.disposition===null||r.disposition===query.disposition)&&(!query.text||r.fields.some(f=>(query.search_field_id===null||f.field_id===query.search_field_id)&&[f.raw_text,f.typed_value].some(v=>v!==null&&v!==undefined&&String(v).includes(query.text)))));
+ let start=0;if(query.cursor){const [prefix,digest,offset]=query.cursor.split(':');if(prefix!=='synthetic-page'||digest!==hash)throw new Error('Synthetic cursor scope mismatch');start=Number(offset);}
+ return {...scope,query_sha256:hash,match_mode:'EXACT_LITERAL_SUBSTRING_V1',search_scope:'RAW_AND_TYPED_SCALARS',matched_records:matches.length,counts:{total_candidates:records.length,accepted:records.filter(r=>r.disposition==='ACCEPTED').length,needs_review:records.filter(r=>r.disposition==='NEEDS_REVIEW').length,excluded:records.filter(r=>r.disposition==='EXCLUDED').length,issue_count:0},records:matches.slice(start,start+query.limit).map(r=>({...r,fields:selected.map(id=>r.fields.find(f=>f.field_id===id))})),next_cursor:start+query.limit<matches.length?'synthetic-page:'+hash+':'+(start+query.limit):null};
+}

@@ -77,6 +77,8 @@ export async function orderContext(id){return send('/transport/v1/orders/'+id+'/
 export async function resultSchema(){const r=await send('/transport/v1/runs/'+state.run.run_id+'/schema?result_version='+state.run.result_version);state.resultSchema=r.schema;return r.schema;}
 export async function prepareRework(id,key,clientRequestId,skillReleaseId){return send('/transport/v1/runs/'+id+'/rework-sessions','POST',{client_request_id:clientRequestId,skill_release_id:skillReleaseId},key);}
 export async function businessTransport(path,method='GET',body,key){return send('/transport/v1'+path,method,body,key);}
+/** Read-only POST: no request journal, operation key, resource persistence or automatic replay. */
+export async function queryRecords(runId,body){await authenticate();if(!UUID.test(runId))throw fault('INVALID_RESULT_SCOPE','请选择有效的结果。');return raw('/transport/v1/runs/'+runId+'/records/query','POST',body);}
 export function deletionReference(){const value=scope?getStored('p07-deletion-'+scope):null;return value?.owner_id===state.accountId&&UUID.test(value.id)?value.id:null;}
 export function rememberDeletion(job){if(scope&&UUID.test(job?.deletion_request_id))store('p07-deletion-'+scope,{owner_id:state.accountId,id:job.deletion_request_id});}
 export function clearDraft(preserveReferences=false){resetMemory();if(!preserveReferences)remember();}

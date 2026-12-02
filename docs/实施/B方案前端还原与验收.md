@@ -42,6 +42,12 @@ MP14分页历史、指定旧版完整字段／全局规则、独立副本名称�
 
 [本轮设计收据](<验证记录/ui-design-fidelity-2026-12-02-R014.json>)270布局／150交互实际核对每字段／全局定义、明确应用、独立复制；[支付宝](<../media/design-review/MP14-alipay-private-history.png>)／[抖音](<../media/design-review/MP14-douyin-private-history.png>)为同源码合成预览，真机、输入法、屏幕阅读器和实际模型适用性仍待验，旧收据不改。
 
+## 2026-12-03 R016记录搜索与选列 / Record search and explicit columns
+
+MP08增加字面搜索、独立搜索字段／记录状态草稿、明确应用及可取消选列；匹配数、已显示数与原批次总数分别呈现，隐藏列不缩小搜索。页码／结果／账号改变不混旧回执，问题详情按精确record直达，不加载1000条原图。
+
+[最终收据](<验证记录/ui-design-fidelity-2026-12-03-R016.json>)284布局／170交互核实际匹配计数、草稿翻页、选列取消、全部分页无重复。新增[搜索结果](<../media/design-review/MP08-alipay-record-query-search.png>)、[明确选列](<../media/design-review/MP08-douyin-record-query-columns.png>)等6张双端图及录屏仅为同源码合成预览；原生输入法、真机／辅助功能、完整规模和批量决定仍待验，旧收据不改。
+
 ## 设计依据与取舍 / Reference and decisions
 
 - 原图：[B-selected-board.png](../../assets/design/b-jade-folders/v1.0.0/reference/B-selected-board.png)，以及 MP01 / MP06 / MP10 三张裁片。

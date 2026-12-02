@@ -143,3 +143,4 @@ button:focus-visible,input:focus-visible,textarea:focus-visible { outline:2px so
 .folder.home-folder { margin-top:20px; }
 
 .split > .button,.split > .choice { flex:1; width:auto; min-width:120px; }
+.record-state-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.record-state-options .button{margin:0;min-width:0}

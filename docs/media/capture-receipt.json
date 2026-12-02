@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-02T14:21:47.202Z",
+  "captured_at": "2026-12-02T16:33:08.207Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,11 +10,11 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "ba19d6248bec8b6daaf7a9793dc48b7dbc94bc83aff9374f0ff1f4c1010f20ec"
+      "sha256": "9d5f5d56ebcfd8a0588aa331334616542ee3af3985af4bd3e763353d37bbf30c"
     },
     {
       "path": "miniapp/src/client.js",
-      "sha256": "92b537c1c5d0d559983d18fd4bd1a94644320f8d3f5dcff6c407a2afd47082f1"
+      "sha256": "a9a60a726f9dbe71b76648acb60f378e6d8b8454ab9b35bcc0865098e773b75b"
     },
     {
       "path": "miniapp/src/platform.js",
@@ -42,7 +42,7 @@
     },
     {
       "path": "miniapp/src/theme.css",
-      "sha256": "587cb3401e36fcde27a79592072fa103b7a356574ec6d735710fbc51c4a5f4ea"
+      "sha256": "a1ffd4e42f6feaac693bbfc8c7fb246c7bbdba3d078bde31347cabcba725e08b"
     },
     {
       "path": "miniapp/src/presentation.js",
@@ -77,6 +77,14 @@
       "sha256": "fc04e49ef025ad8381cd46c42bda5ada942a19dd6a5ca81c94c34a52d51d152d"
     },
     {
+      "path": "miniapp/src/record-query-actions.js",
+      "sha256": "f18701edef0d6ca6db5222555258adcafff97bbffcf1b6f5785e99072ffb6389"
+    },
+    {
+      "path": "miniapp/src/record-query-view.js",
+      "sha256": "212d9f4655bc3ca37501c47921e3ef061c90a464396de22a27d5f7d2231f23e0"
+    },
+    {
       "path": "miniapp/src/brand.js",
       "sha256": "0ef976e4e24ab9a7c9500273e062c3d5fe14c68eaebfb393e6b87db6faa5027a"
     },
@@ -90,11 +98,11 @@
     },
     {
       "path": "docs/preview/main.js",
-      "sha256": "a80565b9b18f5c1ed5d74d7a87532b95fb72864dd2c61b567bd5646ca6a371e5"
+      "sha256": "69b2889d0a0c16bb11194d60ecc40401fb8501bb43ae2456d70125588868fe9c"
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "36b90a10c15bde3de7705f1d66ad5460eb60c4c99a802a5d54cff353ccc5c453"
+      "sha256": "2ffbebce0fe8077406de8ccb2485ffe7ecf2e01273dbcf168804e97bc48e8f70"
     },
     {
       "path": "docs/preview/platform.js",
@@ -121,8 +129,12 @@
       "sha256": "2adcfa3b743d68faf39bfa2bc5482aea4742720284a48bb56cb553c1873a7d34"
     },
     {
+      "path": "docs/preview/record-query-fixture.js",
+      "sha256": "0e04dcd1e5fbe8e6a98cc8e48a6ae2af19df8845370de20b90dddb6bb10d9216"
+    },
+    {
       "path": "docs/preview/build.mjs",
-      "sha256": "4a073e9beb1f00612279c9eb74416ae228eeedcee3429c46d2266230164419e1"
+      "sha256": "33ffb74584dc0939f03f6bffcb7acbd2a0ea4b5de5602edc38e73f21fc570686"
     },
     {
       "path": "docs/preview/server.mjs",
@@ -166,7 +178,7 @@
     },
     {
       "path": "miniapp/src/pages/MP08.xml",
-      "sha256": "09b9c05cf1760eb46980fb909499a7e2a6ac72d01b34f0c1221713e80dbe7c35"
+      "sha256": "998aecb86c8d1c9e4727d5362eb8a9905712dcaeb739f99bccfeb0478e499a5d"
     },
     {
       "path": "miniapp/src/pages/MP09.xml",
@@ -296,8 +308,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP08.png",
-      "bytes": 37930,
-      "sha256": "162c9bb1c3371e726ee6c4ad79584ecf98b8dabe7a002cc793a0518cb1cb837c",
+      "bytes": 43776,
+      "sha256": "86abf531b6a4cbccd460047c5d5d2aa59b728a446b7d3340158e193a61a4825e",
       "provider": "支付宝 · Alipay",
       "page": "MP08",
       "viewport": {
@@ -344,8 +356,8 @@
     },
     {
       "path": "docs/media/screenshots/alipay/MP12.png",
-      "bytes": 43511,
-      "sha256": "a28749794b710b2927d2a9ea62b90265240d37327aa7e943788ab794891ca41a",
+      "bytes": 41501,
+      "sha256": "c63ac5865280d651b14c5a75a6c2e24798d69c6c06997bd16df277f04b454db9",
       "provider": "支付宝 · Alipay",
       "page": "MP12",
       "viewport": {
@@ -512,8 +524,8 @@
     },
     {
       "path": "docs/media/screenshots/douyin/MP08.png",
-      "bytes": 37812,
-      "sha256": "42bbf30bc7a292db7b10e8a4c70259b3df1fafce3223b16e155accbfa5a148f7",
+      "bytes": 43662,
+      "sha256": "2ffc4d766e56748d11eac3d08bbe8a75a6b990bd38b6b959f2c23d778fdda194",
       "provider": "抖音 · Douyin",
       "page": "MP08",
       "viewport": {
@@ -656,8 +668,8 @@
     },
     {
       "path": "docs/media/overview.png",
-      "bytes": 110962,
-      "sha256": "7bf4a746230f103c72ebd711169f92b7d91107d88e2e47f5f360d572de678484",
+      "bytes": 116820,
+      "sha256": "d8c3fdd6217d84540495212417e4b4291038e3502d63ca5ff90d52531936d0ba",
       "provider": "支付宝 · Alipay",
       "page": "MP08",
       "viewport": {

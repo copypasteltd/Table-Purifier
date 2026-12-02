@@ -1,3 +1,4 @@
+import {extendRecordQueryContracts,recordQueryDefinition} from './record-query.js';
 import {extendPrivateSchemaContracts,privateSchemaContractExtension} from './private-schema-contract.js';
 import {extendChangeContracts,schemaChangeJsonSchema} from './schema-change-contract.js';
 /** Additive implementation schema; sealed DEV3 and archived Skill resources stay byte-identical. */
@@ -16,7 +17,7 @@ export const valueRuleJsonSchema={oneOf:[
  {type:'object',additionalProperties:false,properties:{...common,mode:{const:'DERIVE'}},required:['version','rule_id','mode','reason','expression']},
  {type:'object',additionalProperties:false,properties:{...common,mode:{const:'DEFAULT'},source_field_id:id,missing_text:{type:'string',minLength:1,maxLength:1000},when:{type:'object',additionalProperties:false,properties:{field_id:id,equals:scalar},required:['field_id','equals']}},required:['version','rule_id','mode','reason','expression','source_field_id','missing_text','when']}
 ],description:'Host-compiled same-record approved value rule. DERIVE requires referenced inputs; DEFAULT reads an explicit original source field, copying it if present or using a confirmed constant only for verified missing input and a verified true condition. No automatic write/repair.'};
-export const schemaContractExtension={protocol:'P07-SCHEMA-EXTENSION-1',base:'P07-DEV-3.0.0',private_schema:privateSchemaContractExtension,extensions:{SchemaField:{text_format:textFormatJsonSchema,value_rule:{$ref:'#/components/schemas/ValueRule'}}},definitions:{ValueExpression:valueExpressionJsonSchema,ValueRule:valueRuleJsonSchema,SchemaChange:schemaChangeJsonSchema},patches:{Request19:{operations:['SET_ROUNDING','SET_PURPOSE','SET_IDENTITY_KEYS','SET_LOCALE','SET_TIMEZONE','SET_EXPORT_POLICY'],new_goal:true,optimistic_versions:['expected_task_version','expected_source_set_version','expected_goal_version']},Request20:{expected_change_sha256:true},ChangePreview:{schema_change:true}}};
+export const schemaContractExtension={protocol:'P07-SCHEMA-EXTENSION-1',base:'P07-DEV-3.0.0',record_query:{protocol:'P07-RECORD-QUERY-1',readonly_method:'POST',response:recordQueryDefinition},private_schema:privateSchemaContractExtension,extensions:{SchemaField:{text_format:textFormatJsonSchema,value_rule:{$ref:'#/components/schemas/ValueRule'}}},definitions:{ValueExpression:valueExpressionJsonSchema,ValueRule:valueRuleJsonSchema,SchemaChange:schemaChangeJsonSchema},patches:{Request19:{operations:['SET_ROUNDING','SET_PURPOSE','SET_IDENTITY_KEYS','SET_LOCALE','SET_TIMEZONE','SET_EXPORT_POLICY'],new_goal:true,optimistic_versions:['expected_task_version','expected_source_set_version','expected_goal_version']},Request20:{expected_change_sha256:true},ChangePreview:{schema_change:true}}};
 export function extendSchemaContracts(document:{components:{schemas:Record<string,object>}}):void{
  const field=document.components.schemas.SchemaField as {properties?:Record<string,unknown>}|undefined;
  if(!field?.properties||'text_format' in field.properties||'value_rule' in field.properties||document.components.schemas.ValueRule)throw new Error('Schema extension base missing or already modified.');
@@ -26,6 +27,7 @@ export function extendSchemaContracts(document:{components:{schemas:Record<strin
  const patch=request.properties.patch.items.properties;patch.op.enum.push('SET_ROUNDING');patch.rounding={enum:['NONE','HALF_UP','HALF_EVEN']};
  extendChangeContracts(document.components.schemas);
  extendPrivateSchemaContracts(document.components.schemas);
+ extendRecordQueryContracts(document.components.schemas);
 }
 
 /** Iterative admission before Ajv or cloning: recursive calculation inputs never reach an unbounded validator. */

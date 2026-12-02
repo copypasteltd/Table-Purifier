@@ -2450,6 +2450,27 @@ export interface components {
             /** @constant */
             confirm: true;
         };
+        RecordQueryResponse: {
+            /** @constant */
+            protocol: "P07-RECORD-QUERY-1";
+            /** Format: uuid */
+            run_id: string;
+            /** Format: uuid */
+            result_id: string;
+            result_version: number;
+            binding_sha256: string;
+            query_sha256: string;
+            /** @constant */
+            match_mode: "EXACT_LITERAL_SUBSTRING_V1";
+            /** @constant */
+            search_scope: "RAW_AND_TYPED_SCALARS";
+            matched_records: number;
+            counts: components["schemas"]["Counts"];
+            selected_fields: string[];
+            search_field_id: string | null;
+            records: components["schemas"]["Record"][];
+            next_cursor: string | null;
+        };
     };
     responses: never;
     parameters: never;

@@ -1,4 +1,5 @@
 // Documentation-only fixtures. The production client is never modified or imported here.
+import {recordQueryRunId,normalizeRecordFixture,recordSearchFixture,recordQueryReceipt} from './record-query-fixture.js';
 import {quotationFixture} from './quotation-fixture.js';
 import {calculationFixture} from './calculation-fixture.js';
 import {schemaChangeFixture} from './schema-change-fixture.js';
@@ -41,8 +42,8 @@ const wait = () => new Promise(resolve => setTimeout(resolve, 65));
 export function reset(stage = 'empty',scenario='registration') {
  privateSchemas=privateSchemaFixture(scenario.startsWith('private-')?scenario.slice(8):'standard');
  state.recoveryFixture=null;state.authRequired=false;state.uploadFixture=[];
-  const fixture=scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
-  ({schema,records,issue,evidence}=copy(fixture));
+  const fixture=scenario.startsWith('records-')?recordSearchFixture(scenario.slice(8)):scenario.startsWith('change-')?schemaChangeFixture(scenario.slice(7)):scenario==='calculation'?calculationFixture():scenario==='quotation'?quotationFixture():registration;
+  ({schema,records,issue,evidence}=normalizeRecordFixture(fixture));
   for (const key of Object.keys(state)) delete state[key];
   const unit = __P07_PROVIDER__ === 'ALIPAY' ? 'CNY_FEN' : 'DOUYIN_DIAMOND';
   database = {
@@ -57,7 +58,7 @@ export function reset(stage = 'empty',scenario='registration') {
     quote: { quote_id: 'demo-quote', access_mode: 'PAID', amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit }, expires_at: '2026-10-28T18:00:00+08:00' },
     order: { order_id: 'DEMO-NOT-A-REAL-ORDER', payment_status: 'PENDING', fulfillment_status: 'NOT_STARTED', refund_status: 'NONE', refunded_minor: 0,
       amount: { amount_minor: unit === 'CNY_FEN' ? 199 : 12, amount_unit: unit },allowed_actions:[{action:'CHECKOUT',enabled:true,reason_code:null},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}] },
-    run: { run_id: 'demo-run', version: 1, execution_status: 'RUNNING', stage: 'AGENT_BATCH', quality_status: 'NEEDS_REVIEW', result_version: null },
+    run: { run_id: recordQueryRunId, version: 1, execution_status: 'RUNNING', stage: 'AGENT_BATCH', quality_status: 'NEEDS_REVIEW', result_version: null },
     template: privateSchemas.head, binding: null, contract: null,
   };
   created = analysis = batch = 0;
@@ -86,7 +87,7 @@ export function reset(stage = 'empty',scenario='registration') {
 function complete() {
   database.session.status = 'CLOSED'; database.run.execution_status = 'SUCCEEDED'; database.run.stage = 'PUBLISHED'; database.run.result_version = 1;
   database.order.allowed_actions[0].enabled=false;database.order.payment_status = 'CONFIRMED'; database.order.fulfillment_status = 'DELIVERABLE';
-  database.task.current_run_id = 'demo-run'; database.task.current_result_version = 1;
+  database.task.current_run_id = recordQueryRunId; database.task.current_result_version = 1;
   database.task.sources.forEach(s => { s.status = 'PURGED'; });
   state.task = copy(database.task); state.run = copy(database.run); state.order = copy(database.order); state.resultSchema = copy(schema);
 }
@@ -127,7 +128,7 @@ export async function api(path, method = 'GET', body) {
   if (route.startsWith('/orders/')) return {...copy(database.order),...(state.tradeBlocked?{allowed_actions:[{action:'CHECKOUT',enabled:false,reason_code:'COMMERCE_UNAVAILABLE'},{action:'QUERY_PAYMENT',enabled:true,reason_code:null}]}:{})};
   if (route.endsWith('/runs') && method === 'POST') {
     if (database.order.payment_status !== 'CONFIRMED') throw new Error('文档夹具尚未模拟服务端付款确认。');
-    batch = Date.now(); database.session.status = 'BATCH_RUNNING'; database.task.current_run_id = 'demo-run'; return copy(database.run);
+    batch = Date.now(); database.session.status = 'BATCH_RUNNING'; database.task.current_run_id = recordQueryRunId; return copy(database.run);
   }
   if (route.endsWith('/records')) return { records: copy(records), counts: { total_candidates: 3, accepted: 2, needs_review: 1, excluded: 0 }, next_cursor: null };
   if (route.endsWith('/issues')) return { issues: [copy(issue)], affected_records: 1, next_cursor: null };
@@ -141,6 +142,7 @@ export async function api(path, method = 'GET', body) {
   if (route.startsWith('/tasks/')) return copy(database.task);
   throw new Error(`Unimplemented documentation fixture: ${method} ${route}`);
 }
+export async function queryRecords(runId,body){await wait();return copy(recordQueryReceipt(runId,schema,records,body));}
 export function mockPaymentConfirmation() { database.order.payment_status = 'CONFIRMED'; database.order.allowed_actions=[{action:'CHECKOUT',enabled:false,reason_code:'PAYMENT_CONFIRMED'},{action:'RUN',enabled:true,reason_code:null}]; }
 export async function readPlan() { await wait(); return { plan: copy(database.plan), binding_id: database.binding, contract_id: database.contract, contract_hash: database.contract ? 'documentation-contract-hash' : null }; }
 export async function businessTransport(path,method='GET',body) {
