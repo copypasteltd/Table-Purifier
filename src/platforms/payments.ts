@@ -1,3 +1,4 @@
+import {executeOriginalRefund} from './original-refund.js';
 import {latestPaymentPoll,pollClock,paymentQueryDelayMs,PAYMENT_POLL,paymentPollError,DurablePaymentQueryFailure,type PaymentPollToken} from './payment-polling.js';
 import type { Database,Transaction } from '../db/database.js';
 import { one,insertRow } from '../db/database.js';
@@ -8,21 +9,20 @@ import type { Config } from '../shared/config.js';
 import type { Body,Schema } from '../shared/contracts.js';
 import { invariant,AppError } from '../shared/errors.js';
 import { newId,sha256 } from '../shared/crypto.js';
-import type { PlatformAdapter,Platforms,RefundFact } from './types.js';
+import type { PlatformAdapter,Platforms } from './types.js';
 import { decryptSubject } from './auth.js';
 import { merchantReference } from './http.js';
 
 function bodyOrigin(actor:Actor,order:OrderRow){return order.provider===actor.provider&&order.app_alias===actor.appAlias;}
 interface Attempt {id:string;state:string;provider_order_ref:string|null;checkout_payload:Record<string,unknown>|null;}
-interface RefundRow {id:string;order_id:string;merchant_refund_ref:string;amount_minor:number;amount_unit:string;status:string;reason:string;operation_id:string;}
 export class PaymentService {
  constructor(readonly config:Config,readonly db:Database,readonly commerce:CommerceService,readonly platforms:Platforms){}
  adapter(order:Pick<OrderRow,'provider'|'app_alias'>):PlatformAdapter{const adapter=this.platforms.get(order.provider);
   invariant(adapter?.configured&&adapter.appAlias===order.app_alias,'PAYMENT_NOT_CONFIGURED','原支付平台通道尚未配置。',503);return adapter;}
- private async lockOrder(tx:Transaction,id:string){const initial=await get<OrderRow>(tx,'orders',id);
+ async lockOriginalOrder(tx:Transaction,id:string){const initial=await get<OrderRow>(tx,'orders',id);
   const contract=await get<ContractRow>(tx,'processing_contracts',initial.contract_id);const task=await get<TaskRow>(tx,'tasks',contract.task_id,true);
   const session=await get<SessionRow>(tx,'agent_sessions',task.agent_session_id,true);const order=await get<OrderRow>(tx,'orders',id,true);return {order,session,task,contract};}
- private async assertCheckout(tx:Transaction,actor:Actor,context:Awaited<ReturnType<PaymentService['lockOrder']>>){
+ private async assertCheckout(tx:Transaction,actor:Actor,context:Awaited<ReturnType<PaymentService['lockOriginalOrder']>>){
   const {order,session,contract,task}=context;
   invariant(bodyOrigin(actor,order),'ORIGIN_MISMATCH','请在原平台打开收银。',403);
   invariant(!order.retired_at&&!task.deleted_at&&session.status==='AWAITING_PAYMENT'&&session.cleanup_status==='NOT_REQUESTED'
@@ -38,7 +38,7 @@ export class PaymentService {
  async checkout(actor:Actor,id:string,body:Body<'13'>):Promise<Schema['Data13']>{
   const queryRequired=():Schema['Data13']=>({order_id:id,provider:actor.provider,provider_checkout_payload:{query_required:true},expires_at:null});
   const prepared=await this.db.withOwner(actor.owner,async tx=>{
-   const context=await this.lockOrder(tx,id),{order}=context;
+   const context=await this.lockOriginalOrder(tx,id),{order}=context;
    invariant(body.expected_channel===actor.provider&&bodyOrigin(actor,order),'ORIGIN_MISMATCH','请在原平台打开收银。',403);
    const account=await get<{status:string}>(tx,'accounts',actor.owner);invariant(account.status==='ACTIVE','ACCOUNT_UNAVAILABLE','当前账号不能打开收银。',403);
    invariant(!order.retired_at,'ORIGINAL_ORDER_RETIRED','原单已停止新收银，请仅查询原付款和退款事实。',409);
@@ -66,7 +66,7 @@ export class PaymentService {
   if(prepared.kind==='QUERY'){await this.reconcile(actor.owner,id);return queryRequired();}
   try{
    return await this.db.withOwner(actor.owner,async tx=>{
-    const context=await this.lockOrder(tx,id),{order}=context;
+    const context=await this.lockOriginalOrder(tx,id),{order}=context;
     const attempt=await one<Attempt>(tx,'SELECT * FROM p07.payment_attempts WHERE id=$1 AND order_id=$2 FOR UPDATE',[prepared.attempt.id,id]);
     invariant(attempt?.state==='CREATING'&&!attempt.checkout_payload,'PAYMENT_QUERY_REQUIRED','原请求已有状态，请只查询原订单。',409);
     const quote=await this.assertCheckout(tx,actor,context);
@@ -79,7 +79,7 @@ export class PaymentService {
     return {order_id:id,provider:order.provider,provider_checkout_payload:result.payload,expires_at:new Date(Math.min(quote.expires_at.getTime(),Date.now()+(order.provider==='DOUYIN'?240000:900000))).toISOString()};
    });
   }catch{
-   await this.db.withOwner(actor.owner,async tx=>{await this.lockOrder(tx,id);
+   await this.db.withOwner(actor.owner,async tx=>{await this.lockOriginalOrder(tx,id);
     await tx.query("UPDATE p07.payment_attempts SET state='UNKNOWN',last_checked_at=now() WHERE id=$1 AND state='CREATING'",[prepared.attempt.id]);
     await enqueue(tx,actor.owner,'PAYMENT_QUERY','payment-query:'+prepared.attempt.id,{order_id:id});});
    return queryRequired();
@@ -98,7 +98,7 @@ export class PaymentService {
   if(prepared.skip){if(job)return this.commerce.orderView(prepared.order);return this.db.withOwner(owner,async tx=>this.commerce.currentOrderView(tx,{owner,identity:'',provider:prepared.order.provider,appAlias:prepared.order.app_alias},await get<OrderRow>(tx,'orders',id)));}
   try{
    const fact=await this.adapter(prepared.order).queryPayment(id);
-   return await this.db.withOwner(owner,async tx=>{const {order:current}=await this.lockOrder(tx,id);if(job)await assertFence(tx,job);
+   return await this.db.withOwner(owner,async tx=>{const {order:current}=await this.lockOriginalOrder(tx,id);if(job)await assertFence(tx,job);
     const attempt=prepared.token?await latestPaymentPoll(tx,id):undefined,owns=!prepared.token||attempt?.id===prepared.token.attempt_id&&attempt.query_generation===prepared.token.generation;
     // Older negative observations never overwrite a newer query, create, callback or confirmed payment.
     const ignore=fact.status!=='CONFIRMED'&&(!owns||current.version!==prepared.order.version||current.payment_status==='CONFIRMED');
@@ -112,7 +112,7 @@ export class PaymentService {
    });
   }catch(error){
    if(!prepared.token||error instanceof AppError&&error.code==='WORKER_FENCE_LOST')throw error;
-   const saved=await this.db.withOwner(owner,async tx=>{const {order}=await this.lockOrder(tx,id);if(job)await assertFence(tx,job);const attempt=await latestPaymentPoll(tx,id);if(!attempt||attempt.id!==prepared.token!.attempt_id||attempt.query_generation!==prepared.token!.generation||order.payment_status==='CONFIRMED'){
+   const saved=await this.db.withOwner(owner,async tx=>{const {order}=await this.lockOriginalOrder(tx,id);if(job)await assertFence(tx,job);const attempt=await latestPaymentPoll(tx,id);if(!attempt||attempt.id!==prepared.token!.attempt_id||attempt.query_generation!==prepared.token!.generation||order.payment_status==='CONFIRMED'){
     if(attempt?.id===prepared.token!.attempt_id&&attempt.query_generation===prepared.token!.generation)await tx.query('UPDATE p07.payment_attempts SET query_inflight=false,query_finished_at=clock_timestamp() WHERE id=$1',[attempt.id]);
     if(job)await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL,last_error_code='PAYMENT_QUERY_SUPERSEDED' WHERE id=$1",[job.id]);return {deferred:false,order};}
     const now=await pollClock(tx),failures=Math.min(PAYMENT_POLL.max_failures,attempt.query_failures+1),next=new Date(now+paymentQueryDelayMs(prepared.order.created_at.getTime(),failures,now));
@@ -128,7 +128,7 @@ export class PaymentService {
   const match=(await this.db.pool.query<{owner_id:string;order_id:string}>('SELECT * FROM p07.find_payment_order($1,$2)',[provider,event.merchantReference])).rows[0];
   invariant(match,'UNKNOWN_PLATFORM_ORDER','原订单引用无效。',404);
   await this.db.withOwner(match.owner_id,async tx=>{
-   const locked=await this.lockOrder(tx,match.order_id);
+   const locked=await this.lockOriginalOrder(tx,match.order_id);
    const inserted=await tx.query(`INSERT INTO p07.platform_events(id,owner_id,provider,provider_event_key,order_id,event_kind,verified_at,event_summary)
     VALUES($1,$2,$3,$4,$5,$6,now(),$7) ON CONFLICT(provider,provider_event_key) DO NOTHING RETURNING id`,
     [newId(),match.owner_id,provider,event.eventKey,match.order_id,event.kind,{raw_sha256:sha256(raw),kind:event.kind}]);
@@ -149,46 +149,11 @@ export class PaymentService {
    }
   });
  }
- async refund(job:Job,queryOnly=false):Promise<void>{
-  const id=job.payload.refund_id;invariant(id,'REFUND_SCOPE_MISSING','退款任务引用缺失。',503);
-  const state=await this.db.withOwner(job.owner_id,async tx=>{
-   await assertFence(tx,job);const initial=await one<RefundRow>(tx,'SELECT * FROM p07.refunds WHERE id=$1',[id]);invariant(initial,'REFUND_NOT_FOUND','退款记录不存在。',404);
-   const {order}=await this.lockOrder(tx,initial.order_id);const refund=(await one<RefundRow>(tx,'SELECT * FROM p07.refunds WHERE id=$1 FOR UPDATE',[id]))!;
-   if(refund.status==='SUCCEEDED'||refund.status==='FAILED')return null;
-   const create=refund.status==='REQUESTED'&&!queryOnly;
-   if(create)await tx.query("UPDATE p07.refunds SET status='PROCESSING',last_checked_at=now() WHERE id=$1",[id]);
-   return {order,refund,create};
-  });if(!state)return;
-  let fact:RefundFact;
-  try{const adapter=this.adapter(state.order);fact=state.create?await adapter.refund(state.order,state.refund.merchant_refund_ref,state.refund.amount_minor,state.refund.reason):
-   await adapter.queryRefund(state.order,state.refund.merchant_refund_ref);}
-  catch{await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);await tx.query("UPDATE p07.refunds SET status='UNKNOWN',last_checked_at=now() WHERE id=$1",[id]);
-   await tx.query("UPDATE p07.orders SET refund_status='UNKNOWN',version=version+1,updated_at=now() WHERE id=$1",[state.order.id]);});return;}
-  await this.db.withOwner(job.owner_id,async tx=>{
-   const {order}=await this.lockOrder(tx,state.order.id);await assertFence(tx,job);
-   const refund=(await one<RefundRow>(tx,'SELECT * FROM p07.refunds WHERE id=$1 FOR UPDATE',[id]))!;
-   invariant(fact.amountMinor===refund.amount_minor&&fact.amountUnit===refund.amount_unit&&fact.factKey===merchantReference(refund.merchant_refund_ref),
-    'REFUND_FACT_MISMATCH','原平台退款金额、单位或原请求引用不符。',409);
-   if(refund.status==='SUCCEEDED')return;
-   if(fact.status==='SUCCEEDED'){
-    const inserted=await tx.query(`INSERT INTO p07.payment_ledger(id,owner_id,order_id,provider,provider_fact_key,kind,amount_minor,amount_unit,fact_at)
-     VALUES($1,$2,$3,$4,$5,'REFUND',$6,$7,now()) ON CONFLICT(provider,provider_fact_key,kind) DO NOTHING RETURNING id`,
-    [newId(),job.owner_id,order.id,order.provider,fact.factKey,fact.amountMinor,fact.amountUnit]);
-    invariant(inserted.rowCount,'REFUND_FACT_REUSED','退款事实已关联其他处理，请核对原订单。',409);
-    await tx.query("UPDATE p07.orders SET refunded_minor=refunded_minor+$2,refund_reserved_minor=refund_reserved_minor-$2,refund_status='SUCCEEDED',version=version+1,updated_at=now() WHERE id=$1",[order.id,refund.amount_minor]);
-    await tx.query("UPDATE p07.operations SET status='SUCCEEDED',resource_ref=$2,finished_at=now() WHERE id=$1",[refund.operation_id,{id:refund.id,kind:'REFUND'}]);
-   }else if(fact.status==='FAILED'){
-    await tx.query("UPDATE p07.orders SET refund_reserved_minor=refund_reserved_minor-$2,refund_status='FAILED',version=version+1,updated_at=now() WHERE id=$1",[order.id,refund.amount_minor]);
-    await tx.query("UPDATE p07.operations SET status='FAILED',error_code='PROVIDER_REFUND_FAILED',finished_at=now() WHERE id=$1",[refund.operation_id]);
-   }else await tx.query('UPDATE p07.orders SET refund_status=$2,version=version+1,updated_at=now() WHERE id=$1',[order.id,fact.status]);
-   await tx.query('UPDATE p07.refunds SET status=$2,provider_refund_ref=$3,last_checked_at=now() WHERE id=$1',[refund.id,fact.status,fact.providerReference]);
-  });
- }
+ async refund(job:Job,queryOnly=false):Promise<void>{await executeOriginalRefund(this,job,queryOnly);}
  async process(job:Job):Promise<void>{
   if(job.kind==='PAYMENT_QUERY'){try{await this.reconcile(job.owner_id,job.payload.order_id!,job);}catch(error){if(!(error instanceof DurablePaymentQueryFailure))throw error;}return;}
-  else if(job.kind==='REFUND'||job.kind==='REFUND_QUERY')await this.refund(job,job.kind==='REFUND_QUERY');
+  else if(job.kind==='REFUND'||job.kind==='REFUND_QUERY'){await this.refund(job,job.kind==='REFUND_QUERY');return;}
   else invariant(false,'PAYMENT_JOB_INVALID','资金任务类型无效。',503);
-  await this.db.withOwner(job.owner_id,async tx=>{await assertFence(tx,job);await tx.query("UPDATE p07.jobs SET status='DONE',lease_until=NULL,lease_owner=NULL WHERE id=$1",[job.id]);});
  }
 }
 const txTextRefunds="SELECT id FROM p07.refunds WHERE order_id=$1 AND status IN('REQUESTED','PROCESSING','UNKNOWN')";

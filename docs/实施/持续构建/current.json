@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
   "phase": "IN_PROGRESS",
-  "round": "R019",
+  "round": "R020",
   "full_goal_complete": false,
-  "code_baseline": "de68424732b9d0a3829d95c4c7cc4f7427209e85",
+  "code_baseline": "8619dd065ad09700602f311fe1a1221f15dce6bd",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R019-verification.json",
+  "last_evidence": "R020-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -240,12 +240,13 @@
     {
       "id": "G25",
       "title": "每日通道对账及未决运营处理未接通",
-      "status": "IN_PROGRESS_LOCAL_VERIFIED_FAIR_ORIGINAL_QUERY_BACKOFF_SUBSET",
+      "status": "IN_PROGRESS_LOCAL_VERIFIED_ORIGINAL_PAYMENT_REFUND_QUERY_BACKOFF_SUBSET",
       "evidence": [
         "R013-verification.json",
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ],
-      "remaining": "Original PENDING/UNKNOWN payment lookup now has bounded earliest-due discovery, latest-attempt scope, transactional scheduling dedupe, durable finite failure backoff, explicit in-flight generations, atomic fact/backoff plus job completion, superseded-result and job-fence protection. Refund discovery orders by last observation and skips active original REFUND/REFUND_QUERY jobs. Authorized bill adapters, daily per-channel/per-unit reconciliation, full refund-query failure backoff/fairness, unresolved operator queues/audited compensation, continuous-load fairness/performance, comprehensive crash acceptance, duplicate external charges and live money remain open."
+      "remaining": "Original payment and refund reads now have bounded earliest-due discovery, owner-scoped transactional dedupe, durable capped failure backoff, explicit generations/in-flight markers and job-fence guarded atomic completion. Refund first-submit marker/request identity are immutable; uncertain submits become original-reference query only, partial original-unit occupancy and terminal success are preserved. Contradictory late success or ledger/reservation mismatch holds reconciliation without double release. Authorized daily channel/unit bills, audited operator compensation and resolution, provider-side post-FAILED positive discovery, all crash/lease boundaries, continuous-load fairness/performance, duplicate external charges and live money remain open."
     },
     {
       "id": "G26",
@@ -308,7 +309,8 @@
         "R016-verification.json",
         "R017-verification.json",
         "R018-verification.json",
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -688,7 +690,8 @@
       ],
       "local_evidence": [
         "R013-verification.json",
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -739,7 +742,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -1071,7 +1075,8 @@
         "V14"
       ],
       "local_evidence": [
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -1307,7 +1312,8 @@
       ],
       "local_evidence": [
         "R013-verification.json",
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -1355,7 +1361,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -1665,7 +1672,8 @@
         "V14"
       ],
       "local_evidence": [
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -1797,7 +1805,8 @@
       ],
       "local_evidence": [
         "R013-verification.json",
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {
@@ -2006,7 +2015,8 @@
         "V09"
       ],
       "local_evidence": [
-        "R019-verification.json"
+        "R019-verification.json",
+        "R020-verification.json"
       ]
     },
     {

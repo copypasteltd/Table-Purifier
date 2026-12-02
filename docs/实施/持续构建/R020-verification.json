@@ -1,0 +1,371 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R020",
+  "date": "2026-12-03",
+  "baseline": "8619dd065ad09700602f311fe1a1221f15dce6bd",
+  "phase": "IN_PROGRESS",
+  "scope": "ORIGINAL_REFUND_QUERY_BACKOFF_SINGLE_SUBMIT_AND_TERMINAL_RACES_LOCAL_SUBSET",
+  "checks": [
+    {
+      "command": "initial refund integration typecheck",
+      "status": "FAILED_ORIGINAL_ORDER_LOCK_DECLARATION_RENAME",
+      "exit_code": 2,
+      "reason": "New original-refund helper called lockOriginalOrder while PaymentService declaration still used private lockOrder. Renamed the exact original lock helper and its type reference; original lock order and access guards were preserved."
+    },
+    {
+      "command": "initial prior payment polling/order-expiry/trade-admission regression",
+      "status": "FAILED_REFUND_DISCOVERY_FIXTURE_EXACT_24H_BOUNDARY",
+      "exit_code": 1,
+      "test_files": 3,
+      "tests_failed": 1,
+      "tests_passed": 53,
+      "reason": "Existing synthetic refund discovery rows were created at now minus exactly 24 hours plus per-row offsets; added historical backoff split this fixture across recent/historical ages, so last-observation order assertion was unstable. Changed fixture to explicitly three-day-old timestamps, not production due ordering or limits."
+    },
+    {
+      "command": "first original-refund polling database and independent policy suites",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 15,
+      "native_refund_cases": 11,
+      "policy_cases": 4
+    },
+    {
+      "command": "expanded partial-refund reconciliation/lease suites and prior payment/expiry workflows",
+      "status": "PASS_EARLIER_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 50,
+      "native_refund_cases": 16,
+      "policy_cases": 4,
+      "original_payment_polling_cases": 13,
+      "original_order_expiry_cases": 17
+    },
+    {
+      "command": "final original-refund polling, policy, payment polling and order-expiry regression",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "test_files": 4,
+      "tests_passed": 53,
+      "tests_failed": 0,
+      "native_refund_cases": 19,
+      "policy_cases": 4,
+      "original_payment_polling_cases": 13,
+      "original_order_expiry_cases": 17,
+      "facts": [
+        "Original REQUESTED submit is marked once before external submission; uncertain acknowledgement subsequently calls queryRefund on the same merchant reference only.",
+        "Forty-seven failed original queries rotate in bounded 20/20/7 discovery; concurrent scheduling, active jobs, exhausted leases and same-millisecond in-flight state are tested.",
+        "Failures preserve original reservation and fixed error metadata, cap finite delays/counts and atomically finish the original job.",
+        "Exact CNY_FEN/DOUYIN_DIAMOND and partial-refund success settle once; malformed/mismatched reference/amount/unit or inconsistent existing ledger/occupancy never double-release.",
+        "Old failed/error observations do not regress success; late contradictory positive evidence after FAILED locks reconciliation without automatic compensation.",
+        "Job fences before/after external calls, first-submit paid/occupancy/reconciliation checks and maintenance dispatch without external submission are verified."
+      ]
+    },
+    {
+      "command": "final typecheck and backend declaration build",
+      "status": "PASS_FINAL_SOURCE",
+      "exit_code": 0,
+      "scope": "TYPE_AND_BACKEND_BUILD_ONLY"
+    },
+    {
+      "command": "source/generated/retained-design/media identities",
+      "status": "PASS",
+      "exit_code": 0,
+      "source_files": 14,
+      "errors": []
+    },
+    {
+      "command": "documentation, Python document tools and preserved frozen baseline",
+      "status": "PASS",
+      "exit_code": 0,
+      "docs_checks_passed": 2808,
+      "docs_checks_failed": 0,
+      "links_checked": 360,
+      "python_tests": 11,
+      "frozen_checks_passed": 2382,
+      "frozen_checks_failed": 0,
+      "scope": "LOCAL_DOCUMENT_SOURCE_RETAINED_MEDIA_AND_FROZEN_BASELINE_ONLY"
+    },
+    {
+      "command": "npm run check and npm run build:miniapps through durable project-local recorder",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-97763282bcfd40a6",
+      "durable_result": "runtime/build-progress/R020/final-result.json",
+      "durable_check_log": "runtime/build-progress/R020/final-check.log",
+      "durable_native_log": "runtime/build-progress/R020/final-native-build.log",
+      "exit_code": 0,
+      "test_files": 45,
+      "tests_passed": 624,
+      "tests_failed": 0,
+      "tests_skipped": 0,
+      "actual_run_results": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-02T21:22:37.111Z",
+          "finished_at": "2026-12-02T21:36:36.526Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-02T21:36:36.527Z",
+          "finished_at": "2026-12-02T21:36:39.077Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "native_refund_cases": 19,
+      "refund_policy_cases": 4,
+      "alipay_pages": 18,
+      "douyin_pages": 18,
+      "components_per_host": 32,
+      "alipay_bytes": 1106634,
+      "douyin_bytes": 1113438
+    },
+    {
+      "check": "compiled Host execution fingerprint",
+      "status": "PASS_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+      "host_sha256": "efaa741928b1b50039b1c4bf9cd9a8316e6f5c0b46780fc4fc328ead6ba512e1",
+      "project_root_matches": true
+    },
+    {
+      "check": "final owned-project resource inspection",
+      "status": "NONE_OBSERVED",
+      "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+      "task_processes": []
+    },
+    {
+      "check": "final numbered inventory/source/generated/retained-design/media identity proof",
+      "status": "PASS",
+      "source_files": 14,
+      "gaps": 37,
+      "external": 15,
+      "requirements": 42,
+      "development_tasks": 66,
+      "errors": []
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-ORIGINAL-REFUND-POLL-1",
+    "new_migrations": [
+      "0025_original_refund_query_backoff.sql"
+    ],
+    "new_database_tables": 0,
+    "new_transport_routes": 0,
+    "new_scheduled_tasks": 0,
+    "frozen_business_operations": 56,
+    "original_request": {
+      "immutable_fields": [
+        "id",
+        "owner_id",
+        "order_id",
+        "provider",
+        "merchant_refund_ref",
+        "amount_minor",
+        "amount_unit",
+        "operation_id",
+        "retry_of",
+        "created_at"
+      ],
+      "submit_started_at_immutable_after_first_set": true,
+      "legacy_processing_unknown_and_terminals_backfilled_conservatively": true,
+      "first_submit_requires_REQUESTED_unmarked_and_non_queryOnly": true,
+      "first_submit_rechecks_paid_order": true,
+      "first_submit_rechecks_occupancy": true,
+      "first_submit_rechecks_no_active_run": true,
+      "first_submit_blocked_on_reconciliation": true,
+      "marker_committed_before_external_call": true,
+      "uncertain_submit_queries_original_reference_only": true,
+      "unconditionally_exactly_once_external_funds_guaranteed": false,
+      "crash_after_marker_before_send_may_require_manual_provider_resolution": true
+    },
+    "candidate_discovery": {
+      "worker_only": true,
+      "fields": [
+        "kind",
+        "owner_id",
+        "resource_id"
+      ],
+      "payment_limit": 20,
+      "refund_limit": 20,
+      "refund_original_statuses": [
+        "PROCESSING",
+        "UNKNOWN"
+      ],
+      "earliest_effective_due_order": true,
+      "active_REFUND_or_REFUND_QUERY_excluded": true,
+      "exhausted_expired_lease_not_permanent_blocker": true,
+      "owner_scoped_lock_and_due_recheck": true,
+      "query_enqueue_and_90_second_reservation_atomic": true,
+      "new_refund_reference_created": false,
+      "continuous_load_or_per_tenant_fairness_certified": false
+    },
+    "backoff": {
+      "recent_refund_window_ms": 86400000,
+      "recent_base_ms": 30000,
+      "historical_base_ms": 3600000,
+      "max_delay_ms": 21600000,
+      "max_failure_count": 16,
+      "count_cap_stops_querying": false,
+      "current_observation_resets_failures": true,
+      "explicit_query_inflight": true,
+      "query_generation_bound_to_original": true,
+      "crashed_query_recoverable_after_ms": 90000,
+      "fixed_error_categories": [
+        "QUERY_UNAVAILABLE",
+        "FACT_REJECTED",
+        "QUERY_FAILED"
+      ],
+      "provider_error_text_persisted": false,
+      "query_error_does_not_release_occupancy": true,
+      "submit_transport_error_sets_UNKNOWN_not_FAILED": true
+    },
+    "money": {
+      "exact_original_fact_shape_validated": true,
+      "fact_key_must_equal_original_merchant_reference": true,
+      "amount_and_unit_exact": true,
+      "original_currency_converted": false,
+      "partial_refund_releases_only_exact_request_amount": true,
+      "success_posts_once_in_REFUND_ledger": true,
+      "current_verified_failure_releases_only_own_occupancy_once": true,
+      "original_job_DONE_atomic_with_state_ledger_and_schedule": true,
+      "stale_negative_or_error_cannot_regress_SUCCEEDED": true,
+      "stale_positive_may_settle_only_unsettled_original": true,
+      "positive_after_FAILED_retains_audit_digest_and_requires_reconciliation": true,
+      "positive_after_FAILED_double_releases_or_auto_compensates": false,
+      "ledger_or_occupancy_mismatch_is_durable_rejected_observation": true,
+      "reconciliation_revokes_original_grants_and_blocks_new_submit": true,
+      "all_multi_refund_order_status_aggregation_certified": false
+    },
+    "concurrency": {
+      "original_task_session_order_then_job_and_refund_locks": true,
+      "fence_before_external_lookup": true,
+      "fence_after_lookup_before_write": true,
+      "stale_query_generation_does_not_rewrite_new_state": true,
+      "explicit_inflight_handles_equal_timestamps": true,
+      "unknown_job_replay_does_not_resubmit_original": true,
+      "failed_terminal_active_discovery_of_new_positive_implemented": false
+    }
+  },
+  "source_files": [
+    {
+      "path": "migrations/0025_original_refund_query_backoff.sql",
+      "bytes": 3686,
+      "sha256": "99c129aee33413320564446cc2798274f93e2818430a82a526f173da3c40b1c9"
+    },
+    {
+      "path": "src/platforms/refund-polling.ts",
+      "bytes": 3003,
+      "sha256": "1a20d512c5484b81c2f2b6011c225dfeb247ea3214d60778ee27a7e98806f0ff"
+    },
+    {
+      "path": "src/platforms/original-refund.ts",
+      "bytes": 9904,
+      "sha256": "5d4247724ff4f994ea314374665fe6d339bf4df5e6889c23a5fa5a78380e29bf"
+    },
+    {
+      "path": "src/platforms/payments.ts",
+      "bytes": 16919,
+      "sha256": "475043e7945a3f9c53c2e983e76211af681a958618f8d85ab760e523ca2b003d"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 55157,
+      "sha256": "62be935dcffcd244ce664c970727cd2c01d39cd3d364c58c63d16f8f1daf911e"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6741,
+      "sha256": "491f24e6d4f2c358c69fc594c78820ff1d3c930598b2d0281c27a371273b280a"
+    },
+    {
+      "path": "tests/integration/refund-polling.test.ts",
+      "bytes": 25308,
+      "sha256": "b0a9882693f6df902533bf2e3b1dc0b05b4221136db8b8958f88a2b97014eb8e"
+    },
+    {
+      "path": "tests/unit/refund-polling.test.ts",
+      "bytes": 2299,
+      "sha256": "7190c0b925c700f3ef9a35dcb6635dcc2d24ce30cc3d4765b1388c831d7fc98b"
+    },
+    {
+      "path": "tests/integration/payment-polling.test.ts",
+      "bytes": 19950,
+      "sha256": "df625d9a2df6fa32dc90691bf3b448fc1ae7f22252b319670cb41770be372b13"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54629,
+      "sha256": "982e90cc7f832957a5c6545cceeb0a0b48affaddbb6dfd2de0dcd521fe7f33e8"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54632,
+      "sha256": "7202603447d08456affbc1af77452efc88470889147104ba2f957b25668f4a0c"
+    },
+    {
+      "path": "docs/media/capture-receipt.json",
+      "bytes": 22685,
+      "sha256": "e9a5a2d4ff9fb9cd8bce68cb615d9db29d662b777825342a1a07b30392909ce6"
+    },
+    {
+      "path": "docs/media/manifest.json",
+      "bytes": 44490,
+      "sha256": "5ed914c0aa1313945600feace2c3d4ed12f1032228067cf36131f6c795c6e60e"
+    },
+    {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+      "bytes": 221642,
+      "sha256": "a13e4cea15a81bac0b08d42e5df5e3ae8479c81cfe972bc19a80969e35a1a213"
+    }
+  ],
+  "media": {
+    "scope": "R018_ACTUAL_NATIVE_SOURCE_SYNTHETIC_PREVIEW_BYTES_RETAINED_NO_NEW_CAPTURE",
+    "ui_changed": false,
+    "preview_changed": false,
+    "design_receipt": "docs/实施/验证记录/ui-design-fidelity-2026-12-03-R018.json",
+    "retained_layout_cases": 344,
+    "retained_interaction_regressions": 242,
+    "retained_media_files": 102,
+    "retained_screenshots": 38,
+    "retained_video_seconds": 145.32,
+    "recaptured_this_round": false,
+    "old_receipts_preserved": true
+  },
+  "remaining": [
+    "G25 locally verifies original payment/refund read polling and original refund request/terminal protections only; authorized daily per-channel/per-unit bills and audited operational compensation/resolution remain open.",
+    "The committed first-submit marker intentionally avoids retrying uncertain sends: a crash after marker and before actual send can leave an unsent refund requiring manual original-provider resolution. No distributed exactly-once refund guarantee is claimed.",
+    "FAILED refunds are not proactively re-polled by this subset; already-in-flight contradictory late successes are retained by digest and locked for reconciliation, without complete bill/callback/operator post-terminal discovery.",
+    "Complete multi-refund order-summary aggregation, maximum-scale continuous-load fairness, provider throttling/SLA, all crash/fault boundaries, actual platform terminal protocols and live funds remain unverified.",
+    "Financial/legal retention, complete privacy deletion/backup and real processor acceptance remain independent external evidence. Other numbered gaps and V01-V15 continue.",
+    "No deployment, native-platform submission, scheduled task, real payment/refund or sales."
+  ],
+  "not_run": [
+    "live original payment/refund channel and terminal-protocol acceptance",
+    "authorized daily bill adapters or full financial reconciliation",
+    "audited operator compensation and contradiction-resolution workflow",
+    "native-device or new UI acceptance",
+    "maximum-load continuous-arrival fairness or long-stability tests",
+    "exhaustive failure privacy or financial-retention acceptance",
+    "deployment platform submission or full product acceptance"
+  ],
+  "frozen_baselines_changed": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_SUBSET_VERIFIED",
+    "test_files": 45,
+    "passed": 624,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 14,
+    "host_sha256": "efaa741928b1b50039b1c4bf9cd9a8316e6f5c0b46780fc4fc328ead6ba512e1",
+    "owned_processes_observed": 0,
+    "ui_or_media_changed": false
+  }
+}

@@ -1,3 +1,4 @@
+import {scheduleOriginalRefundQuery} from '../platforms/refund-polling.js';
 import {scheduleOriginalPaymentQuery} from '../platforms/payment-polling.js';
 import {approvedIssueReview} from '../domain/issue-review-service.js';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -479,6 +480,7 @@ export class WorkerEngine {
   const candidates=(await this.db.pool.query<{kind:string;owner_id:string;resource_id:string}>('SELECT * FROM p07.maintenance_candidates()')).rows;
   for(const candidate of candidates)await this.db.withOwner(candidate.owner_id,async tx=>{
    if(candidate.kind==='PAYMENT_QUERY'){await scheduleOriginalPaymentQuery(tx,candidate.owner_id,candidate.resource_id);return;}
+   if(candidate.kind==='REFUND_QUERY'){await scheduleOriginalRefundQuery(tx,candidate.owner_id,candidate.resource_id);return;}
    await enqueue(tx,candidate.owner_id,candidate.kind,`poll:${candidate.kind}:${candidate.resource_id}:${Math.floor(Date.now()/30_000)}`,
     candidate.kind==='PAYMENT_QUERY'?{order_id:candidate.resource_id}:{refund_id:candidate.resource_id});
   });

@@ -46,6 +46,19 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R020原退款查询退避与终态保护 / Durable original-refund polling and terminal protection
+
+- 前向0025增加不可变原退款请求身份／金额／单位与首次submit标记，refund查询代次／inflight／next_at／固定错误码／有限失败数。模糊提交后只query原merchant_ref，旧作业重领也不再外写退款。
+  Forward migration 0025 adds immutable original request identity/amount/unit and first-submit marker, plus query generations/in-flight/next times and bounded fixed-code failures. Uncertain submission and lease recovery query only the original merchant reference, never resubmit the refund.
+- 原退款最早due最多20，事务重核原owner／状态／活动job、派发与预约原子；失败最长6小时／计数16但不停未知查询。结果／失败退避与原job DONE同提交，查询错误或错金额／单位／引用均保留占额。
+  Original refund discovery is earliest-due/bounded to 20, with owner/state/active-job transactional rechecks and atomic dispatch reservations. Backoff caps at six hours/count 16 without abandoning unknowns. Outcomes or failures commit with original-job completion; transport and mismatched facts retain occupancy.
+- 首次外发重核原实付、占额、无活跃生产／无待对账。部分退款精确原单位入账一次，成功终态不受旧负观察／错误回退；旧正事实晚于FAILED或与账本／占额矛盾留摘要并锁待对账，不能重复释放或再次提交。
+  First submission rechecks original paid rights, occupancy and no active production/reconciliation block. Partial refunds settle once in the original unit; stale negatives/errors cannot regress success. Late positives after FAILED or ledger/occupancy contradictions retain digest evidence and block for reconciliation without double release or another submit.
+- 19项原生退款DB＋4项独立有限策略测试及原支付／过期回归通过；最初lock helper重命名漏声明的type错误及24小时边界候选fixture的1失败留证。最终整轮测试、构建、源码／保留媒体与资源核对见R020记录。
+  Local evidence includes 19 native-refund database and four independent finite-policy cases plus original payment/expiry regressions. Initial renamed-lock declaration errors and a candidate fixture at the exact 24-hour boundary remain recorded; full checks/builds, source/retained-media and resource results are in the R020 receipt.
+- 后台改动不改双端UI、冻结合同／Skill／旧迁移或R018媒体收据；每日账单、已FAILED后主动发现正事实、人工矛盾处置／补偿、完整故障／长稳及真实平台资金继续待验，无部署、定时任务、提审或启售。
+  Backend-only changes preserve native UI, frozen contracts/Skill/old migrations and R018 media. Daily bills, active discovery of positives after FAILED, audited contradiction resolution/compensation, exhaustive faults/long stability and live platform funds remain open; no deployment, scheduled task, submission or sales.
+
 ### 2026-12-03 — R019原单查询公平调度与持久退避 / Fair original-payment polling and durable backoff
 
 - 前向0024为原payment_attempt增加query代次、显式inflight、开始／完成／next_at、封顶失败数和固定错误code；付款事实、原金额／单位、权益与原商户引用不混入调度状态。
