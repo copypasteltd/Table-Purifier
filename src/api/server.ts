@@ -3,6 +3,7 @@ import helmet from '@fastify/helmet';
 import multipart from '@fastify/multipart';
 import { z } from 'zod';
 import type { Application } from '../application.js';
+import {registerStatementReportRoutes} from './statement-report-routes.js';
 import {registerStatementComparisonRoutes} from './statement-comparison-routes.js';
 import { registerCorrectionRoutes } from './correction-routes.js';
 import {registerRecoveryRoutes} from './recovery-routes.js';
@@ -173,7 +174,7 @@ export async function buildServer(a:Application){
  registerRecordQueryRoutes(app,a,bearer);
  registerBulkDecisionRoutes(app,a,bearer);
  registerIssueReviewRoutes(app,a,bearer);
- registerCorrectionRoutes(app,a,bearer);registerStatementComparisonRoutes(app,a,bearer);
+ registerCorrectionRoutes(app,a,bearer);registerStatementComparisonRoutes(app,a,bearer);registerStatementReportRoutes(app,a,bearer);
  app.post('/transport/v1/data-deletion-requests/:request_id/retry',async req=>{
   const actor=await a.auth.authenticate(bearer(req)),id=z.uuid().parse((req.params as {request_id:string}).request_id);
   z.object({}).strict().parse(req.body);const key=String(req.headers['idempotency-key']??'');

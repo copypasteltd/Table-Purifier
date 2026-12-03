@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
-  "phase": "IN_PROGRESS",
-  "round": "R022",
+  "phase": "PAUSED",
+  "round": "R023-CHECKPOINT",
   "full_goal_complete": false,
-  "code_baseline": "62c567704432cdbaaae50559ae61dee3a1cb25ee",
+  "code_baseline": "ab4142b25d279b36fe79031edd23d7464c1d4a20",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R022-verification.json",
+  "last_evidence": "R023-checkpoint.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -246,9 +246,10 @@
         "R019-verification.json",
         "R020-verification.json",
         "R021-verification.json",
-        "R022-verification.json"
+        "R022-verification.json",
+        "R023-checkpoint.json"
       ],
-      "remaining": "Original payment/refund polling and multi-refund accounting remain locally verified. R022 adds independent-operator authenticated, exact-owner/app/channel/unit/Shanghai-day comparison of explicitly unverified normalized settled rows against a bounded single MVCC ledger/original snapshot. Duplicate facts/original charges including linked cross-day payments, missing rows, original state/amount/unit/date and refund terminal contradictions are reported without financial/rights/queue/report writes. Authorized platform statement retrieval/signature/completeness, full-channel daily orchestration, immutable audit/report persistence, operator compensation/resolution, all faults/performance and live funds remain open."
+      "remaining": "R023 paused checkpoint adds immutable minimal report persistence, discrepancy membership and append-only nonfinancial triage, with 12 native DB and 4 policy cases passed. Full R023 regression/build/documentation/security/privacy-retention review remains pending. Authorized bill provenance/completeness, daily orchestration, complete audited resolution/compensation, faults/load and live funds remain open. R022 original comparison and prior finance subsets remain locally verified."
     },
     {
       "id": "G26",
@@ -261,8 +262,10 @@
       "id": "G27",
       "title": "客服与运营工作台不完整",
       "status": "OPEN",
-      "evidence": [],
-      "remaining": "分角色最小权限、内容访问留痕、工单生命周期与未决处理UI/CLI；权限与用户限时授权同时校验。"
+      "evidence": [
+        "R023-checkpoint.json"
+      ],
+      "remaining": "R023 paused checkpoint adds only independent-token, owner-scoped immutable discrepancy report and nonfinancial follow-up backend. Complete role-based least privilege, named operator identities/content-access auditing, ticket lifecycle, operator UI/CLI, time-limited customer-content consent and final regression/privacy/finance acceptance remain open."
     },
     {
       "id": "G28",
@@ -314,7 +317,8 @@
         "R019-verification.json",
         "R020-verification.json",
         "R021-verification.json",
-        "R022-verification.json"
+        "R022-verification.json",
+        "R023-checkpoint.json"
       ],
       "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
     },
@@ -2073,5 +2077,17 @@
       ]
     }
   ],
-  "policy": "LOCAL_VERIFIED is not REAL_ACCEPTED and does not close full functional acceptance. Historical audit artifacts remain unchanged."
+  "policy": "LOCAL_VERIFIED is not REAL_ACCEPTED and does not close full functional acceptance. Historical audit artifacts remain unchanged.",
+  "checkpoint": {
+    "user_requested_pause": true,
+    "last_fully_verified_round": "R022",
+    "evidence": "R023-checkpoint.json",
+    "gap_list": "R023-checkpoint.md",
+    "current_tests": {
+      "typecheck": "PASS",
+      "backend_build": "PASS",
+      "targeted_passed": 16,
+      "full_suite": "NOT_RUN"
+    }
+  }
 }

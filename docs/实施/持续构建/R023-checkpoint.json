@@ -1,0 +1,118 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-CHECKPOINT-1",
+  "round": "R023-CHECKPOINT",
+  "phase": "PAUSED_AT_USER_REQUEST",
+  "recorded_at": "2026-12-03T00:53:51.288Z",
+  "baseline": "ab4142b25d279b36fe79031edd23d7464c1d4a20",
+  "scope": "IMMUTABLE_UNVERIFIED_STATEMENT_REPORT_AND_NONFINANCIAL_TRIAGE_CHECKPOINT",
+  "source_files": [
+    {
+      "path": "migrations/0027_statement_discrepancy_evidence.sql",
+      "bytes": 7125,
+      "sha256": "062355b9ddfcc95ecc415a52026edf19e316bccbf6181fa9de2eb5db8b60e0c1"
+    },
+    {
+      "path": "src/api/server.ts",
+      "bytes": 24857,
+      "sha256": "7b8f83dfddd1f322288e3a0623dfba045191b9d2f92194ec36eaabcfe5817f0d"
+    },
+    {
+      "path": "src/api/statement-report-routes.ts",
+      "bytes": 2687,
+      "sha256": "962c26c6393b3d03d055aa827474e7a82ee344fd9af968e5f0154147cb125bc3"
+    },
+    {
+      "path": "src/domain/statement-report.ts",
+      "bytes": 11191,
+      "sha256": "340abba93affc6a5198d7b5ab38fbdb74d4ed3c12a229db0926047396547911b"
+    },
+    {
+      "path": "src/shared/statement-report.ts",
+      "bytes": 3709,
+      "sha256": "62b967bbf1ba4c62362ab01f1f0e4837f0604ae8d148079cf15d1d3d68661c7c"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6901,
+      "sha256": "9c03c96a805666c8091e45173716dd2f2ac8c58b5ab3f4389879125748e645d1"
+    },
+    {
+      "path": "tests/helpers/statement-fixture.ts",
+      "bytes": 4098,
+      "sha256": "cd8b8fcf59928f46047b5902e4a65e44964e2887ea0a59206814620cb4c183c6"
+    },
+    {
+      "path": "tests/integration/statement-report.test.ts",
+      "bytes": 15457,
+      "sha256": "26348327af967cf64c2be1224e3c744ca7b1ed08fb6b73d193e7de94371b9120"
+    },
+    {
+      "path": "tests/unit/statement-report.test.ts",
+      "bytes": 4365,
+      "sha256": "29dfb7122ee317fcae8dd66f24cb1ad3021ca28e71285635990d2170698bc857"
+    }
+  ],
+  "checks": [
+    {
+      "command": "npm run typecheck && npm run build",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    {
+      "command": "node node_modules/vitest/vitest.mjs run tests/unit/statement-report.test.ts tests/integration/statement-report.test.ts",
+      "status": "PASS",
+      "exit_code": 0,
+      "test_files": 2,
+      "tests_passed": 16,
+      "native_database_cases": 12,
+      "policy_cases": 4,
+      "job_id": "bash-a4f218d32ef14953",
+      "coverage": [
+        "immutable report plus minimal difference records",
+        "recompute and reject changed preview/snapshot",
+        "concurrent snapshot dedupe and exact stored replay",
+        "bounded membership pagination and signed cursor expiry/tamper",
+        "operator-only access and owner RLS",
+        "database no-update/delete/truncate and full item membership seal",
+        "hash-linked append-only OPEN/INVESTIGATING/WAITING_SOURCE follow-up",
+        "same-event-key replay and competing version conflicts",
+        "reject financial closure/free text/implicit confirmation",
+        "report/item/event integrity failure detection",
+        "historical report independent from later live ledger changes",
+        "original finance/rights/queues remain unchanged"
+      ]
+    },
+    {
+      "command": "initial typecheck",
+      "status": "FAILED_FIXED_EXISTING_CURSOR_SECRET_CONFIG",
+      "exit_code": 2,
+      "reason": "P07_SESSION_SECRET was absent; route now uses existing P07_TOKEN_SECRET."
+    }
+  ],
+  "last_full_regression": {
+    "round": "R022",
+    "evidence": "R022-verification.json",
+    "test_files": 50,
+    "tests_passed": 682,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0
+  },
+  "not_run_this_checkpoint": [
+    "npm run check full regression",
+    "final native generation/build",
+    "full documentation/Python/frozen-baseline suite for R023",
+    "complete final diff/security/privacy-retention review",
+    "production crash/load/platform/model/device/finance acceptance"
+  ],
+  "remaining_checkpoint_work": [
+    "Full regression/build/documentation checks and final review remain pending.",
+    "Report/event response contracts and boundary/cap/privacy-retention review remain incomplete; stage snapshot is not production acceptance.",
+    "Report persistence and follow-up do not verify source authenticity, resolve discrepancies, compensate money or authorize funds."
+  ],
+  "user_requested_pause": true,
+  "financial_resolution": false,
+  "production_admitted": false,
+  "sales_enabled": false,
+  "full_goal_complete": false
+}

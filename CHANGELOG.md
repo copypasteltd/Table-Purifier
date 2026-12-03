@@ -46,6 +46,15 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-03 — R023暂停阶段快照 / Paused work checkpoint
+
+- 按用户要求暂停功能修改与自动续做，推送当前不可变报告、差异队列及非资金追加跟进阶段代码；保留原报告，来源未验真，不执行资金补偿。
+  Pauses functional edits and automatic continuation at the user’s request, checkpointing immutable report/discrepancy and nonfinancial follow-up work without certifying source authority or compensating funds.
+- 类型、后端构建及16项专项（12数据库＋4策略）通过；本轮全量回归、最终双端构建与安全／隐私保留审阅未完成，最近完整核验仍为R022的682测试。
+  Type checking, backend build and 16 focused cases pass; full R023 regression, final native build and security/privacy-retention review remain pending. R022’s 682 tests remain the last full verification.
+- 当前完整37项代码／15项外部缺口及42功能／66任务边界见[暂停清单](<docs/实施/持续构建/R023-checkpoint.md>)，不把阶段快照标为生产验收，不部署、提审或启售。
+  The paused gap list preserves all 37 code and 15 external items, plus 42-requirement/66-task scope; this checkpoint is not production acceptance or deployment.
+
 ### 2026-12-03 — R022归一化账单只读比较 / Read-only normalized statement comparison
 
 - 新增独立运营Bearer下的有界owner／App／渠道／原单位／上海营业日比较入口，strict只接明确SUCCEEDED付款／退款行，来源hash与完整性仅声明。冻结56业务接口／旧迁移、原资金和权益逻辑不改。

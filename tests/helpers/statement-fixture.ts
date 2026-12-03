@@ -1,0 +1,20 @@
+import {join} from 'node:path';
+import {resultQueryFixture} from './result-query-fixture.js';
+import {newId,sha256,contentHash} from '../../src/shared/crypto.js';
+import {insertRow} from '../../src/db/database.js';
+import {buildServer} from '../../src/api/server.js';
+import {statementComparison} from '../../src/domain/statement-comparison.js';
+import {STATEMENT_COMPARISON,type StatementRequest,type StatementRow} from '../../src/shared/statement-comparison.js';
+import {merchantReference} from '../../src/platforms/http.js';
+import type {nativePostgres} from './native-postgres.js';
+export async function statementFixture(db:Awaited<ReturnType<typeof nativePostgres>>,root:string,unit='CNY_FEN'){
+ const f=await resultQueryFixture(db,root,1),secret=sha256('EXPLICIT_SYNTHETIC_OPERATOR_NOT_REAL_'+newId()),config={...f.config,P07_OPERATOR_TOKEN_HASH:sha256(secret)},app=await buildServer({...f.a,config}),provider=unit==='DOUYIN_DIAMOND'?'DOUYIN':'ALIPAY',contract=(await f.tx(t=>t.query<Record<string,unknown>>('SELECT c.* FROM p07.processing_contracts c JOIN p07.runs r ON r.contract_id=c.id WHERE r.id=$1',[f.run.run_id]))).rows[0]!,quote=(await f.tx(t=>t.query<Record<string,unknown>>('SELECT q.* FROM p07.quotes q JOIN p07.orders o ON o.quote_id=q.id WHERE o.contract_id=$1',[contract.id]))).rows[0]!;
+ const originals:{id:string;fact:string;amount:number}[]=[];
+ const addOrder=async(amount=123,appAlias=f.actor.appAlias)=>{const id=newId(),cid=newId(),qid=newId(),fact='synthetic-original-'+id;await f.tx(async t=>{await insertRow(t,'processing_contracts',{...contract,id:cid,version:originals.length+2,contract_sha256:contentHash({synthetic:'statement-contract',id})});await insertRow(t,'quotes',{...quote,id:qid,contract_id:cid,provider,amount_minor:amount,amount_unit:unit,quote_sha256:contentHash({synthetic:'statement-quote',id})});await insertRow(t,'orders',{id,owner_id:f.owner,contract_id:cid,quote_id:qid,provider,app_alias:appAlias,sku_id:'synthetic-statement-only',amount_minor:amount,amount_unit:unit,payment_status:'CONFIRMED',refund_status:'NONE',fulfillment_status:'FAILED'});await insertRow(t,'payment_ledger',{id:newId(),owner_id:f.owner,order_id:id,provider,provider_fact_key:fact,kind:'PAYMENT',amount_minor:amount,amount_unit:unit,fact_at:new Date('2026-12-02T12:00:00+08:00')});});const order={id,fact,amount};originals.push(order);return order;};const original=await addOrder();
+ const paymentRow=(order=original,row_id='payment-0'):StatementRow=>({row_id,status:'SUCCEEDED',kind:'PAYMENT',merchant_order_reference:merchantReference(order.id),merchant_refund_reference:null,provider_fact_key:order.fact,amount_minor:order.amount,amount_unit:unit as StatementRow['amount_unit'],occurred_at:'2026-12-02T12:00:00+08:00'});
+ const body=(rows:StatementRow[]=[paymentRow()]):StatementRequest=>({protocol:STATEMENT_COMPARISON,owner_id:f.owner,provider,app_alias:f.actor.appAlias,amount_unit:unit as StatementRequest['amount_unit'],business_date:'2026-12-02',timezone:'Asia/Shanghai',source_kind:'OPERATOR_NORMALIZED_OWNER_DAY',source_sha256:sha256('SYNTHETIC_NORMALIZED_NOT_A_PLATFORM_BILL'),declared_complete:true,confirm_readonly:true,rows});
+ const post=(input:unknown=body(),token=secret)=>app.inject({method:'POST',url:'/transport/v1/operator/statement-comparisons',headers:{authorization:'Bearer '+token},payload:input as object});
+ const compare=(input:StatementRequest=body())=>f.tx(async t=>{await t.query('SET TRANSACTION READ ONLY');return statementComparison(t,input);});
+ const financialSnapshot=()=>f.tx(async t=>{const tables=['orders','payment_ledger','refunds','entitlement_grants','jobs','operations','audit_events','idempotency_records','platform_events'];const result:Record<string,unknown>={};for(const table of tables)result[table]=(await t.query('SELECT to_jsonb(x) row FROM p07.'+table+' x ORDER BY id')).rows.map(x=>x.row);return contentHash(result);});
+ const cleanup=async()=>{await app.close();await f.cleanup();};return {...f,app,config,secret,provider,unit,original,originals,addOrder,paymentRow,body,post,compare,financialSnapshot,cleanup};
+}
