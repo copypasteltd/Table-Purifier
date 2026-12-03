@@ -44,6 +44,17 @@
 
 [部署说明 / Deployment guide](docs/deployment/README.md) · [核验记录 / Verification](docs/deployment/verification-2026-10-31.json)
 
+## 0.1.0 — 2026-12-03 正式源码与构建Release / Formal source and build release
+
+- 按用户明确要求发布v0.1.0，新增标签触发的完整检查／双端构建／安全打包与正式Release流程，GitHub Actions固定Action提交、构建和发布权限分开。
+  Publishes v0.1.0 at the user’s explicit request with tag-triggered full verification/native builds, bounded packaging and formal release publication. Actions are commit-pinned and build/publish permissions are separated.
+- 四类下载包绑定同一Git提交，包内逐文件摘要和全附件SHA-256校验；先核对全部资产后从草稿转正式，不包含运行数据／私有配置／依赖目录。
+  Four asset packages bind one commit with per-file manifests and full SHA-256 checksums; all uploaded assets are verified before the release becomes public. Runtime data, private configuration and dependency directories are excluded.
+- 本地全量52文件／698测试与全部构建通过；首次数据库表数断言67→70不符的失败保留，精确更新并核新增表RLS后重跑通过。11项Python、2383项冻结资料和2904项文档／媒体校验通过。
+  Full local validation passes 698 tests across 52 files and all builds. The earlier 67-versus-70 table inventory failure remains recorded; the exact count and new evidence-table RLS checks were verified before rerunning. Python/frozen/document checks pass.
+- 详细安装、实际验证及已知缺口见[版本说明](<docs/releases/v0.1.0.md>)。本次不恢复功能开发、不部署、不提审或启售，历史R023暂停证据和未完成外部验收保持原状态。
+  Setup, actual validation and gaps are documented in the release notes. Functional development remains paused; no deployment, platform submission or sales are authorized, and historical checkpoint evidence remains unchanged.
+
 ## Unreleased / 待发布
 
 ### 2026-12-03 — R023暂停阶段快照 / Paused work checkpoint

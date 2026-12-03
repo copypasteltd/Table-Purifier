@@ -1,0 +1,137 @@
+{
+  "protocol": "P07-RELEASE-VALIDATION-1",
+  "version": "v0.1.0",
+  "requested_release_type": "FORMAL_CODE_AND_BUILD_DISTRIBUTION",
+  "baseline_commit": "f9c544f5a12a43e19275f0b1db417540b8ed5f6b",
+  "functional_development": "PAUSED",
+  "production_admitted": false,
+  "sales_enabled": false,
+  "local_validation": {
+    "status": "PASS",
+    "test_files": 52,
+    "tests_passed": 698,
+    "tests_failed": 0,
+    "tests_skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "actual_run_results": [
+      {
+        "phase": "check",
+        "started_at": "2026-12-03T01:51:30.505Z",
+        "finished_at": "2026-12-03T02:10:25.111Z",
+        "exit_code": 0,
+        "signal": null
+      },
+      {
+        "phase": "native-build",
+        "started_at": "2026-12-03T02:10:25.117Z",
+        "finished_at": "2026-12-03T02:10:29.743Z",
+        "exit_code": 0,
+        "signal": null
+      }
+    ],
+    "native_targets": [
+      {
+        "provider": "ALIPAY",
+        "pages": 18,
+        "components": 32,
+        "bytes": 1112907
+      },
+      {
+        "provider": "DOUYIN",
+        "pages": 18,
+        "components": 32,
+        "bytes": 1119714
+      }
+    ],
+    "python_document_tests": 11,
+    "frozen_static_checks_passed": 2383,
+    "frozen_static_checks_failed": 0,
+    "documentation_checks_passed": 2904,
+    "documentation_checks_failed": 0,
+    "host_sha256": "3fd111e5ab3a52094e3eed67891670e3eede3fe4431b0b042a052b26269657c4",
+    "project_owned_test_browser_processes_observed": 0
+  },
+  "earlier_failure": {
+    "status": "FAILED_FIXED_MIGRATION_INVENTORY_ASSERTION",
+    "test_files": 52,
+    "tests_passed": 697,
+    "tests_failed": 1,
+    "exit_code": 1,
+    "reason": "R023 forward migration adds statement_reports, statement_discrepancies and statement_triage_events; existing database inventory assertion expected 67 rather than actual 70. Updated exact expected count to 70 and verified all three new tables have ENABLE/FORCE RLS. No product logic, permission gate, timeout or other test expectation was relaxed."
+  },
+  "release_tool_verification": {
+    "tracked_source_files_scanned": 1655,
+    "unsafe_source_or_secret_candidates": 0,
+    "archive_selfcheck": {
+      "status": "PASS",
+      "archives": 4,
+      "unsafe_paths_rejected": 7,
+      "corrupt_checksum_rejected": true,
+      "corrupt_zip_rejected": true
+    },
+    "publisher_mock": {
+      "status": "PASS",
+      "scope": "SYNTHETIC_FETCH_NO_REAL_GITHUB_WRITE",
+      "scenarios": [
+        "all six verified assets uploaded then formal publication",
+        "wrong tag stops before draft creation",
+        "bad upload digest keeps release unpublished"
+      ]
+    },
+    "remote_dependencies": "ALL_FIVE_PINNED_PYTHON_VERSIONS_AVAILABLE",
+    "action_refs": "PINNED_VERIFIED_COMMIT_IDS",
+    "publisher_syntax": "PASS",
+    "package_cli": "PASS"
+  },
+  "release_assets": [
+    "ciyuan-shixu-v0.1.0-source.zip",
+    "ciyuan-shixu-v0.1.0-backend.zip",
+    "ciyuan-shixu-v0.1.0-mini-alipay.zip",
+    "ciyuan-shixu-v0.1.0-mini-douyin.zip",
+    "release-manifest.json",
+    "SHA256SUMS.txt"
+  ],
+  "remote_publication": {
+    "state": "EXECUTED_BY_TAG_WORKFLOW_AFTER_THIS_COMMIT",
+    "workflow": ".github/workflows/release.yml",
+    "expected_tag": "v0.1.0",
+    "required_final_draft": false,
+    "required_final_prerelease": false,
+    "required_asset_count": 6,
+    "exact_source_commit_and_asset_digests_in": "release-manifest.json",
+    "run_url": "https://github.com/copypasteltd/Table-Purifier/actions/workflows/release.yml",
+    "release_url": "https://github.com/copypasteltd/Table-Purifier/releases/tag/v0.1.0",
+    "no_remote_success_claimed_by_this_prepublication_record": true
+  },
+  "source_files": [
+    {
+      "path": ".github/workflows/release.yml",
+      "bytes": 3068,
+      "sha256": "acbd52453c50d34d8377ef7db0e4a69b32ea4ccc42ab7d6ecef11440fd578ae4"
+    },
+    {
+      "path": "scripts/release-package.py",
+      "bytes": 12047,
+      "sha256": "905c1f09e50dca381db0d49e59e83b9be202c23df478f44b60fdb577f6747679"
+    },
+    {
+      "path": "scripts/publish-release.mjs",
+      "bytes": 6217,
+      "sha256": "cebafe7363534ec2a027fea56b4aae03d4456ae9f38507ff89aa9918fd24c613"
+    },
+    {
+      "path": "tests/integration/database.test.ts",
+      "bytes": 8373,
+      "sha256": "e9ead76c38ddc28de7b585d413ecc5fa79085e9f8531da0253861d32b0fbcdf6"
+    }
+  ],
+  "acceptance_limits": [
+    "Source/build release is not application deployment, platform submission, charging or full product acceptance.",
+    "Real dedicated Codex semantics, platform login/payment/refund/fulfillment, native devices, original bill provenance, operator compensation, full privacy/financial retention and exhaustive production failure/load acceptance remain open.",
+    "Historical R023 paused checkpoint keeps its original NOT_RUN claims; this release record adds later full local checks without rewriting that earlier evidence."
+  ],
+  "ui_media_changed": false,
+  "historical_baselines_modified": false
+}

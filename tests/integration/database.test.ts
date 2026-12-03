@@ -21,7 +21,10 @@ describe('real PostgreSQL schema and isolation',()=>{
     expect((await db.admin.query('SHOW server_encoding')).rows[0].server_encoding).toBe('UTF8');
     expect((await db.admin.query("SELECT '资料成表😀'::text AS sample")).rows[0].sample).toBe('资料成表😀');
     expect(await migrate(db.adminUrl,join(PROJECT_ROOT,'migrations'))).toEqual([]);
-    expect(Number((await db.admin.query("SELECT count(*) FROM pg_tables WHERE schemaname='p07'")).rows[0].count)).toBe(67);
+    expect(Number((await db.admin.query("SELECT count(*) FROM pg_tables WHERE schemaname='p07'")).rows[0].count)).toBe(70);
+    const evidence=(await db.admin.query("SELECT c.relname,c.relrowsecurity,c.relforcerowsecurity FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace WHERE n.nspname='p07' AND c.relname=ANY($1::text[]) ORDER BY c.relname",[['statement_reports','statement_discrepancies','statement_triage_events']])).rows;
+    expect(evidence.map(r=>r.relname)).toEqual(['statement_discrepancies','statement_reports','statement_triage_events']);
+    expect(evidence.every(r=>r.relrowsecurity&&r.relforcerowsecurity)).toBe(true);
   });
   it('application and worker roles cannot bypass RLS, and owner context does not leak between requests',async()=>{
     await db.app.assertApplicationRole();await db.worker.assertApplicationRole();

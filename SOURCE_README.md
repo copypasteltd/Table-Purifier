@@ -10,6 +10,10 @@
 
 当前仓库主入口为 [中文 README](README.md)、[English README](README.en.md) 和 [文档导航](docs/README.md)。原根目录 README、AGENTS 按原字节留存在 [仓库入口历史快照](docs/背景/仓库入口更新前-2026-10-28/snapshot-manifest.json)，冻结清单不改写。具体源码核验见 [验证与交付记录](docs/实施/验证与交付记录.md)，本轮媒体与 Git 交付见 [仓库整理验证](docs/repository-verification.md)。不要把静态 PASS、夹具或浏览器文档预览当作真实模型、支付、设备验收。
 
+## 正式源码与构建版本 v0.1.0
+
+用户已明确授权本次GitHub Release发布；[下载与说明](<docs/releases/v0.1.0.md>)提供完整source、backend编译包和两端原生工程，逐文件／附件摘要绑定同一提交。本文早期“未发布”和12项迁移描述保留原开发时点；当前发布包含27项迁移，正式代码发布不等于生产／模型／资金／真机验收，功能开发继续暂停。
+
 ## 源码目录
 
 | 路径 | 内容 |
