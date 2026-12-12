@@ -1,6 +1,8 @@
 import {scheduleOriginalRefundQuery} from '../platforms/refund-polling.js';
 import {scheduleOriginalPaymentQuery} from '../platforms/payment-polling.js';
 import {approvedIssueReview} from '../domain/issue-review-service.js';
+import {checkSourceSnapshot,sourceSnapshot} from '../domain/source-events.js';
+import {assertIndependentEvents,assertEventReadings} from '../validation/source-events.js';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { Database,Transaction } from '../db/database.js';
 import { one,insertRow } from '../db/database.js';
@@ -119,7 +121,7 @@ export class WorkerEngine {
       else if(job.kind==='BATCH'||job.kind==='REPAIR'){
        const sourceIds=new Set(context.sources.filter(s=>s.role==='SOURCE').map(s=>s.id));
        const units=output.units.filter(u=>sourceIds.has(u.source_id));
-       invariant(saved&&contentHash(saved.units.filter(u=>sourceIds.has(u.source_id)).map(u=>({id:u.unit_id,hash:u.sha256})))===contentHash(units.map(u=>({id:u.unit_id,hash:u.sha256}))),
+       invariant(saved&&contentHash(saved.units.filter(u=>sourceIds.has(u.source_id)).map(u=>({id:u.unit_id,source_id:u.source_id,hash:u.sha256})))===contentHash(units.map(u=>({id:u.unit_id,source_id:u.source_id,hash:u.sha256}))),
         'SOURCE_ANALYSIS_CHANGED','批量处理的资料计量与确认时不同。',422);
        const decisions=(context.control.confirmed_decisions??[]) as ConfirmedDecision[];
        assertConfirmedDecisions(this.contracts,output.data,decisions,units);
@@ -137,6 +139,7 @@ export class WorkerEngine {
          await this.finishTurn(job,context,context.checkpoint!.elapsed_ms);await this.done(job);return;}
         const remapped=freshCandidate(this.contracts,output.data,approved);
        const validated=validateResult(this.contracts,context.binding!.content,units,remapped.candidate,remapped.userValues,context.plan!.estimated_records);
+       assertIndependentEvents(context.sources,validated);
        const receipt=await this.publisher.prepare(job,context.session,context.run!,context.contract!,context.plan!,context.binding!,validated,context.attemptId,context.executionSnapshot.model);
        await this.publisher.publish(job,context.session,context.run!,context.contract!,context.binding!,context.sources,receipt,async tx=>{invariant(context.hostBudget,'COMPUTE_BUDGET_EXCEEDED','缺少原Host发布预算。',429);
          await settleHostBudget(tx,job,context.hostBudget,true);await this.completeRepair(tx,context);});
@@ -198,7 +201,8 @@ export class WorkerEngine {
     'JOB_PHASE_INVALID','任务阶段已改变。',409);
    const set=task?.current_source_set_id?await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id):null;
    const sources=set?(await tx.query<SourceRow>(`SELECT s.* FROM p07.source_set_items i JOIN p07.source_files s ON s.id=i.source_id AND s.owner_id=i.owner_id
-    WHERE i.source_set_id=$1 AND i.included ORDER BY i.ordinal`,[set.id])).rows:[];
+    WHERE i.source_set_id=$1 AND i.included AND i.role=s.role AND i.source_sha256=s.content_sha256 ORDER BY i.ordinal`,[set.id])).rows:[];
+   if(task&&set)checkSourceSnapshot(set,sources,task.id,session.id);
    const run=batch?await get<RunRow>(tx,'runs',job.run_id!,true):null;
    const contract=run?await get<ContractRow>(tx,'processing_contracts',run.contract_id):null;
    const plan=contract?await get<PlanRow>(tx,'execution_plans',contract.confirmed_plan_id):task&&set?
@@ -216,6 +220,8 @@ export class WorkerEngine {
     }
    const attemptId=replay?.attempt_id??newId(),turnId=replay?.turn_id??newId();let permit:Context['permit'],computeMs:number|undefined;
    if(run&&contract&&plan){
+    invariant(set&&contract.source_set_id===set.id&&plan.source_set_id===set.id&&plan.source_set_sha256===set.content_sha256,
+     'SOURCE_SNAPSHOT_MISMATCH','实付方案与当前来源范围不符。',409);
     const budgetRoot=contract.budget_contract_id??contract.id;
     const rootContract=await get<ContractRow>(tx,'processing_contracts',budgetRoot,true);
     assertSameExecution(contract.runtime_snapshot,executionSnapshot);
@@ -265,6 +271,8 @@ export class WorkerEngine {
    }
    const review=task?await approvedIssueReview(tx,task.id,session.id):null;
    const control={analysis_scope:'FULL_SUBMITTED_SCOPE',mode:task?.mode??null,goal:task?.goal??null,
+    ...(sources.some(s=>s.duplicate_of)?{independent_events:{sources:sourceSnapshot(sources.filter(s=>s.role==='SOURCE')).map(({source_id,duplicate_relation})=>({source_id,duplicate_relation:duplicate_relation??null})),
+     instruction:'Each INDEPENDENT_EVENT is an explicit separate occurrence. Read each source_id fully. Do not collapse equal bytes or mix separate occurrences in one record. Preserve field evidence for each occurrence. Never invent distinguishing values or suppress identity conflicts.'}}:{}),
     schema:task?.standard_definition??null,source_set_sha256:set?.content_sha256??null,limits:contract?.budget_snapshot??BUDGET,runtime_snapshot:executionSnapshot,confirmed_decisions:confirmedDecisions,confirmed_issue_review:review?{protocol:'P07-ISSUE-REVIEW-CONTROL-1',request:review.request,original_scope:review.scope,original_issue_resolved:false,may_change_facts:false,may_relax_rules:false,requires_full_reanalysis:true}:null,
     revision_note:confirmedDecisions.length?'父结果是本次新提交资料；保留父记录的候选本地标识以匹配用户决定，Host 发布时重新编号。原件已清理，仅能分析本次实际输入。':null};
    if(!replay)await insertRow(tx,'agent_turns',{id:turnId,owner_id:job.owner_id,session_id:session.id,ordinal,job_id:job.id,attempt_id:attemptId,fence:job.fence,
@@ -285,6 +293,7 @@ export class WorkerEngine {
  }));}
  private async analysis(job:Job,ctx:Context,out:AgentOutput){
   const factIds=new Set(ctx.sources.filter(s=>s.role==='SOURCE').map(s=>s.id));const units=out.units.filter(u=>factIds.has(u.source_id));
+  assertEventReadings(ctx.sources,units);
   const requested=ctx.revision?.requested_schema;
   const analysis=validateAnalysis(this.contracts,out.data,units,requested??(job.kind==='ADJUST'?null:ctx.task!.standard_definition));
   const contentRef=`sessions/${ctx.session.id}/control/plan-${job.id}-${job.fence}.json`;

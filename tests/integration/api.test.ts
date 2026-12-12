@@ -140,6 +140,31 @@ it('queries same-upload receipts, renews with an idempotent original grant and p
  const listed=await app.inject({url:'/transport/v1/tasks/'+taskId+'/uploads',headers:headers()});expect(listed.statusCode,listed.body).toBe(200);expect(listed.json().data.complete).toBe(true);expect(listed.json().data.items.some((row:{upload_id:string})=>row.upload_id===id)).toBe(false);
 });
 
+it('requires API06 explicit confirmation, replays the new occurrence and recovers only its ID',async()=>{
+ const auth=(key=newId())=>({...headers(key),authorization:'Bearer '+otherToken});
+ const created=await app.inject({method:'POST',url:'/v1/p07/agent-sessions',headers:auth(),payload:{client_request_id:newId(),skill_release_id:skill.releaseId}});
+ expect(created.statusCode,created.body).toBe(200);const session=created.json().data.session_id;
+ // This test supplies the preload receipt rather than running a worker. Retire exactly its own synthetic bootstrap.
+ const consumed=await db.admin.query("UPDATE p07.jobs SET status='DONE' WHERE kind='BOOTSTRAP' AND owner_id=$1 AND payload->>'session_id'=$2 AND status='READY'",[other,session]);
+ expect(consumed.rowCount).toBe(1);
+ await db.admin.query("UPDATE p07.agent_sessions SET status='READY_FOR_INPUT',preload_receipt=$2 WHERE id=$1",[session,
+  {bootstrap_completed:true,host_composition_verified:true,loaded_file_count:skill.fileCount,skill_manifest_sha256:skill.manifestHash,context_sha256:skill.contextHash}]);
+ const task=(await app.inject({method:'POST',url:'/v1/p07/tasks',headers:auth(),payload:{agent_session_id:session,mode:'DISCOVER',client_request_id:newId()}})).json().data;
+ const path='/v1/p07/tasks/'+task.task_id+'/sources';
+ const post=(payload:object,key=newId())=>app.inject({method:'POST',url:path,headers:auth(key),payload});
+ const text='合成报名：两场活动',original=(await post({role:'SOURCE',text,expected_task_version:task.version})).json().data;
+ const source=original.received_source,relation={protocol:'P07-SOURCE-EVENT-1',kind:'INDEPENDENT_EVENT',original_source_id:source.source_id,expected_sha256:source.sha256,confirm:true};
+ const body={role:'SOURCE',source_id:source.source_id,expected_task_version:original.task_version,duplicate_relation:relation};
+ for(const invalid of [{...body,source_id:undefined,text},{...body,duplicate_relation:{...relation,confirm:false}},
+   {...body,duplicate_relation:{...relation,confirm:undefined}},{...body,duplicate_relation:{...relation,extra:true}}])expect((await post(invalid)).statusCode).toBe(400);
+ const key=newId(),[a,b]=await Promise.all([post(body,key),post(body,key)]);expect(a.statusCode,a.body).toBe(200);expect(b.json().data).toEqual(a.json().data);
+ const second=a.json().data.received_source;expect(second.source_id).not.toBe(source.source_id);expect(second.duplicate_relation).toEqual({protocol:relation.protocol,kind:relation.kind,original_source_id:source.source_id});
+ expect((await post({...body,expected_task_version:original.task_version+1},key)).json().error.code).toBe('IDEMPOTENCY_CONFLICT');
+ const receipt=await app.inject({url:'/transport/v1/request-recovery/'+key+'?method=POST&path='+encodeURIComponent(path)+'&intent_sha256='+intentDigest('POST',path,body,key),headers:auth()});
+ expect(receipt.json().data).toMatchObject({status:'COMMITTED',references:{task_id:task.task_id,source_id:second.source_id,session_id:session}});
+ expect(receipt.body).not.toContain(text);expect(receipt.body).not.toContain(source.sha256);
+ const view=await app.inject({url:'/v1/p07/tasks/'+task.task_id,headers:auth()});expect(view.json().data.sources).toEqual([source,second]);
+});
 it('reports a migration hash mismatch as unready without disclosing database details',async()=>{
  const saved=(await db.admin.query('SELECT name,sha256 FROM p07_meta.migrations ORDER BY name LIMIT 1')).rows[0];
  try{await db.admin.query('UPDATE p07_meta.migrations SET sha256=$2 WHERE name=$1',[saved.name,'0'.repeat(64)]);

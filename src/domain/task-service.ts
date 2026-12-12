@@ -13,6 +13,7 @@ import { contentHash,hmac,newId,opaquePayload,sha256 } from '../shared/crypto.js
 import { assertVersion,invariant,notFound } from '../shared/errors.js';
 import { assertReadyInput } from '../shared/lifecycle.js';
 import {assertInputBudget} from './input-budget.js';
+import {additionalSource,assertTextQuota,checkSourceSnapshot,pendingSource,sourceSnapshot,verifyOriginal} from './source-events.js';
 import { LocalStore } from '../storage/local-store.js';
 import {assertSameExecution,frozenComputeLimit,readExecutionSnapshot,type ExecutionSnapshot} from '../shared/execution.js';
 import { action,BUDGET,EMPTY_COVERAGE,get,iso,operationView,planView,sessionView,sourceView,
@@ -97,7 +98,7 @@ export class TaskService {
     JOIN p07.source_files s ON s.id=l.source_id AND s.owner_id=l.owner_id WHERE l.task_id=$1 AND l.removed_at IS NULL ORDER BY l.ordinal,l.id`,[taskId])).rows;}
   async newSourceSet(tx:Transaction,actor:Actor,task:TaskRow):Promise<SourceSetRow>{
     const sources=await this.sources(tx,task.id);const previous=task.current_source_set_id?await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id):null;
-    const summary=sources.map((s,index)=>({source_id:s.id,role:s.role,sha256:s.content_sha256,bytes:s.byte_count,ordinal:index}));
+    const summary=sourceSnapshot(sources);
     const id=newId(),version=(previous?.version??0)+1,hash=contentHash(summary);
     await insertRow(tx,'source_sets',{id,owner_id:actor.owner,task_id:task.id,version,content_sha256:hash,unitizer_version:'p07-agent-tools-1',scope_summary:{sources:summary}});
     for(const [index,s] of sources.entries())await insertRow(tx,'source_set_items',{id:newId(),owner_id:actor.owner,source_set_id:id,source_id:s.id,
@@ -107,27 +108,44 @@ export class TaskService {
     // Input edits invalidate confirmation. ANALYZE is scheduled explicitly by preflight, never by a file upload.
     return {id,task_id:task.id,version,content_sha256:hash,scope_summary:{sources:summary}};
   }
-  async addSource(tx:Transaction,actor:Actor,id:string,body:Body<'06'>){
-    const {task,session}=await this.editable(tx,id,body.expected_task_version);let source:SourceRow;
-    if(body.text!==undefined){
-      invariant(Array.from(body.text).length<=50_000,'LIMIT_EXCEEDED','文字不得超过五万字。',413);
-      const budget=await one<{n:number;bytes:number;points:number}>(tx,`SELECT count(*) FILTER(WHERE role='SOURCE')::integer n,coalesce(sum(byte_count),0)::bigint bytes,
-        coalesce(sum(coalesce((measurement->>'text_codepoints')::bigint,0)),0)::bigint points FROM p07.source_files WHERE session_id=$1 AND deleted_at IS NULL`,[session.id]);
-      invariant(budget&&budget.n<10&&budget.bytes+Buffer.byteLength(body.text)<=50_000_000&&budget.points+Array.from(body.text).length<=50_000,
-        'LIMIT_EXCEEDED','本次会话的资料或文字预算已用完，请关闭后新建会话。',413);
-      await assertInputBudget(tx,session.id,task.id,'SOURCE',Buffer.byteLength(body.text));
-      const sourceId=newId(),data=Buffer.from(body.text),key=`sessions/${session.id}/inputs/source/${sourceId}.txt`;
+  async addSource(tx:Transaction,actor:Actor,id:string,body:Body<'06'>):Promise<Schema['Data06']>{
+    const {task,session}=await this.editable(tx,id,body.expected_task_version);
+    invariant(session.task_id===id&&session.owner_id===actor.owner&&session.cleanup_status==='NOT_REQUESTED'&&
+      (session.idle_expires_at?.getTime()??Infinity)>Date.now(),'SESSION_EXPIRED','原会话已到期或正在清理。',409);
+    const existing=await this.sources(tx,id);
+    const reuse=async(original:SourceRow)=>{
+      const current=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);
+      checkSourceSnapshot(current,existing,id,session.id);
+      await verifyOriginal(this.store,original);
+      return {source_set_version:current.version,task_version:task.version,received_source:sourceView(original),reused_existing:true};
+    };
+    let source:SourceRow;
+    if(body.duplicate_relation!==undefined){
+      source=await additionalSource(tx,this.store,actor,task,session,existing,body);
+    }else if(body.text!==undefined){
+      const data=Buffer.from(body.text),digest=sha256(data);
+      const same=existing.find(s=>s.role==='SOURCE'&&s.content_sha256===digest&&s.byte_count===data.length);
+      if(same)return reuse(same);
+      invariant(!await pendingSource(tx,id,digest,data.length),'UPLOADS_UNRESOLVED','相同资料正在上传，请先核对原上传。',409);
+      const points=Array.from(body.text).length;
+      await assertTextQuota(tx,session.id,points);
+      await assertInputBudget(tx,session.id,id,'SOURCE',data.length);
+      const sourceId=newId(),key='sessions/'+session.id+'/inputs/source/'+sourceId+'.txt';
       await this.store.write(key,data);
       await insertRow(tx,'source_files',{id:sourceId,owner_id:actor.owner,session_id:session.id,role:'SOURCE',kind:'TEXT',display_name:'粘贴资料.txt',
-        media_type:'text/plain',byte_count:data.length,content_sha256:sha256(data),object_key:key,status:'RECEIVED',expires_at:session.idle_expires_at,measurement:{text_codepoints:Array.from(body.text).length}});
+        media_type:'text/plain',byte_count:data.length,content_sha256:digest,object_key:key,status:'RECEIVED',expires_at:session.idle_expires_at,measurement:{text_codepoints:points}});
       source=await get(tx,'source_files',sourceId);
-    }else source=await get(tx,'source_files',body.source_id!);
-    invariant(source.session_id===session.id&&source.role==='SOURCE'&&source.deleted_at===null,'SOURCE_SCOPE_MISMATCH','资料不属于本次会话。',403);
-    const existing=await this.sources(tx,id);
-    invariant(!existing.some(s=>s.content_sha256===source.content_sha256&&s.role==='SOURCE'),'DUPLICATE_SOURCE','此资料已添加，无需重复提交。');
-    invariant(existing.filter(s=>s.role==='SOURCE').length<10&&existing.reduce((a,s)=>a+s.byte_count,0)+source.byte_count<=50_000_000,
-      'LIMIT_EXCEEDED','本次资料数量或总大小超过限制。',413);
-    await insertRow(tx,'task_source_links',{id:newId(),owner_id:actor.owner,task_id:id,source_id:source.id,role:'SOURCE',ordinal:existing.length});
+    }else{
+      source=await get<SourceRow>(tx,'source_files',body.source_id!);
+      invariant(source.session_id===session.id&&source.role==='SOURCE'&&!source.deleted_at,'SOURCE_SCOPE_MISMATCH','资料不属于本次会话。',403);
+      if(existing.some(s=>s.id===source.id))return reuse(source);
+      invariant(!await one(tx,'SELECT id FROM p07.task_source_links WHERE task_id=$1 AND source_id=$2 AND removed_at IS NOT NULL',[id,source.id]),
+        'UPLOAD_SCOPE_REMOVED','已经明确移除此资料，请重新提交。',409);
+      invariant(!existing.some(s=>s.role==='SOURCE'&&s.content_sha256===source.content_sha256),'DUPLICATE_SOURCE','清单中已有相同资料。若是另一笔业务，请在原资料上选择另计一次。');
+      await verifyOriginal(this.store,source);
+    }
+    const next=await one<{ordinal:number}>(tx,"SELECT coalesce(max(ordinal)+1,0)::integer ordinal FROM p07.task_source_links WHERE task_id=$1 AND role='SOURCE'",[id]);
+    await insertRow(tx,'task_source_links',{id:newId(),owner_id:actor.owner,task_id:id,source_id:source.id,role:'SOURCE',ordinal:next!.ordinal});
     const set=await this.newSourceSet(tx,actor,task);const updated=await get<TaskRow>(tx,'tasks',id);
     return {source_set_version:set.version,task_version:updated.version,received_source:sourceView(source)};
   }
@@ -174,6 +192,7 @@ export class TaskService {
     const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);
     assertVersion(set.version,body.source_set_version,'source_set_version');assertVersion(task.goal_version,body.goal_version,'goal_version');
     const sources=await this.sources(tx,id);invariant(sources.some(s=>s.role==='SOURCE'),'SOURCE_REQUIRED','请先提交需要整理的资料。',400);
+    checkSourceSnapshot(set,sources,id,session.id);
     invariant(task.mode!=='PROVIDED'||task.standard_definition||task.standard_reference,'STANDARD_REQUIRED','请提供规范表或改用推荐规范模式。',400);
     invariant(session.adjustment_rounds<readExecutionSnapshot(session.versions.runtime).adjustment_rounds,'ANALYSIS_BUDGET_EXCEEDED','已达到本次会话的分析调整次数。',429);
     const op=await operation(tx,actor.owner,'ANALYZE',id);
@@ -261,7 +280,8 @@ export class TaskService {
     assertVersion(task.version,body.expected_versions.task_version,'task_version');assertVersion(task.goal_version,body.expected_versions.goal_version,'goal_version');
     const set=await get<SourceSetRow>(tx,'source_sets',task.current_source_set_id!);assertVersion(set.version,body.expected_versions.source_set_version,'source_set_version');
     const plan=await get<PlanRow>(tx,'execution_plans',body.plan_id,true),binding=await get<BindingRow>(tx,'schema_bindings',body.binding_id);
-    invariant(plan.id===task.current_plan_id&&plan.task_id===id&&plan.status==='DRAFT'&&plan.plan_sha256===body.plan_hash
+    checkSourceSnapshot(set,await this.sources(tx,id),id,session.id);
+    invariant(plan.id===task.current_plan_id&&plan.task_id===id&&plan.status==='DRAFT'&&plan.plan_sha256===body.plan_hash&&plan.source_set_sha256===set.content_sha256
       &&plan.source_set_id===set.id&&plan.binding_id===binding.id&&binding.source_set_id===set.id&&binding.goal_version===task.goal_version,
     'PLAN_STALE','资料、规范或方案已经变化，请重新确认。');assertVersion(plan.version,body.plan_version,'plan_version');
     const consent=await one(tx,`SELECT c.id FROM p07.consents c JOIN p07.privacy_policies p ON p.id=c.policy_id

@@ -1,6 +1,7 @@
 import { state,api,refreshTask,restore,remember,queryRecords,clearDraft,readPlan,orderContext,resultSchema,prepareRework,businessTransport,deletionReference,rememberDeletion,authenticate,reauthenticate,pendingRecovery,recoveryView,recoverOriginal,acknowledgeRecovery,uploadQueueView,refreshUploads,readUploadReceipt,matchingUpload,transferOriginalUpload,resumeOriginalUpload,finishOriginalUpload,abandonOriginalUpload } from './client.js';
 import { environment,navigate,confirm,uuid,chooseImage,chooseOffice,fileBytes,pay,fetchFile,openFile,copyFileLink,provider } from './platform.js';
 import { sha256 } from './sha256.js';
+import {eventRows,eventReview,eventBody,checkEventReceipt} from './source-events.js';
 import config from '../config.generated.json';
 import { titles } from './pages.generated.js';
 import { clone,fieldTypes,comparators,editorView,schemaPatch,ruleFromForm,calculationModes,calculationOps,valueDependencies,valueRuleFromForm } from './schema-editor.js';
@@ -28,13 +29,14 @@ function values(record,schema){return record.fields.map(f=>({id:f.field_id,label
 function recordView(record,schema){const fields=values(record,schema);return {...record,values:fields,keyValues:fields.slice(0,5),moreFields:fields.length>5};}
 export function createPage(page){return {
  data:{page,brand,title:titles[page],loading:false,error:'',notice:'',authRequired:false,recovery:null,conflictVersions:'',canCheckout:false,canRun:false,canRefund:false,refundSummary:null,orderRecovery:null,tradeUnavailable:false,phase:'',ready:false,mode:'DISCOVER',goal:'',text:'',instruction:'',name:'',value:'',note:'',category:'资料整理问题',supportAccess:false,
-  scopedIssue:false,reviewRuleOpen:false,reviewContext:null,reviewText:'',reviewPreview:null,reviewAcknowledged:false,bulkOpen:false,bulkOptions:[],bulkOption:null,bulkAction:'',bulkValue:'',bulkPreview:null,bulkAcknowledged:false,queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',searchFieldsOpen:false,recordSearchFields:[],queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordDispositions,matchedRecords:null,selectedColumns:0,selectedColumnLabels:'',templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
+  scopedIssue:false,reviewRuleOpen:false,reviewContext:null,reviewText:'',reviewPreview:null,reviewAcknowledged:false,bulkOpen:false,bulkOptions:[],bulkOption:null,bulkAction:'',bulkValue:'',bulkPreview:null,bulkAcknowledged:false,queryText:'',queryDisposition:'ALL',querySearchField:null,querySearchLabel:'全部字段',searchFieldsOpen:false,recordSearchFields:[],queryApplied:null,queryReceipt:null,queryDirty:false,recordColumnsOpen:false,recordColumnDraft:[],recordColumnViews:[],recordDispositions,matchedRecords:null,selectedColumns:0,selectedColumnLabels:'',templateHistory:null,historyRows:[],historyCursor:null,historyTemplateId:'',privateVersion:null,privateFieldOpen:'',privateGlobalsOpen:false,privateApplied:false,privateName:'',uploadItems:[],eventChoice:null,sources:[],homeSources:[],sourceCount:0,fields:[],fieldCards:[],previewColumns:[],previewRows:[],records:[],issues:[],files:[],tasks:[],templates:[],orders:[],nextCursor:null,selectedAction:'',selectedEvidence:'',filter:'',policy:null,quote:null,order:null,run:null,task:null,session:null,plan:null,proposal:null,evidence:null,decisionPreview:null,deletion:null,capability:null,
   counts:null,bindingId:null,contractId:null,consentId:null,primaryFiles:[],additionalFiles:[],moreFiles:false,expandedRecord:'',environment:environment(),canChooseOffice:!!config[provider].approvedOfficePicker,
   change:null,changeAcknowledged:false,expandedChange:'',revisionGoal:'',revisionGoalDirty:false,draft:null,ruleViews:[],calculationViews:[],roundingSummary:'',fieldTypes,comparators,calculationModes,calculationOps,calcTarget:'',calcLeft:'',calcRight:'',calcGuard:'',calcMode:'DERIVE',calcOp:'FIELD',calcReason:'',calcConstant:'',calcGuardValue:'',calcMissingText:'',calculationOpen:false,ruleKind:'COMPARE',ruleField:'',ruleTarget:'',ruleComparator:'GE',ruleValue:'',templateEdit:false,reworkReady:false},
  onLoad(query={}){this.route=query;this.scopeOwner=state.accountId;this.pendingKeys={};this.visible=true;this.localFile=null;},
  onShow(){this.visible=true;this.perform(async()=>{if(!state.session&&page!=='MP17'&&page!=='MP18')await restore();await this.refresh();});},
- onHide(){this.visible=false;clearTimeout(this.poller);clearIssueReviewPreview(this);clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
- onUnload(){this.visible=false;clearTimeout(this.poller);this.localFile=null;clearIssueReviewPreview(this);clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
+ clearEvent(){this.sourceReview=null;if(this.data.eventChoice)this.setData({eventChoice:null});},
+ onHide(){this.clearEvent();this.visible=false;clearTimeout(this.poller);clearIssueReviewPreview(this);clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
+ onUnload(){this.clearEvent();this.visible=false;clearTimeout(this.poller);this.localFile=null;clearIssueReviewPreview(this);clearBulkPreview(this);this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;},
  async perform(fn){if(this.data.loading)return;this.setData({loading:true,error:''});try{await fn();}
    catch(e){if(['ISSUE_REVIEW_SCOPE_STALE','ISSUE_REVIEW_PREVIEW_STALE','REWORK_SESSION_REQUIRED'].includes(e.code))clearIssueReviewPreview(this);if(['DECISION_SCOPE_STALE','DECISION_PREVIEW_STALE','REWORK_SESSION_REQUIRED'].includes(e.code))clearBulkPreview(this);if(['MP08','MP09','MP10'].includes(page)&&[401,403,404,410].includes(e.httpStatus)){this.reviewKey=null;clearIssueReviewPreview(this);this.setData({reviewContext:null,reviewText:''});this.issueKey=null;this.issueRecordEpoch=(this.issueRecordEpoch??0)+1;resetRecordQuery(this);this.setData({issue:null,issues:[],issueFacts:[],issueRecordTitle:'',issueRecordSubtitle:'',issueRecordAvailable:false,excerpts:[],decisionPreview:null});}this.setData({error:e.message??'操作未完成，请重试。',authRequired:!!state.authRequired,conflictVersions:e.currentVersions?Object.entries(e.currentVersions).map(([k,v])=>k+'：'+v).join('；'):this.data.conflictVersions,...(e.requestId?{notice:'请求编号：'+e.requestId}:{})});}
 
@@ -56,6 +58,7 @@ export function createPage(page){return {
   if(!state.task){const goal=state.draftGoal??this.data.goal;state.task=await this.write('create-task','/tasks',{mode:this.data.mode,client_request_id:this.key('task-request'),agent_session_id:state.session.session_id,...(goal?{optional_goal:goal}:{})});state.draftGoal='';remember();}return refreshTask();},
  async readOriginalRecovery(){this.setData({orderRecovery:null,canCheckout:false,canRun:false});if(state.order)this.setData({orderRecovery:originalOrderRecovery(await businessTransport('/orders/'+state.order.order_id+'/recovery'),state.order.order_id)});},
  async refresh(){
+   this.clearEvent();
    if(page==='MP16')this.setData({canRefund:false,refundSummary:null,canCheckout:false,canRun:false});
    await authenticate();
    if(this.scopeOwner&&this.scopeOwner!==state.accountId){this.reviewKey=null;this.reviewEpoch=(this.reviewEpoch??0)+1;this.route={};this.pendingKeys={};this.editorKey=null;this.originalSchema=null;this.localFile=null;this.lastDownload=null;this.issueKey=null;this.schemaRun=null;this.recordQueryKey=null;this.recordQueryEpoch=(this.recordQueryEpoch??0)+1;
@@ -75,7 +78,7 @@ export function createPage(page){return {
    if(state.task&&['MP01','MP02','MP03'].includes(page))this.setData({uploadItems:await refreshUploads()});
   if(state.correction&&!state.task)this.setData({mode:'PROVIDED',notice:'这是原单纠错的新会话。请重传需要核对的原始资料，分析确认后再提交限时售后审核；审核通过前不收取第二次费用。'});
   const env=environment();if(!state.capability||['MP04','MP16'].includes(page))state.capability=await api('/capabilities?'+Object.entries(env).map(([k,v])=>k+'='+encodeURIComponent(v)).join('&'),'GET',null,null,true);
-  const sources=(state.task?.sources??[]).map(sourceView),homeSources=sources.filter(s=>s.role!=='TEMPLATE');
+  const sources=eventRows((state.task?.sources??[]).map(sourceView),state.correction),homeSources=sources.filter(s=>s.role!=='TEMPLATE');
   this.setData({session:state.session,task:state.task,sources,homeSources:homeSources.slice(0,3),sourceCount:homeSources.length,goal:state.task?.goal??state.draftGoal??'',ready:!!writable(),mode:state.task?.mode??state.draftMode??this.data.mode,
    phase:STATUS[state.session?.status]??'先新建会话，准备好后再添加资料。',capability:state.capability});
   if(page==='MP03'){
@@ -133,6 +136,24 @@ export function createPage(page){return {
  async act(action,id){
   const recoveryActions=['reauthorize','recover-original','cancel-original','acknowledge-recovery','refresh'];
   if(!recoveryActions.includes(action)&&pendingRecovery())throw new Error('请先核对上次提交的原动作，当前不会清除草稿或再次提交。');
+  if(action==='confirm-event'){
+   const review=this.sourceReview;this.clearEvent();
+   if(page!=='MP02'||!this.visible||!review||this.scopeOwner!==state.accountId||id!==review.sourceId)throw new Error('请在当前资料下重新确认。');
+   const body=eventBody(review,eventReview(state,this.data.task,id));
+   const receipt=await this.write('event-'+id+'-'+review.version,'/tasks/'+review.taskId+'/sources',body);
+   if(!this.visible||state.accountId!==review.owner||state.task?.task_id!==review.taskId||state.session?.session_id!==review.sessionId)return;
+   state.proposal=null;state.confirmation=null;state.quote=null;
+   await this.refresh();checkEventReceipt(review,receipt);
+   if(!state.task?.sources?.some(s=>s.source_id===receipt.received_source.source_id&&s.duplicate_relation?.original_source_id===id))throw new Error('资料范围已变化，请先核对清单。');
+   this.setData({notice:'已另计一次。各次业务将分别分析，不会自动扣费。'});return;
+  }
+  this.clearEvent();
+  if(action==='cancel-event')return;
+  if(action==='review-event'){
+   if(page!=='MP02'||!this.visible||this.scopeOwner!==state.accountId)throw new Error('请先刷新当前资料清单。');
+   const review=eventReview(state,this.data.task,id);this.sourceReview=review;
+   this.setData({eventChoice:{id,count:review.count,next:review.next},notice:''});return;
+  }
    if(await issueReviewAction.call(this,action,id))return;
    if(await bulkDecisionAction.call(this,action,id))return;
    if(await recordQueryAction.call(this,action,id))return;
@@ -210,7 +231,8 @@ export function createPage(page){return {
   }
   if(action==='add-text'){
    const task=await this.ensureTask();if(!this.data.text.trim())throw new Error('请先粘贴需要整理的文字。');
-   await this.write('add-text','/tasks/'+task.task_id+'/sources',{role:'SOURCE',text:this.data.text,expected_task_version:task.version});this.setData({text:'',notice:'文字资料已接收。'});await this.refresh();return;
+   const added=await this.write('add-text','/tasks/'+task.task_id+'/sources',{role:'SOURCE',text:this.data.text,expected_task_version:task.version});
+    this.setData({text:'',notice:added.reused_existing?'清单中已有相同内容，未重复添加。若代表另一笔业务，请在该资料下选择“另计一次”。':'文字资料已接收。'});await this.refresh();return;
   }
   if(action==='add-image'||action==='add-office'||action==='add-template'){
    if(!state.capability?.flags[action==='add-template'?'template_input':'file_input'])throw new Error('当前平台构建尚未开放文件入口，可先粘贴文字。');
@@ -220,6 +242,21 @@ export function createPage(page){return {
    const png=bytes[0]===137&&bytes[1]===80,jpeg=bytes[0]===255&&bytes[1]===216,pdf=bytes[0]===37&&bytes[1]===80,zip=bytes[0]===80&&bytes[1]===75;
    const ext=selected.name.toLowerCase().split('.').pop(),mime=png?'image/png':jpeg?'image/jpeg':pdf?'application/pdf':zip&&ext==='docx'?'application/vnd.openxmlformats-officedocument.wordprocessingml.document':zip?'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet':ext==='csv'?'text/csv':'text/plain';
     await refreshUploads();const digest=sha256(bytes),existing=matchingUpload(role,bytes.length,digest);
+    const same=role==='SOURCE'&&task.sources.find(s=>s.role==='SOURCE'&&s.status==='RECEIVED'&&s.sha256===digest&&s.bytes===bytes.length);
+    if(same){
+     if(existing){
+      const receipt=await readUploadReceipt(existing.upload_id);
+      if(receipt.status!=='COMPLETED'||!receipt.linked||receipt.source_id!==same.source_id)throw new Error('原上传未核实，请先检查文件回执。');
+     }else{
+      // A paste or a surviving independent occurrence has no active transfer. Recheck its bytes on the Host.
+      const receipt=await this.write('reuse-'+same.source_id+'-'+task.version,'/tasks/'+task.task_id+'/sources',
+       {role:'SOURCE',source_id:same.source_id,expected_task_version:task.version});
+      if(!receipt.reused_existing||receipt.task_version!==task.version||receipt.received_source?.source_id!==same.source_id||receipt.received_source.sha256!==digest)throw new Error('没有核实原资料，请刷新清单。');
+     }
+     await this.refresh();
+     if(state.task?.task_id!==task.task_id||!state.task.sources.some(s=>s.source_id===same.source_id&&s.sha256===digest))throw new Error('当前资料范围已变化，请核对清单。');
+     this.setData({notice:'已核对清单中的相同资料，没有再上传。若代表另一笔业务，请在原资料下选择“另计一次”。'});return;
+    }
     if(existing){const receipt=await readUploadReceipt(existing.upload_id);
      if(receipt.can_resume){if(!await confirm('找到同一文件的原上传','沿用原upload续传，不创建第二个上传。服务器会核对大小和摘要。','继续原上传'))return;await resumeOriginalUpload(existing.upload_id,selected.path,bytes.length,digest);await finishOriginalUpload(existing.upload_id);}
      else if(receipt.status==='RECEIVED'||receipt.status==='COMPLETED')await finishOriginalUpload(existing.upload_id);

@@ -236,8 +236,8 @@
     },
     {
       "path": "miniapp/src/controller.js",
-      "bytes": 58058,
-      "sha256": "86e1433977883cea32c1d36ff8bca478af97165bea19b06c0a9766a29370ea9c"
+      "bytes": 61265,
+      "sha256": "39d04ab504ae00228b537f3b6b94e2c27749d7e1417678f72a2cd13d3c8167d5"
     },
     {
       "path": "miniapp/src/issue-review-actions.js",
@@ -276,8 +276,8 @@
     },
     {
       "path": "miniapp/src/pages/MP02.xml",
-      "bytes": 1672,
-      "sha256": "059ae5b4caf946763bc67b8a677bd148501c453ba0725872080a41dda3b6bd14"
+      "bytes": 2606,
+      "sha256": "4b74f0c2ebbf1101084d14aa709bee66ef122d6ac79f8ceb6d367677b06e0480"
     },
     {
       "path": "miniapp/src/pages/MP03.xml",
@@ -423,6 +423,11 @@
       "path": "miniapp/src/sha256.js",
       "bytes": 1785,
       "sha256": "26fad845a7a516766d73ebda085bdf26c4e35eeee6dbe2c59924da40135c3e28"
+    },
+    {
+      "path": "miniapp/src/source-events.js",
+      "bytes": 2855,
+      "sha256": "bf7174f96f861e3dda5b18b65141488a5cc4811ad33bf2c9f855727b32d92be0"
     },
     {
       "path": "miniapp/src/theme.css",
@@ -1143,8 +1148,8 @@
     },
     {
       "path": "pages/MP02/index.axml",
-      "bytes": 4324,
-      "sha256": "64953a46727a1fa624095fe2cdffbf19a7761a27fd36b81634c7110ebb4bf74c"
+      "bytes": 5258,
+      "sha256": "bb29723503c3690125f42ca63b4dd7f65a04ff4289bd3b85a5f5d0d94b81f308"
     },
     {
       "path": "pages/MP02/index.acss",
@@ -1473,8 +1478,8 @@
     },
     {
       "path": "common/controller.js",
-      "bytes": 232741,
-      "sha256": "ea10d9ceec6fcc469483a3c229e36ecb529e22375abc30b9088448ac17b3197f"
+      "bytes": 240847,
+      "sha256": "d1ffb9c7fe2914495d1854641524825aa6347d323c877aa2af36e4270b61472f"
     },
     {
       "path": "app.js",

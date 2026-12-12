@@ -1,0 +1,374 @@
+{
+  "protocol": "P07-CONTINUOUS-BUILD-ROUND-1",
+  "round": "R024",
+  "date": "2026-12-13",
+  "baseline": "6073d1a2cac926642a16d1d49c5b8388c9bccb5d",
+  "phase": "IN_PROGRESS",
+  "scope": "G18_EXPLICIT_WHOLE_SOURCE_INDEPENDENT_EVENT_REUSE_AND_SEPARATE_FIELD_EVIDENCE",
+  "checks": [
+    {
+      "command": "initial upload recovery and API integration fixtures",
+      "status": "FAILED_TEST_JOB_ISOLATION",
+      "exit_code": 1,
+      "passed": 21,
+      "failed": 1,
+      "reason": "The additional synthetic owner still had its BOOTSTRAP queued after manually setting the session to READY. The existing account-deletion test claimed that bootstrap instead of DELETION. Only the matching owner/session READY bootstrap is now retired when simulating preload. The original deletion assertion is unchanged."
+    },
+    {
+      "command": "npm test -- tests/integration/api.test.ts",
+      "status": "PASS_AFTER_FIX",
+      "exit_code": 0,
+      "passed": 7
+    },
+    {
+      "command": "native PostgreSQL task lifecycle, simulated analysis/adjustment and platform correction",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 4
+    },
+    {
+      "command": "source event validation and original-upload native client suites",
+      "status": "PASS",
+      "exit_code": 0,
+      "passed": 32
+    },
+    {
+      "command": "npm run check && npm run build:miniapps",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-86aac481793044b1",
+      "phases": [
+        {
+          "phase": "check",
+          "started_at": "2026-12-12T18:50:11.037Z",
+          "finished_at": "2026-12-12T19:14:47.421Z",
+          "exit_code": 0,
+          "signal": null
+        },
+        {
+          "phase": "native-build",
+          "started_at": "2026-12-12T19:14:47.422Z",
+          "finished_at": "2026-12-12T19:15:03.726Z",
+          "exit_code": 0,
+          "signal": null
+        }
+      ],
+      "builds": [
+        {
+          "provider": "ALIPAY",
+          "directory": "src\\mini-alipay",
+          "pages": 18,
+          "components": 32,
+          "bytes": 1122110,
+          "status": "SOURCE_BUILT_NOT_DEVICE_VERIFIED"
+        },
+        {
+          "provider": "DOUYIN",
+          "directory": "src\\mini-douyin",
+          "pages": 18,
+          "components": 32,
+          "bytes": 1128926,
+          "status": "SOURCE_BUILT_NOT_DEVICE_VERIFIED"
+        }
+      ],
+      "test_files": 53,
+      "passed": 718,
+      "failed": 0,
+      "skipped": 0
+    },
+    {
+      "command": "npm run design:audit && npm run docs:capture && npm run docs:media",
+      "status": "PASS_FINAL_SOURCE",
+      "job_id": "bash-f329a076ee41497c",
+      "exit_code": 0,
+      "browser_errors": 0,
+      "captured_screenshots": 38,
+      "closed_contexts": true
+    },
+    {
+      "command": "Python document tests; frozen baseline; docs:verify; compiled smoke; cleanup",
+      "status": "PASS",
+      "python_tests": 11,
+      "frozen_checks": 2386,
+      "documentation_checks": 2953,
+      "links": 394,
+      "compiled": {
+        "scope": "COMPILED_MODULE_READ_ONLY_NO_MODEL_OR_DATABASE",
+        "host_sha256": "146f81001472c0b9d47deebb383de575bf7215de4d0cad228e70c0f61e80efed",
+        "project_root_matches": true
+      },
+      "processes": {
+        "scope": "PROJECT_COMMAND_PATH_PROCESS_CHECK_ONLY",
+        "task_processes": []
+      }
+    }
+  ],
+  "implementation": {
+    "protocol": "P07-SOURCE-EVENT-1",
+    "operation": "API06",
+    "new_migrations": [
+      "0028_independent_source_events.sql"
+    ],
+    "new_database_tables": 0,
+    "confirmation": "Attached source ID, original_source_id, expected_sha256, expected_task_version and explicit confirm=true; no implicit new event on duplicate input.",
+    "recovery": "Existing idempotent responses are replayed. A committed source recovery references the new source_id. A reselected file must pass original receipt or source readback.",
+    "guard": "Source snapshot includes the relationship. Rechecks apply to analysis, plan confirmation, batch/repair unit IDs and source IDs. Each declared occurrence needs its own field evidence in delivery and resumed publication.",
+    "verification_domain": "54 cyclic orderings for group sizes 2..10 plus missing read, missing field evidence, mixed occurrences, identity conflict and removal. No inference about semantic accuracy."
+  },
+  "mapping": {
+    "requirements": 42,
+    "tasks": 66,
+    "original_mapping_differences": 0,
+    "requirements_touched": [
+      "P07-F02",
+      "P07-F11",
+      "P07-F34"
+    ],
+    "tasks_touched": [
+      "DEV-F02",
+      "DEV-F11",
+      "DEV-F34"
+    ],
+    "local_case_scope": [
+      "DEVTEST-AC02-03",
+      "DEVTEST-AC11-02",
+      "DEVTEST-AC11-03",
+      "DEVTEST-AC34-02"
+    ],
+    "full_case_acceptance": false,
+    "gaps": {
+      "local_verified": 5,
+      "partial": 23,
+      "open": 9
+    },
+    "external_open": 15
+  },
+  "source_files": [
+    {
+      "path": "assets/implementation/contracts/schema-extension.v1.json",
+      "bytes": 39268,
+      "sha256": "680f2a2117a419929f5d6562d74efa4c04f74dd226b4e51d9945fc427bf66d5f"
+    },
+    {
+      "path": "docs/preview/client.js",
+      "bytes": 22452,
+      "sha256": "57c5d7b854839549ff35e94940265e2f7be1f8c08930d87a3ad753164163588c"
+    },
+    {
+      "path": "miniapp/src/controller.js",
+      "bytes": 61265,
+      "sha256": "39d04ab504ae00228b537f3b6b94e2c27749d7e1417678f72a2cd13d3c8167d5"
+    },
+    {
+      "path": "miniapp/src/pages/MP02.xml",
+      "bytes": 2606,
+      "sha256": "4b74f0c2ebbf1101084d14aa709bee66ef122d6ac79f8ceb6d367677b06e0480"
+    },
+    {
+      "path": "scripts/audit-miniapp-design.mjs",
+      "bytes": 45978,
+      "sha256": "657805c22427187372e1c56e1714af2a1815c3dbaa35990669c4419b32884ea2"
+    },
+    {
+      "path": "scripts/capture-docs.mjs",
+      "bytes": 19853,
+      "sha256": "7f1806a27c99b620d6aa53b51d20eb5a2d43c346fa668d228c7feb9e97afed7b"
+    },
+    {
+      "path": "scripts/verify-repository-docs.mjs",
+      "bytes": 23919,
+      "sha256": "f33bd4459161b080fe13afc90005dc398a03014f3e9a3ed64fe27a45c271ebf9"
+    },
+    {
+      "path": "src/agent/tools.ts",
+      "bytes": 7764,
+      "sha256": "65b8c370c61036767dd3c8c43c13e25834eb983108d7df7577247798292557a8"
+    },
+    {
+      "path": "src/domain/models.ts",
+      "bytes": 8240,
+      "sha256": "afb25609ba07a0fba31ec96406fae74f32d3f04e541744792d6265a8af46d151"
+    },
+    {
+      "path": "src/domain/task-service.ts",
+      "bytes": 39427,
+      "sha256": "4990c67290eeddfd6c03ae245bcbe791584748a6508e103016d05fa95a844a9d"
+    },
+    {
+      "path": "src/domain/upload-service.ts",
+      "bytes": 13825,
+      "sha256": "8af94be7eb83c41e6573629a87bc4c3d107f387978d19a246ece584724e2c98f"
+    },
+    {
+      "path": "src/mini-alipay/common/controller.js",
+      "bytes": 240847,
+      "sha256": "d1ffb9c7fe2914495d1854641524825aa6347d323c877aa2af36e4270b61472f"
+    },
+    {
+      "path": "src/mini-alipay/pages/MP02/index.axml",
+      "bytes": 5258,
+      "sha256": "bb29723503c3690125f42ca63b4dd7f65a04ff4289bd3b85a5f5d0d94b81f308"
+    },
+    {
+      "path": "src/mini-alipay/source-manifest.json",
+      "bytes": 54961,
+      "sha256": "f61b3b036e00386e35b3c18437dedfb5a93cb07e78338787ff06f361e945e992"
+    },
+    {
+      "path": "src/mini-douyin/common/controller.js",
+      "bytes": 240847,
+      "sha256": "9ecf2d538f5aad613e06117b6b9a121ac1b2a447f6f6760e3ff690bf83bc526d"
+    },
+    {
+      "path": "src/mini-douyin/pages/MP02/index.ttml",
+      "bytes": 5317,
+      "sha256": "157aa67937da2cf5d13e9fe72d66950a8d0fccdad59c457fddf2f0cc9b072308"
+    },
+    {
+      "path": "src/mini-douyin/source-manifest.json",
+      "bytes": 54964,
+      "sha256": "c820306a214d741e62dab770383e487f1d5dc4b9bd7c26ee116f2ffb86eb0a92"
+    },
+    {
+      "path": "src/shared/execution.ts",
+      "bytes": 6989,
+      "sha256": "8cb7070e8b4f1e5b667b23cfa9dd875660dfdac53f1fe2ddd96b9f883399fc51"
+    },
+    {
+      "path": "src/shared/generated/contracts.d.ts",
+      "bytes": 305219,
+      "sha256": "bd7cba7467fee63e7d44f2a8709b869ca1d742397606a56cbe064ae629ecb33c"
+    },
+    {
+      "path": "src/shared/request-recovery.ts",
+      "bytes": 3381,
+      "sha256": "6d98da3d8488027a437e7c8b9edc2864a87ceb9e2a773f381aea6b97d7f5692e"
+    },
+    {
+      "path": "src/shared/schema-contract.ts",
+      "bytes": 7036,
+      "sha256": "176db1e7e1ac7dbf216187ff28cca838b474dc9922854bfd6d8063f8095b4c8b"
+    },
+    {
+      "path": "src/worker/engine.ts",
+      "bytes": 56321,
+      "sha256": "9120d16ae881f803f137693bdafffa55e0c8e83268242b3420ef9903bbbaef59"
+    },
+    {
+      "path": "src/worker/publication.ts",
+      "bytes": 13261,
+      "sha256": "f9d218c42d77f07b06848da29346475df075cba57952d413108418b26f8a67bf"
+    },
+    {
+      "path": "tests/integration/api.test.ts",
+      "bytes": 27528,
+      "sha256": "04994f74acaf23a035ecd7ae768b08ec1b947a0c78001086c1077fc2ab4544ae"
+    },
+    {
+      "path": "tests/integration/task-workflow.test.ts",
+      "bytes": 45202,
+      "sha256": "bb5ae380d2aab105210c5e03c0b0763c675ebbcdb5bfd600c447402ddd440854"
+    },
+    {
+      "path": "tests/integration/upload-recovery.test.ts",
+      "bytes": 22517,
+      "sha256": "d9e8c2889b974165662947871509228545e4bed754848e87e5e859d177328da7"
+    },
+    {
+      "path": "tests/unit/upload-recovery-client.test.ts",
+      "bytes": 17625,
+      "sha256": "6dc30be3252f270fd6a3d593b96569ca0466c8c09a79261544000ebebce6e181"
+    },
+    {
+      "path": "migrations/0028_independent_source_events.sql",
+      "bytes": 1859,
+      "sha256": "088bf5ecd55f205c6fe945d57c0b85cb3c982481f7671ec923cd149937176605"
+    },
+    {
+      "path": "miniapp/src/source-events.js",
+      "bytes": 2855,
+      "sha256": "bf7174f96f861e3dda5b18b65141488a5cc4811ad33bf2c9f855727b32d92be0"
+    },
+    {
+      "path": "src/domain/source-events.ts",
+      "bytes": 5109,
+      "sha256": "b860d2f6df885724bee4b5d1c50a39ce8240345189aa53a46aaac3cc8c5f316c"
+    },
+    {
+      "path": "src/shared/source-event.ts",
+      "bytes": 1198,
+      "sha256": "a8807ab127ac8f18822b69fb05f34c98203ab47badc69003e1b559614e9c3ff7"
+    },
+    {
+      "path": "src/validation/source-events.ts",
+      "bytes": 1902,
+      "sha256": "2349e6254cf975ec318032ce07ec710da0c5644d2a8bbb3c3af3485bb7edfd05"
+    },
+    {
+      "path": "tests/unit/source-events.test.ts",
+      "bytes": 7428,
+      "sha256": "a5f18db4d10ae10982f2d3d6114db8d5b23d0244c387a876dcf2e7b821593809"
+    }
+  ],
+  "media": {
+    "design": {
+      "path": "docs/实施/验证记录/ui-design-fidelity-2026-12-13-R024.json",
+      "bytes": 235712,
+      "sha256": "1855099c817c3286e0a486277dd2241d00465937f7cb67061b134134503566d3"
+    },
+    "layouts": 362,
+    "interactions": 266,
+    "failures": 0,
+    "scope": "Actual native source with the user-approved brand overlay in documentation browser adapters; synthetic data; text scaling is simulated. Native devices, keyboard, dark mode and Ubuntu are NOT_RUN.",
+    "artifacts": [
+      {
+        "path": "docs/media/capture-receipt.json",
+        "bytes": 23127,
+        "sha256": "2af7bbf4e2cf3e6f5574d357f9009849f44de7d47a8ce9552c45fc88bd07e6d4"
+      },
+      {
+        "path": "docs/media/manifest.json",
+        "bytes": 48141,
+        "sha256": "807ea3e8bdb9676df660bfca3ecc259cce9e07b8a51f1e09d1de3c8bfce01e0b"
+      }
+    ],
+    "total_files": 110,
+    "video_seconds": 158.68,
+    "synthetic_only": true
+  },
+  "development_tool_failures": [
+    "The shell inherited an incomplete GIT_CONFIG_COUNT. Git operations unset only that malformed process-local count. No global Git configuration was changed."
+  ],
+  "remaining": [
+    "No automatic consolidation of unlinked duplicate uploads created by older versions.",
+    "Semantic split, merge and non-use decisions remain separate from explicit whole-source occurrence declarations.",
+    "Go-live permissions, payment, platform support, dedicated model, real devices, resilience and privacy/financial retention require independent evidence."
+  ],
+  "not_run": [
+    "live model or platform funds",
+    "native device acceptance",
+    "remote deployment",
+    "production disaster recovery",
+    "platform submission"
+  ],
+  "frozen_baselines_changed": false,
+  "sales_enabled": false,
+  "production_admitted": false,
+  "full_goal_complete": false,
+  "final_verification": {
+    "status": "LOCAL_G18_VERIFIED",
+    "test_files": 53,
+    "passed": 718,
+    "failed": 0,
+    "skipped": 0,
+    "typecheck_exit": 0,
+    "backend_build_exit": 0,
+    "native_build_exit": 0,
+    "source_identities": 33,
+    "host_sha256": "146f81001472c0b9d47deebb383de575bf7215de4d0cad228e70c0f61e80efed",
+    "owned_processes_observed": 0,
+    "ui_or_media_changed": true,
+    "docs_checks": 2953,
+    "python_tests": 11,
+    "frozen_checks": 2386
+  }
+}

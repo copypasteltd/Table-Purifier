@@ -60,6 +60,10 @@ MP09原无字段问题增加“提出范围复核”，MP10区分规则、同键
 
 [最终收据](<验证记录/ui-design-fidelity-2026-12-03-R018.json>)344布局／242交互涵盖三类入口、完整影响、规则展开、等待就绪、取消和新流程跳转，新增[规则复核](<../media/design-review/MP10-alipay-review-record_rule.png>)、[整批复核](<../media/design-review/MP10-douyin-review-batch_count.png>)等6张图与媒体仅为同源码合成预览。真机／输入法／辅助功能、真实再加工及全规模接受仍待验，旧收据保持。
 
+## 2026-12-13 R024 资料另计 / Independent occurrences
+
+MP02 沿用 B-C06 白底逐项列表。原资料下面的“另计一次”先展示份数变化和费用影响，“取消”不写入，“确认另计”才提交。新项标出原资料序号。窄屏核对确认区与分析按钮，375 px 核对另计后列表。两端在浏览器适配层通过 362 个布局场景和 266 项交互检查，含重贴、预览、取消、确认和单项移除。[支付宝](<../media/design-review/MP02-alipay-independent-event.png>) · [抖音](<../media/design-review/MP02-douyin-independent-event.png>) · [设计收据](<验证记录/ui-design-fidelity-2026-12-13-R024.json>)。仅合成资料，真机未验。
+
 ## 2026-12-03 R021多笔退款汇总 / Multi-refund overview
 
 MP16在原B组件中增加独立原单位退款摘要：已退／未决占额／剩余可退与各请求状态条数分开，部分success不标整单完成，未知仍保留占额；未实付显示待实付核对，矛盾显示待对账不猜余额。退款按钮服从原服务端action与合法摘要，刷新失败清旧许可，明确确认／取消仍分别处理。

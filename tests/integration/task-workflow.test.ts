@@ -228,6 +228,8 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
  const corrections=new CorrectionService(tasks,results,commerce),correctionSession=await tx(t=>corrections.prepare(t,actor,run.run_id,{client_request_id:newId(),skill_release_id:'synthetic-test-only'}));await fixtureReady(correctionSession.session_id);
  const correctionTask=await tx(t=>tasks.create(t,actor,{mode:'PROVIDED',client_request_id:newId(),agent_session_id:correctionSession.session_id}));
  const originalAgain=await tx(t=>tasks.addSource(t,actor,correctionTask.task_id,{role:'SOURCE',text:'张三\n李四',expected_task_version:correctionTask.version}));
+ await expect(tx(t=>tasks.addSource(t,actor,correctionTask.task_id,{role:'SOURCE',source_id:originalAgain.received_source.source_id,expected_task_version:originalAgain.task_version,
+  duplicate_relation:{protocol:'P07-SOURCE-EVENT-1',kind:'INDEPENDENT_EVENT',original_source_id:originalAgain.received_source.source_id,expected_sha256:originalAgain.received_source.sha256,confirm:true}}))).rejects.toMatchObject({code:'CORRECTION_REQUIRES_ORIGINALS'});
  await tx(t=>tasks.analyze(t,actor,correctionTask.task_id,{agent_session_id:correctionSession.session_id,source_set_version:originalAgain.source_set_version,goal_version:1}));
  const correctionPlan=newId(),correctionProposal=newId();
  await tx(async t=>{const current=(await t.query('SELECT * FROM p07.tasks WHERE id=$1',[correctionTask.task_id])).rows[0],set=(await t.query('SELECT * FROM p07.source_sets WHERE id=$1',[current.current_source_set_id])).rows[0];
@@ -265,16 +267,21 @@ it('enforces the entire unpaid analysis → confirmation → quote → verified 
 
 it('verifies completed bootstrap/analysis/adjustment checkpoints before resuming the exact original thread',async()=>{
  const init=await tx(t=>tasks.session(t,actor,{client_request_id:newId(),skill_release_id:'synthetic-test-only'}));
- const thread=newId(),calls:string[]=[],errors:unknown[]=[];let sourceUnit:SourceUnit|undefined;
+ const thread=newId(),calls:string[]=[],errors:unknown[]=[];const eventUnits:SourceUnit[]=[];
  const receipt={bootstrap_completed:true as const,host_composition_verified:true as const,loaded_file_count:9,skill_manifest_sha256:skillHash,context_sha256:execution.skill_context_sha256};
  const runtime:AgentRuntime={enabled:true,profileId:'synthetic-test-only',skill:{manifestHash:skillHash} as never,snapshot:async()=>execution,stop:async()=>{},run:async input=>{
   expect(input.threadId).toBe(calls.length?thread:null);if(input.threadId)await expect(input.onThread!(newId())).rejects.toMatchObject({code:'CHECKPOINT_THREAD_MISMATCH'});calls.push(input.phase);
   await tasks.store.prepareSession(input.sessionId);await input.onThread!(thread);
   await tasks.store.write('sessions/'+input.sessionId+'/session/codex/sessions/2026/12/01/rollout-'+thread+'.jsonl',Buffer.from(JSON.stringify({type:'session_meta',payload:{id:thread}})+'\n'));
   await tasks.store.write('sessions/'+input.sessionId+'/work/step-'+calls.length+'.txt',Buffer.from(input.phase));
-  if(input.phase!=='BOOTSTRAP'&&!sourceUnit){const source=input.sources.find(s=>s.role==='SOURCE')!;sourceUnit={unit_id:newId(),source_id:source.id,ordinal:0,kind:'TEXT_SPAN',text:'合成姓名',sha256:sha256('合成姓名'),readability:'READABLE',confidence:null,limitations:[],locator:{version:'P07-LOCATOR-1',kind:'TEXT_SPAN',page_or_ordinal:0,span:[0,4],bbox:null,path:null}};}
-  return {threadId:thread,units:sourceUnit?[sourceUnit]:[],receipt,isolationReceipt:{synthetic:true},usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},
-   data:input.phase==='BOOTSTRAP'?{protocol:'P07-BOOTSTRAP-1',ready:true}:{protocol:'P07-ANALYSIS-1',schema,suggestions:[],preview_records:[],evidence:[],unmapped_important:[],strategy_summary:'Explicit synthetic full-scope analysis.',estimated_records:1,limitations:[],coverage:[{unit_id:sourceUnit!.unit_id,disposition:'READ',reason:null}]}};
+  if(input.phase!=='BOOTSTRAP'){
+   expect(input.sources).toHaveLength(2);
+   expect(input.control.independent_events).toMatchObject({sources:[{source_id:input.sources[0]!.id,duplicate_relation:null},
+    {source_id:input.sources[1]!.id,duplicate_relation:{original_source_id:input.sources[0]!.id,kind:'INDEPENDENT_EVENT'}}]});
+   if(!eventUnits.length)for(const source of input.sources)eventUnits.push({unit_id:newId(),source_id:source.id,ordinal:0,kind:'TEXT_SPAN',text:'合成姓名',sha256:sha256('合成姓名'),readability:'READABLE',confidence:null,limitations:[],locator:{version:'P07-LOCATOR-1',kind:'TEXT_SPAN',page_or_ordinal:0,span:[0,4],bbox:null,path:null}});
+  }
+  return {threadId:thread,units:eventUnits,receipt,isolationReceipt:{synthetic:true},usage:{input_tokens:1,cached_input_tokens:0,cache_write_input_tokens:0,output_tokens:1,reasoning_output_tokens:0},
+   data:input.phase==='BOOTSTRAP'?{protocol:'P07-BOOTSTRAP-1',ready:true}:{protocol:'P07-ANALYSIS-1',schema,suggestions:[],preview_records:[],evidence:[],unmapped_important:[],strategy_summary:'Explicit synthetic full-scope analysis.',estimated_records:2,limitations:[],coverage:eventUnits.map(u=>({unit_id:u.unit_id,disposition:'READ',reason:null}))}};
  }};
  const engine=new WorkerEngine(db.worker,tasks.config,contracts,tasks.store,runtime,commerce,e=>{errors.push(e);});
  const bootstrap=await engine.claim('checkpoint-bootstrap');expect(bootstrap?.kind).toBe('BOOTSTRAP');await engine.process(bootstrap!,new AbortController().signal);expect(errors).toEqual([]);
@@ -282,15 +289,22 @@ it('verifies completed bootstrap/analysis/adjustment checkpoints before resuming
  const task=await tx(t=>tasks.create(t,actor,{mode:'DISCOVER',agent_session_id:init.session_id,client_request_id:newId()}));
  await tx(t=>insertRow(t,'consents',{id:newId(),owner_id:owner,policy_id:'bfe873aa-192a-43f6-8c64-673d04372700',scope:'PROCESS_DATA',action:'GRANT',effective_at:new Date()}));
  const source=await tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',text:'合成姓名',expected_task_version:task.version}));
- await tx(t=>tasks.analyze(t,actor,task.task_id,{agent_session_id:init.session_id,source_set_version:source.source_set_version,goal_version:task.goal_version}));
+ const separate=await tx(t=>tasks.addSource(t,actor,task.task_id,{role:'SOURCE',source_id:source.received_source.source_id,expected_task_version:source.task_version,
+  duplicate_relation:{protocol:'P07-SOURCE-EVENT-1',kind:'INDEPENDENT_EVENT',original_source_id:source.received_source.source_id,expected_sha256:source.received_source.sha256,confirm:true}}));
+ await expect(tx(t=>tasks.analyze(t,actor,task.task_id,{agent_session_id:init.session_id,source_set_version:source.source_set_version,goal_version:task.goal_version}))).rejects.toMatchObject({code:'VERSION_CONFLICT'});
+ await tx(t=>tasks.analyze(t,actor,task.task_id,{agent_session_id:init.session_id,source_set_version:separate.source_set_version,goal_version:task.goal_version}));
  const analyze=await engine.claim('checkpoint-analysis');expect(analyze?.kind).toBe('ANALYZE');await engine.process(analyze!,new AbortController().signal);expect(errors).toEqual([]);
  const proposal=await tx(t=>tasks.proposal(t,task.task_id));
+ expect(proposal.coverage).toMatchObject({confirmed_units:2,read_units:2});
  await tx(t=>tasks.revise(t,actor,task.task_id,{expected_proposal_version:proposal.version,instruction:'保留字段，复核全部资料。'}));
  const adjust=await engine.claim('checkpoint-adjust');expect(adjust?.kind).toBe('ADJUST');await engine.process(adjust!,new AbortController().signal);expect(errors).toEqual([]);
  expect(calls).toEqual(['BOOTSTRAP','ANALYZE','ADJUST']);
  expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(3);
  const session=await tx(t=>tasks.readSession(t,init.session_id));await tx(t=>tasks.closeSession(t,actor,init.session_id,{expected_version:session.version,reason:'Synthetic checkpoint lifecycle cleanup'}));
  const cleanup=await engine.claim('checkpoint-cleanup');expect(cleanup?.kind).toBe('CLEANUP');await engine.process(cleanup!,new AbortController().signal);
+ const purged=(await db.admin.query('SELECT id,status,duplicate_of,measurement FROM p07.source_files WHERE session_id=$1',[init.session_id])).rows;
+ expect(purged).toHaveLength(2);expect(purged.every(row=>row.status==='DELETED'&&Object.keys(row.measurement).length===0)).toBe(true);
+ expect(purged.find(row=>row.id===separate.received_source.source_id).duplicate_of).toBe(source.received_source.source_id);
  expect((await db.admin.query('SELECT count(*)::integer n FROM p07.agent_checkpoints WHERE session_id=$1',[init.session_id])).rows[0].n).toBe(0);
 });
 

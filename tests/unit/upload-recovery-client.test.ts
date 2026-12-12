@@ -5,13 +5,17 @@ import {newId,sha256} from '../../src/shared/crypto.js';
 import {PROJECT_ROOT} from '../../src/shared/config.js';
 const bundles=new Map<string,string>(),owner=newId(),other=newId(),session=newId(),task=newId();
 const config={apiBaseUrl:'https://upload-fixture.invalid',buildId:'test',skillReleaseId:'test',ALIPAY:{appAlias:'test'},DOUYIN:{appAlias:'test'}};
-beforeAll(async()=>{for(const provider of ['ALIPAY','DOUYIN']){const result=await build({stdin:{contents:"export * from './miniapp/src/client.js';export * from './miniapp/src/upload-queue.js';",resolveDir:PROJECT_ROOT},bundle:true,write:false,platform:'neutral',format:'cjs',target:'es2017',define:{__P07_PROVIDER__:JSON.stringify(provider)},plugins:[{name:'config',setup(b){b.onLoad({filter:/config\.generated\.json$/},()=>({contents:JSON.stringify(config),loader:'json'}));}}]});bundles.set(provider,result.outputFiles[0]!.text);}});
+beforeAll(async()=>{for(const provider of ['ALIPAY','DOUYIN']){const result=await build({stdin:{contents:"export * from './miniapp/src/client.js';export * from './miniapp/src/upload-queue.js';export {createPage} from './miniapp/src/controller.js';",resolveDir:PROJECT_ROOT},bundle:true,write:false,platform:'neutral',format:'cjs',target:'es2017',define:{__P07_PROVIDER__:JSON.stringify(provider)},plugins:[{name:'config',setup(b){b.onLoad({filter:/config\.generated\.json$/},()=>({contents:JSON.stringify(config),loader:'json'}));}}]});bundles.set(provider,result.outputFiles[0]!.text);}});
 function harness(provider:string){
  const storage=new Map<string,any>(),requests:any[]=[],rows=new Map<string,any>();let account=owner,mode='',uploads=0,issues=0,completes=0,links=0,renews=0,version=1,failStore=false;
  let unknown:any=null,release:(()=>void)|null=null;
  const reply=(p:any,data:any)=>p.success(provider==='ALIPAY'?{status:200,data:{data}}:{statusCode:200,data:{data}});
  const receipt=(row:any)=>({protocol:'P07-UPLOAD-RECEIPT-1',upload_id:row.id,task_id:task,session_id:session,role:row.role,status:row.status,expected_bytes:row.bytes,expected_sha256:row.sha256,mime:row.mime,source_id:row.source,linked:row.status==='COMPLETED'&&row.linked,removed:row.status==='COMPLETED'&&row.removed,editable:!['CLOSED','ABANDONED'].includes(row.status),can_resume:row.status==='ISSUED',can_complete:row.status==='RECEIVED',expires_at:new Date(Date.now()+300000).toISOString(),observed_at:new Date().toISOString()});
- const host:any={getSystemInfoSync:()=>({platform:'android',version:'test',SDKVersion:'test'}),getAuthCode:(p:any)=>p.success({authCode:'fixture'}),login:(p:any)=>p.success({code:'fixture'}),
+ const occurrences:any[]=[];
+ const sourceView=(row:any)=>({source_id:row.source,role:row.role,status:'RECEIVED',name:'PRIVATE_FILENAME.txt',bytes:row.bytes,sha256:row.sha256});
+ const host:any={chooseImage:(p:any)=>p.success({apFilePaths:['PRIVATE_PATH'],tempFilePaths:['PRIVATE_PATH']}),
+  getFileSystemManager:()=>({readFile:(p:any)=>p.success({data:Uint8Array.from(Buffer.from('originalfile')).buffer})}),
+  getSystemInfoSync:()=>({platform:'android',version:'test',SDKVersion:'test'}),getAuthCode:(p:any)=>p.success({authCode:'fixture'}),login:(p:any)=>p.success({code:'fixture'}),
   getStorageSync:(k:any)=>{const v=storage.get(typeof k==='string'?k:k.key);return provider==='ALIPAY'?{data:v}:v;},
   setStorageSync:(k:any,d:any)=>{const key=typeof k==='string'?k:k.key;if(failStore&&key.startsWith('p07-uploads-'))throw new Error('queue storage failed');storage.set(key,JSON.parse(JSON.stringify(typeof k==='string'?d:k.data)));},removeStorageSync:(k:any)=>storage.delete(typeof k==='string'?k:k.key),
   uploadFile(p:any){uploads++;const row=rows.get(p.url.split('/').at(-1))!;row.status='RECEIVED';const observed={upload_id:row.id,observed_bytes:row.bytes,observed_sha256:row.sha256};
@@ -22,7 +26,8 @@ function harness(provider:string){
    if(path.endsWith('/auth/platform-sessions'))return reply(p,{account_id:account,session_token:'a'.repeat(64),expires_at:new Date(Date.now()+3600000).toISOString()});
    if(path.endsWith('/auth/context'))return reply(p,{account_id:account,provider,app_alias:'test',status:'ACTIVE',process_consent_id:null});
    if(path.includes('/request-recovery/'))return reply(p,{protocol:'P07-REQUEST-RECOVERY-1',status:'COMMITTED',references:{upload_id:unknown.id,task_id:task,session_id:session},replay_allowed:false,cancel_supported:true,observed_at:new Date().toISOString()});
-   if(path==='/v1/p07/tasks/'+task)return reply(p,{task_id:task,agent_session_id:session,version,sources:[]});
+   if(path==='/v1/p07/tasks/'+task)return reply(p,{task_id:task,agent_session_id:session,version,source_set_version:version,
+    sources:[...[...rows.values()].filter(r=>r.linked&&!r.removed).map(sourceView),...occurrences]});
    if(path==='/v1/p07/agent-sessions/'+session)return reply(p,{session_id:session,version:1,status:'INPUT_RECEIVED'});
    if(path==='/transport/v1/tasks/'+task+'/uploads')return reply(p,{protocol:'P07-UPLOAD-LIST-1',task_id:task,items:[...rows.values()].filter(r=>r.status!=='ABANDONED').map(receipt),complete:true});
    if(path.endsWith('/upload-sessions')){issues++;const id=newId(),row={id,...p.data,status:'ISSUED',source:null,linked:false,removed:false};rows.set(id,row);return reply(p,{upload_id:id,method:'POST',limited_upload_target:config.apiBaseUrl+'/transport/v1/uploads/'+id,upload_token:'PRIVATE_UPLOAD_TOKEN',expires_at:new Date(Date.now()+300000).toISOString(),limits:{bytes:row.bytes,sha256:row.sha256,mime:row.mime}});}
@@ -30,6 +35,12 @@ function harness(provider:string){
    if(path.endsWith('/resume')){renews++;const row=rows.get(path.split('/').at(-2)!)!;return reply(p,{upload_id:row.id,method:'POST',limited_upload_target:config.apiBaseUrl+'/transport/v1/uploads/'+row.id,upload_token:'PRIVATE_RENEWED_TOKEN',expires_at:new Date(Date.now()+300000).toISOString(),limits:{bytes:row.bytes,sha256:row.sha256,mime:row.mime}});}
    if(path.endsWith('/abandon')){const row=rows.get(path.split('/').at(-2)!)!;row.status='ABANDONED';return reply(p,{upload_id:row.id,status:'ABANDONED'});}
    if(path.endsWith('/complete')){completes++;const row=rows.get(path.split('/').at(-2)!)!;row.status='COMPLETED';row.source??=newId();if(mode==='lost-complete'){unknown=row;mode='';p.fail({});return;}return reply(p,{source_id:row.source,role:row.role,status:'RECEIVED',bytes:row.bytes,sha256:row.sha256});}
+   if(path.endsWith('/sources')&&p.data.duplicate_relation){
+    const relation=p.data.duplicate_relation,original=[...rows.values()].find(r=>r.source===p.data.source_id&&r.linked);
+    if(!original||!relation.confirm||relation.expected_sha256!==original.sha256||p.data.expected_task_version!==version)throw new Error('Stale fixture request');
+    const event={...sourceView(original),source_id:newId(),duplicate_relation:{protocol:relation.protocol,kind:relation.kind,original_source_id:original.source}};
+    occurrences.push(event);version++;return reply(p,{received_source:event,task_version:version,source_set_version:version});
+   }
    if(path.endsWith('/sources')||path.endsWith('/standard')){links++;const row=[...rows.values()].find(r=>r.source===(p.data.source_id??p.data.template_source_id))!;row.linked=true;version++;if(mode==='lost-link'){unknown=row;mode='';p.fail({});return;}return reply(p,{task_version:version,source_set_version:version});}
    throw new Error('Unexpected fixture route '+path);
   }};
@@ -39,6 +50,37 @@ function harness(provider:string){
  return {setup,load,issue,storage,rows,requests,receipt,setMode:(v:string)=>{mode=v;},setAccount:(v:string)=>{account=v;},setStoreFail:(v:boolean)=>{failStore=v;},release:()=>release?.(),counts:()=>({uploads,issues,completes,links,renews})};
 }
 for(const provider of ['ALIPAY','DOUYIN'])describe(provider+' original upload production-client recovery',()=>{
+ async function editablePage(){
+  const h=harness(provider),a=await h.setup(),grant=await h.issue(a);
+  await a.transferOriginalUpload('PRIVATE_LOCAL_PATH',grant);await a.finishOriginalUpload(grant.upload_id);
+  a.state.capability={flags:{file_input:true,template_input:false}};
+  const page=a.createPage('MP02');page.setData=(patch:object)=>Object.assign(page.data,patch);page.onLoad({});await page.refresh();
+  return {a,h,page,row:h.rows.get(grant.upload_id)!};
+ }
+ it('reselects only a verified original and explicitly confirms another occurrence with no additional transfer',async()=>{
+  const {h,page,row}=await editablePage();try{
+   await page.act('add-image');expect(page.data.notice).toContain('没有再上传');
+   await page.act('review-event',row.source);expect(page.data.eventChoice).toMatchObject({count:1,next:2});
+   await page.act('cancel-event');await expect(page.act('confirm-event',row.source)).rejects.toThrow();
+   await page.act('review-event',row.source);await page.act('confirm-event',row.source);
+   expect(page.data.sourceCount).toBe(2);expect(page.data.sources[1].eventLabel).toContain('资料 1');
+   const events=h.requests.filter(r=>r.body?.duplicate_relation);expect(events).toHaveLength(1);
+   expect(events[0].body.duplicate_relation).toMatchObject({original_source_id:row.source,confirm:true,kind:'INDEPENDENT_EVENT'});
+   expect(JSON.stringify(events)).not.toContain('PRIVATE_');expect(JSON.stringify([...h.storage])).not.toContain('PRIVATE_');
+   expect(h.counts()).toEqual({uploads:1,issues:1,completes:1,links:1,renews:0});
+  }finally{page.onUnload();}
+ });
+ it('refuses a corrupt matching receipt and discards previews on hide, version or owner changes',async()=>{
+  const {a,h,page,row}=await editablePage();try{
+   row.status='CORRUPT';await expect(page.act('add-image')).rejects.toThrow(/回执/);expect(page.data.notice).not.toContain('已核对');
+   row.status='COMPLETED';await page.act('review-event',row.source);page.onHide();expect(page.data.eventChoice).toBeNull();
+   await expect(page.act('confirm-event',row.source)).rejects.toThrow();page.visible=true;
+   await page.act('review-event',row.source);a.state.task.version++;await expect(page.act('confirm-event',row.source)).rejects.toThrow();
+   await page.refresh();await page.act('review-event',row.source);h.setAccount(other);await a.reauthenticate();
+   await expect(page.act('confirm-event',row.source)).rejects.toThrow();expect(h.requests.some(r=>r.body?.duplicate_relation)).toBe(false);
+   expect(h.counts()).toEqual({uploads:1,issues:1,completes:1,links:1,renews:0});
+  }finally{page.onUnload();}
+ });
  it('recovers lost transfer ACK after restart without selecting, retransferring or issuing a second upload',async()=>{
   const h=harness(provider),a=await h.setup(),grant=await h.issue(a);h.setMode('lost-transfer');await expect(a.transferOriginalUpload('PRIVATE_LOCAL_PATH',grant)).rejects.toThrow();expect(a.uploadQueueView()[0].phase).toBe('UNKNOWN');
   expect(JSON.stringify([...h.storage])).not.toContain('PRIVATE_');const b=h.load();await b.restore();await b.refreshUploads();expect(b.uploadQueueView()[0].phase).toBe('RECEIVED');

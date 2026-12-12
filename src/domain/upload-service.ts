@@ -8,6 +8,7 @@ import {invariant} from '../shared/errors.js';
 import {get,sourceView,type Actor,type SourceRow,type UploadRow,type TaskRow,type SessionRow} from './models.js';
 import {TaskService} from './task-service.js';
 import {assertInputBudget} from './input-budget.js';
+import {pendingSource} from './source-events.js';
 import {uploadReceiptSchema,uploadIdentitySchema} from '../shared/upload-recovery.js';
 interface UploadGrant {purpose:'UPLOAD';owner:string;upload:string;expires:number;}
 export class UploadService {
@@ -18,7 +19,13 @@ export class UploadService {
  private identity(row:UploadRow,input:unknown){const value=uploadIdentitySchema.parse(input);invariant(row.expected_bytes===value.expected_bytes&&row.expected_sha256===value.expected_sha256,'UPLOAD_IDENTITY_MISMATCH','所选文件与原上传字节数或摘要不符。',409);}
  private grant(owner:string,row:UploadRow){const token=opaquePayload(this.config.P07_TOKEN_SECRET,{purpose:'UPLOAD',owner,upload:row.id,expires:row.expires_at.getTime(),nonce:newId()});return {token,view:{upload_id:row.id,method:'POST' as const,limited_upload_target:this.config.P07_PUBLIC_URL+'/transport/v1/uploads/'+row.id,upload_token:token,expires_at:row.expires_at.toISOString(),limits:{bytes:row.expected_bytes,mime:row.expected_mime,sha256:row.expected_sha256}}};}
  async issue(tx:Transaction,actor:Actor,taskId:string,body:Body<'04'>){
-  await this.active(tx,actor.owner);const {session}=await this.tasks.editable(tx,taskId);this.live(session);await assertInputBudget(tx,session.id,taskId,body.role,body.bytes);
+  await this.active(tx,actor.owner);const {session}=await this.tasks.editable(tx,taskId);this.live(session);
+  if(body.role==='SOURCE'){
+   const same=(await this.tasks.sources(tx,taskId)).some(s=>s.role==='SOURCE'&&s.content_sha256===body.sha256&&s.byte_count===body.bytes);
+   invariant(!same,'DUPLICATE_SOURCE','清单中已有相同资料。若是另一笔业务，请在原资料上选择另计一次。');
+   invariant(!await pendingSource(tx,taskId,body.sha256,body.bytes),'UPLOADS_UNRESOLVED','同一文件已有待处理的上传，请先核对原回执。');
+  }
+  await assertInputBudget(tx,session.id,taskId,body.role,body.bytes);
   const id=newId(),expires=new Date(Math.min(Date.now()+300000,session.idle_expires_at?.getTime()??Infinity));
   invariant(expires.getTime()>Date.now(),'UPLOAD_GRANT_EXPIRED','当前会话已到期。',409);
   const row={id,task_id:taskId,role:body.role,expected_bytes:body.bytes,expected_sha256:body.sha256,expected_mime:body.mime,expires_at:expires} as UploadRow;

@@ -1,4 +1,5 @@
 import type { Schema } from '../shared/contracts.js';
+import {SOURCE_EVENT_PROTOCOL} from '../shared/source-event.js';
 import type { PreloadReceipt,SessionStatus,CleanupStatus } from '../shared/lifecycle.js';
 import { type Transaction,one,sqlIdentifier } from '../db/database.js';
 import { notFound } from '../shared/errors.js';
@@ -10,7 +11,7 @@ export interface SessionRow {id:string;owner_id:string;task_id:string|null;run_i
 export interface TaskRow {id:string;owner_id:string;mode:Schema['Mode'];goal:string|null;goal_version:number;version:number;epoch:number;
   current_source_set_id:string|null;current_run_id:string|null;current_result_id:string|null;current_plan_id:string|null;agent_session_id:string;
   updated_at:Date;deleted_at:Date|null;standard_definition:Schema['SchemaDefinition']|null;standard_reference:{source_id?:string;template_version_id?:string;template_id?:string;template_version?:number;template_name_at_save?:string|null;template_sha256?:string;reuse_consent_id?:string}|null;}
-export interface SourceRow {id:string;owner_id:string;session_id:string;role:'SOURCE'|'TEMPLATE';kind:'FILE'|'TEXT';display_name:string;
+export interface SourceRow {id:string;owner_id:string;session_id:string;duplicate_of?:string|null;role:'SOURCE'|'TEMPLATE';kind:'FILE'|'TEXT';display_name:string;
   media_type:string;byte_count:number;content_sha256:string;object_key:string;status:Schema['Source']['status'];expires_at:Date|null;
   deleted_at:Date|null;readability_reason:string|null;measurement:Record<string,unknown>;}
 export interface SourceSetRow {id:string;task_id:string;version:number;content_sha256:string;scope_summary:Record<string,unknown>;}
@@ -50,7 +51,10 @@ export const action=(action:string,label:string,enabled:boolean,reason='INVALID_
 export const BUDGET:Schema['Budget']={source_files:10,source_single_bytes:20_000_000,source_total_bytes:50_000_000,template_bytes:5_000_000,
  text_codepoints:50_000,processing_units:50,target_fields:50,candidate_records:1000,compute_seconds_max:900,stage_auto_retries_max:1};
 export const EMPTY_COVERAGE:Schema['Coverage']={confirmed_units:0,read_units:0,unreadable_units:0,excluded_units:0,scope_sha256:'0'.repeat(64),limitations:[]};
-export function sourceView(row:SourceRow):Schema['Source']{return {source_id:row.id,role:row.role,name:row.display_name,bytes:row.byte_count,
+export function sourceRelation(row:SourceRow){
+ return row.duplicate_of ? {duplicate_relation:{protocol:SOURCE_EVENT_PROTOCOL,kind:'INDEPENDENT_EVENT' as const,original_source_id:row.duplicate_of}} : {};
+}
+export function sourceView(row:SourceRow):Schema['Source']{return {...sourceRelation(row),source_id:row.id,role:row.role,name:row.display_name,bytes:row.byte_count,
  sha256:row.content_sha256,mime:row.media_type,status:row.status,expires_at:iso(row.expires_at),readability_reason:row.readability_reason};}
 export function sessionView(row:SessionRow):Schema['Session']{return {session_id:row.id,version:row.version,status:row.status,task_id:row.task_id,
  skill_load_receipt:row.preload_receipt,cleanup_status:row.cleanup_status,result_id:row.result_id,result_files_preserved:true};}

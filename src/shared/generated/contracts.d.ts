@@ -1270,6 +1270,14 @@ export interface components {
             status: "RECEIVED" | "VALIDATING" | "READABLE" | "PARTIAL" | "UNREADABLE" | "EXCLUDED" | "EXPIRED" | "DELETED";
             expires_at: string | null;
             readability_reason: string | null;
+            duplicate_relation?: {
+                /** @constant */
+                protocol: "P07-SOURCE-EVENT-1";
+                /** @constant */
+                kind: "INDEPENDENT_EVENT";
+                /** Format: uuid */
+                original_source_id: string;
+            };
         };
         /** @description Compatibility name for full submitted-scope analysis before confirmation and pricing; not a three-unit sample. */
         PreflightReport: {
@@ -1589,11 +1597,23 @@ export interface components {
             /** @constant */
             role: "SOURCE";
             expected_task_version: number;
+            duplicate_relation?: {
+                /** @constant */
+                protocol: "P07-SOURCE-EVENT-1";
+                /** @constant */
+                kind: "INDEPENDENT_EVENT";
+                /** Format: uuid */
+                original_source_id: string;
+                expected_sha256: string;
+                /** @constant */
+                confirm: true;
+            };
         } & (unknown | unknown);
         Data06: {
             source_set_version: number;
             task_version: number;
             received_source: components["schemas"]["Source"];
+            reused_existing?: boolean;
         };
         Response06: {
             request_id: string;

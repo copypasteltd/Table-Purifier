@@ -1,6 +1,69 @@
 {
   "protocol": "P07-SCHEMA-EXTENSION-1",
   "base": "P07-DEV-3.0.0",
+  "source_event": {
+    "protocol": "P07-SOURCE-EVENT-1",
+    "Request06": {
+      "duplicate_relation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "const": "P07-SOURCE-EVENT-1"
+          },
+          "kind": {
+            "const": "INDEPENDENT_EVENT"
+          },
+          "original_source_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expected_sha256": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
+          "confirm": {
+            "const": true
+          }
+        },
+        "required": [
+          "protocol",
+          "kind",
+          "original_source_id",
+          "expected_sha256",
+          "confirm"
+        ]
+      }
+    },
+    "Source": {
+      "duplicate_relation": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "protocol": {
+            "const": "P07-SOURCE-EVENT-1"
+          },
+          "kind": {
+            "const": "INDEPENDENT_EVENT"
+          },
+          "original_source_id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "protocol",
+          "kind",
+          "original_source_id"
+        ]
+      }
+    },
+    "Data06": {
+      "reused_existing": {
+        "type": "boolean"
+      }
+    }
+  },
   "order_refund_summary": {
     "protocol": "P07-ORDER-REFUND-SUMMARY-1",
     "response": {

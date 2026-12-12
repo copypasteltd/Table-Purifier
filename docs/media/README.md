@@ -32,6 +32,10 @@ Before captures use the actual initial source with the same synthetic quotation 
 
 R021保持原B样式，以原单位和请求条数解释已退／占额／余额，录屏追加三种状态；不是平台真实退款凭证或真机截图。[实现与边界](<../实施/多笔退款汇总与金额守恒.md>) · [最终设计核验](<../实施/验证记录/ui-design-fidelity-2026-12-03-R021.json>)。All original-order amounts, statuses and callbacks shown here are explicit synthetic fixtures.
 
+## 资料另计 / Separate business occurrences
+
+[支付宝资料清单](<design-review/MP02-alipay-independent-event.png>) · [抖音资料清单](<design-review/MP02-douyin-independent-event.png>) · [R024 设计记录](<../实施/验证记录/ui-design-fidelity-2026-12-13-R024.json>)。录屏末段先重复粘贴同一段合成报名内容，再明确确认另一次业务，清单从一份变两份。The final segment demonstrates idempotent reuse followed by an explicitly confirmed second occurrence. No real customer records or devices were used.
+
 ## 流程与依据 / Workflow and evidence
 
 ![合成流程 GIF / Synthetic workflow](walkthrough.gif)

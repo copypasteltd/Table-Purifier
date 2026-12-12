@@ -8,6 +8,7 @@
 | --- | --- | --- |
 | 产品、技术、使用 / Product, architecture, use | [中文](../README.md) / [English](../README.en.md) | 当前 / Current |
 | 源码定位 / Source navigation | [源码入口](../SOURCE_README.md) | 当前 / Current |
+| 同内容资料 / Identical sources | [重试、另计与证据核对](<实施/同内容资料与独立事件.md>) | R024 · MP02 / API06 |
 | 需求和生命周期 / Requirements, lifecycle | [需求深化](需求深化/README.md)、[七步流程](需求深化/07-统一七步流程与Session生命周期.md) | v3.2 冻结 / Frozen |
 | 开发合同 / Development contracts | [开发入口](开发/README.md)、[合同资源](../assets/development/v3.0.0) | DEV3 冻结 / Frozen |
 | 实际实现 / Implementation | [技术说明](实施/源码技术说明.md)、[补充接口](实施/补充运输接口.md) | 当前源码 / Current source |

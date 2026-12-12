@@ -4,7 +4,9 @@ import {rm,writeFile} from 'node:fs/promises';
 import {PassThrough,Readable} from 'node:stream';
 import {nativePostgres} from '../helpers/native-postgres.js';
 import {PROJECT_ROOT,loadConfig} from '../../src/shared/config.js';
-import {newId,sha256} from '../../src/shared/crypto.js';
+import {newId,sha256,contentHash} from '../../src/shared/crypto.js';
+import {DocumentTools} from '../../src/agent/tools.js';
+import type {Schema,Body} from '../../src/shared/contracts.js';
 import {executionFixture} from '../helpers/execution-fixture.js';
 import {LocalStore} from '../../src/storage/local-store.js';
 import {TaskService} from '../../src/domain/task-service.js';
@@ -30,6 +32,108 @@ async function fixture(){
  const receipt=(id:string)=>tx(t=>uploads.receipt(t,actor,id));
  return {owner,actor,store,tasks,uploads,tx,session,task,issue,receipt};
 }
+type Intake=Awaited<ReturnType<typeof fixture>>;
+function add(f:Intake,request:Body<'06'>){return f.tx(tx=>f.tasks.addSource(tx,f.actor,f.task.task_id,request));}
+function paste(f:Intake,text:string,version=f.task.version){return add(f,{role:'SOURCE',text,expected_task_version:version});}
+function distinct(original:Schema['Data06']):Body<'06'>{
+ const {source_id,sha256}=original.received_source;
+ return {role:'SOURCE',source_id,expected_task_version:original.task_version,
+  duplicate_relation:{protocol:'P07-SOURCE-EVENT-1',kind:'INDEPENDENT_EVENT',original_source_id:source_id,expected_sha256:sha256,confirm:true}};
+}
+async function attached(f:Intake){return f.tx(tx=>f.tasks.sources(tx,f.task.task_id));}
+
+describe('G18 / explicit independent source events in PostgreSQL',()=>{
+ it('reuses identical text before writing any new bytes, version or measurement',async()=>{
+  const f=await fixture(),text='合成报名😀',first=await paste(f,text);
+  const again=await paste(f,text,first.task_version);
+  expect(again).toEqual({...first,reused_existing:true});
+  expect((await attached(f)).length).toBe(1);
+  const count=(await db.admin.query('SELECT count(*)::integer n FROM p07.source_files WHERE owner_id=$1',[f.owner])).rows[0];
+  expect(count.n).toBe(1);
+  const unchanged=await add(f,{source_id:first.received_source.source_id,role:'SOURCE',expected_task_version:first.task_version});
+  expect(unchanged).toEqual(again);
+ });
+ it('serializes competing confirmations and binds the winning occurrence to scope and list_sources without exposing storage',async()=>{
+  const f=await fixture(),first=await paste(f,'合成报名😀'),request=distinct(first);
+  const races=await Promise.allSettled([add(f,request),add(f,request)]);
+  expect(races.filter(r=>r.status==='fulfilled')).toHaveLength(1);
+  expect(races.find(r=>r.status==='rejected')).toMatchObject({reason:{code:'VERSION_CONFLICT'}});
+  const rows=await attached(f),[a,b]=rows;
+  expect(rows).toHaveLength(2);expect(b!.id).not.toBe(a!.id);expect(b!.object_key).not.toBe(a!.object_key);
+  expect(b).toMatchObject({duplicate_of:a!.id,measurement:{text_codepoints:5},content_sha256:a!.content_sha256});
+  expect(await f.store.read(b!.object_key)).toEqual(await f.store.read(a!.object_key));
+  const view=await f.tx(tx=>f.tasks.view(tx,f.task.task_id));
+  expect(view.version).toBe(first.task_version+1);expect(view.source_set_version).toBe(first.source_set_version+1);
+  const sets=(await db.admin.query('SELECT * FROM p07.source_sets WHERE task_id=$1 ORDER BY version',[f.task.task_id])).rows;
+  expect(sets.at(-2).scope_summary.sources).toHaveLength(1);
+  const set=sets.at(-1);expect(set.scope_summary.sources[1].duplicate_relation).toEqual(view.sources[1]!.duplicate_relation);
+  expect(set.content_sha256).toBe(contentHash(set.scope_summary.sources));
+  expect(set.content_sha256).not.toBe(contentHash(set.scope_summary.sources.map(({duplicate_relation,...rest}:any)=>rest)));
+  const tools=new DocumentTools(f.tasks.config,f.store,{} as never,f.session.session_id,rows,new AbortController().signal);
+  const result=await tools.call('list_sources',{});expect(result).toMatchObject({sources:[{source_id:a!.id},{source_id:b!.id,duplicate_relation:{kind:'INDEPENDENT_EVENT',original_source_id:a!.id}}]});
+  expect(JSON.stringify(result)).not.toContain('object_key');expect(JSON.stringify(result)).not.toContain('合成报名');
+  await expect(f.tx(t=>t.query('UPDATE p07.source_files SET duplicate_of=NULL WHERE id=$1',[b!.id]))).rejects.toMatchObject({message:'SOURCE_EVENT_IMMUTABLE'});
+ });
+ it('preserves separate occurrence on removal, rejects replay with a fresh key and a removed base',async()=>{
+  const f=await fixture(),first=await paste(f,'同名不同场次'),second=await add(f,distinct(first));
+  const removed=await f.tx(tx=>f.tasks.removeSource(tx,f.actor,f.task.task_id,first.received_source.source_id,second.task_version));
+  await expect(add(f,{...distinct(first),expected_task_version:removed.task_version})).rejects.toMatchObject({code:'SOURCE_EVENT_SCOPE_MISMATCH'});
+  await expect(add(f,{role:'SOURCE',source_id:first.received_source.source_id,expected_task_version:removed.task_version})).rejects.toMatchObject({code:'UPLOAD_SCOPE_REMOVED'});
+  const same=await paste(f,'同名不同场次',removed.task_version);expect(same.received_source).toEqual(second.received_source);expect(same.reused_existing).toBe(true);
+  expect((await attached(f)).map(s=>s.id)).toEqual([second.received_source.source_id]);
+ });
+ it('keeps same-byte files pending until linked, then duplicates by confirmation without a new upload',async()=>{
+  const f=await fixture(),bytes=Buffer.from('两个报名'),grant=await f.issue(bytes);
+  await expect(f.issue(bytes)).rejects.toMatchObject({code:'UPLOADS_UNRESOLVED'});
+  await expect(paste(f,bytes.toString())).rejects.toMatchObject({code:'UPLOADS_UNRESOLVED'});
+  await f.uploads.stage(grant.upload_id,grant.upload_token,Readable.from(bytes));
+  const source=await f.tx(t=>f.uploads.complete(t,f.actor,grant.upload_id,{observed_hash:sha256(bytes)}));
+  await expect(paste(f,bytes.toString())).rejects.toMatchObject({code:'UPLOADS_UNRESOLVED'});
+  const first=await add(f,{role:'SOURCE',source_id:source.source_id,expected_task_version:f.task.version});
+  await expect(f.issue(bytes)).rejects.toMatchObject({code:'DUPLICATE_SOURCE'});
+  expect((await paste(f,bytes.toString(),first.task_version)).received_source).toEqual(source);
+  const second=await add(f,distinct(first));expect(second.received_source.source_id).not.toBe(source.source_id);
+  expect((await f.receipt(grant.upload_id))).toMatchObject({linked:true,source_id:source.source_id});
+  expect((await attached(f)).map(s=>s.kind)).toEqual(['FILE','FILE']);
+  expect((await db.admin.query('SELECT id FROM p07.upload_sessions WHERE task_id=$1',[f.task.task_id])).rowCount).toBe(1);
+ });
+ it('does not treat a template with the same bytes as a business source',async()=>{
+  const f=await fixture(),text='模板样本',first=await paste(f,text),bytes=Buffer.from(text),grant=await f.issue(bytes,'TEMPLATE');
+  await f.uploads.stage(grant.upload_id,grant.upload_token,Readable.from(bytes));
+  const source=await f.tx(t=>f.uploads.complete(t,f.actor,grant.upload_id,{observed_hash:sha256(bytes)}));
+  await f.tx(t=>f.tasks.standard(t,f.actor,f.task.task_id,{expected_task_version:first.task_version,template_source_id:source.source_id}));
+  const version=(await f.tx(t=>f.tasks.view(t,f.task.task_id))).version;
+  await expect(add(f,distinct({...first,task_version:version,received_source:source}))).rejects.toMatchObject({code:'SOURCE_EVENT_SCOPE_MISMATCH'});
+  await add(f,distinct({...first,task_version:version}));expect((await attached(f)).map(s=>s.role)).toEqual(['SOURCE','SOURCE','TEMPLATE']);
+ });
+ it('rejects drift in the selected owner, hash, original ID, or stored object without leaving a new scope',async()=>{
+  const f=await fixture(),other=await fixture(),first=await paste(f,'原件'),foreign=await paste(other,'原件'),request=distinct(first);
+  for(const body of [distinct(foreign),{...request,duplicate_relation:{...request.duplicate_relation!,expected_sha256:'e'.repeat(64)}},
+    {...request,duplicate_relation:{...request.duplicate_relation!,original_source_id:newId()}}]){
+   await expect(add(f,body)).rejects.toMatchObject({code:'SOURCE_EVENT_SCOPE_MISMATCH'});
+  }
+  const row=(await attached(f))[0]!;await writeFile(join(f.store.root,row.object_key),'损坏');
+  await expect(add(f,request)).rejects.toMatchObject({code:'SOURCE_HASH_MISMATCH'});
+  await expect(paste(f,'原件',first.task_version)).rejects.toMatchObject({code:'SOURCE_HASH_MISMATCH'});
+  expect(await attached(f)).toHaveLength(1);
+ });
+ it('charges code points, count and pending reservations once per independent event, never on retry',async()=>{
+  const f=await fixture(),text='😀'.repeat(25_000),first=await paste(f,text),second=await add(f,distinct(first));
+  expect((await paste(f,text,second.task_version)).reused_existing).toBe(true);
+  await expect(add(f,distinct(second))).rejects.toMatchObject({code:'LIMIT_EXCEEDED'});
+  const g=await fixture(),original=await paste(g,'合成');for(let i=0;i<9;i++)await g.issue(Buffer.from('其他'+i));
+  await expect(add(g,distinct(original))).rejects.toMatchObject({code:'LIMIT_EXCEEDED'});
+  expect((await paste(g,'合成',original.task_version)).reused_existing).toBe(true);
+ });
+ it('rejects expired sessions and damaged frozen source summaries',async()=>{
+  const f=await fixture(),first=await paste(f,'合成报名');
+  await db.admin.query("UPDATE p07.source_sets SET scope_summary='{}' WHERE task_id=$1 AND version=$2",[f.task.task_id,first.source_set_version]);
+  await expect(add(f,distinct(first))).rejects.toMatchObject({code:'SOURCE_SNAPSHOT_MISMATCH'});
+  await db.admin.query("UPDATE p07.agent_sessions SET idle_expires_at=now()-interval '1 minute' WHERE id=$1",[f.session.session_id]);
+  await expect(add(f,distinct(first))).rejects.toMatchObject({code:'SESSION_EXPIRED'});
+ });
+});
+
 describe('same-upload receipt and recovery in real PostgreSQL',()=>{
  it('recovers a lost transfer acknowledgement after token expiry and completes only one source under new completion keys',async()=>{
   const f=await fixture(),bytes=Buffer.from('ACK未知 合成'),grant=await f.issue(bytes);

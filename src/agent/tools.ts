@@ -3,7 +3,7 @@ import { z } from 'zod';
 import type { Config } from '../shared/config.js';
 import { newId,sha256 } from '../shared/crypto.js';
 import { invariant } from '../shared/errors.js';
-import type { SourceRow } from '../domain/models.js';
+import {sourceRelation,type SourceRow} from '../domain/models.js';
 import type { SourceUnit } from '../validation/result.js';
 import type { LocalStore } from '../storage/local-store.js';
 import type { BrokerTools } from './broker.js';
@@ -33,7 +33,7 @@ export class DocumentTools implements BrokerTools {
  call(name:string,args:unknown):Promise<unknown>{const next=this.tail.then(()=>this.execute(name,args));this.tail=next.catch(()=>undefined);return next;}
  private async execute(name:string,args:unknown):Promise<unknown>{
   if(name==='list_sources'){z.object({}).strict().parse(args);return {sources:this.sources.map(s=>({source_id:s.id,role:s.role,sha256:s.content_sha256,
-   media_type:s.media_type,bytes:s.byte_count,name:s.display_name}))};}
+   media_type:s.media_type,bytes:s.byte_count,name:s.display_name,...sourceRelation(s)}))};}
   const {source_id}=sourceArgs.parse(name==='ocr_source'?{source_id:ocrArgs.parse(args).source_id}:args);
   const source=this.sources.find(s=>s.id===source_id);invariant(source&&source.session_id===this.sessionId,'SOURCE_SCOPE_INVALID','此资料不属于本次授权范围。',403);
   if(name==='read_source'){

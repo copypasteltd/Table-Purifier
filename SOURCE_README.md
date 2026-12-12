@@ -12,7 +12,7 @@
 
 ## 正式源码与构建版本 v0.1.0
 
-用户已明确授权本次GitHub Release发布；[下载与说明](<docs/releases/v0.1.0.md>)提供完整source、backend编译包和两端原生工程，逐文件／附件摘要绑定同一提交。本文早期“未发布”和12项迁移描述保留原开发时点；当前发布包含27项迁移，正式代码发布不等于生产／模型／资金／真机验收，功能开发继续暂停。
+用户已明确授权本次GitHub Release发布；[下载与说明](<docs/releases/v0.1.0.md>)提供完整source、backend编译包和两端原生工程，逐文件／附件摘要绑定同一提交。本文早期“未发布”和12项迁移描述保留原开发时点；当前发布包含27项迁移，正式代码发布不等于生产／模型／资金／真机验收，发布时功能开发暂停。随后主分支的 [R024](<docs/实施/同内容资料与独立事件.md>) 增加同内容资料复用与独立事件确认，对应新增迁移 0028。
 
 ## 源码目录
 
@@ -28,7 +28,7 @@
 | `src/mini-alipay`、`src/mini-douyin` | 已生成的原生工程，各 18 页、32 组件 |
 | `agent/skill`、`agent/tools` | 实际加载的完整业务 Skill、合同及 Python 工具 |
 | `native` | Ubuntu 原生 Landlock/seccomp/cgroup 启动器 C 源码 |
-| `migrations` | 12 个有摘要校验的 SQL 迁移，64 张参考表及 2 张新增表 |
+| `migrations` | 28 个有摘要校验的 SQL 迁移，70 张实际表（含 64 张参考表） |
 | `config`、`.env.example` | 无真实密钥的配置模板 |
 | `tests` | 单元、真实原生 PostgreSQL 集成与 Python 文档工具测试 |
 | `assets/development/v3.0.0` | 冻结的 56 项接口和数据合同 |

@@ -1,12 +1,12 @@
 {
   "protocol": "P07-CONTINUOUS-BUILD-1",
-  "phase": "PAUSED",
-  "round": "R023-CHECKPOINT",
+  "phase": "IN_PROGRESS",
+  "round": "R024",
   "full_goal_complete": false,
-  "code_baseline": "ab4142b25d279b36fe79031edd23d7464c1d4a20",
+  "code_baseline": "6073d1a2cac926642a16d1d49c5b8388c9bccb5d",
   "business_baseline": "v3.2",
   "development_baseline": "P07-DEV 3.0.0",
-  "last_evidence": "R023-checkpoint.json",
+  "last_evidence": "R024-verification.json",
   "sales_enabled": false,
   "production_admitted": false,
   "gaps": [
@@ -78,9 +78,10 @@
       "title": "跨源拆合与采用去向账本不完整",
       "status": "IN_PROGRESS",
       "evidence": [
-        "R002-verification.json"
+        "R002-verification.json",
+        "R024-verification.json"
       ],
-      "remaining": "SOURCE_TO_RECORD field-evidence incidence is persisted and privacy-purged; explicit semantic MERGED_FROM/SPLIT_FROM and approved non-use decisions remain open."
+      "remaining": "R024 requires separate field evidence for each declared occurrence. General cross-source MERGED_FROM/SPLIT_FROM, approved exclusions and semantic coverage are still open."
     },
     {
       "id": "G09",
@@ -168,16 +169,19 @@
       "title": "文件上传响应未知后的恢复与逐文件队列不足",
       "status": "IN_PROGRESS_LOCAL_VERIFIED_ORIGINAL_UPLOAD_RECOVERY_SUBSET",
       "evidence": [
-        "R008-verification.json"
+        "R008-verification.json",
+        "R024-verification.json"
       ],
-      "remaining": "Original upload receipt/hash lookup, bounded same-ID renewal, explicit abandonment, cross-role pending quotas and content-free per-file queue verified locally. Full native picker/storage/background-network acceptance on four environments, production crash/durability/performance and orphan reconciliation remain open."
+      "remaining": "R024 additionally checks a reselected file against its receipt or original source and prevents redundant active upload grants. Original upload receipt/hash lookup, bounded same-ID renewal, explicit abandonment, cross-role pending quotas and content-free per-file queue verified locally. Full native picker/storage/background-network acceptance on four environments, production crash/durability/performance and orphan reconciliation remain open."
     },
     {
       "id": "G18",
       "title": "同内容的独立业务事件无法明确区分",
-      "status": "OPEN",
-      "evidence": [],
-      "remaining": "分开技术重试去重与业务事件重复；可显式确认同内容不同事件，保留关系不删事实。"
+      "status": "LOCAL_VERIFIED",
+      "evidence": [
+        "R024-verification.json"
+      ],
+      "remaining": "Local G18 contract verified for new, explicit whole-source occurrences and idempotent replays. No inference of business identity. Historical unresolved duplicate uploads are not auto-linked. Semantic splitting/merging and live model/device/large-scale acceptance remain G08 / V02 / V06 / V09."
     },
     {
       "id": "G19",
@@ -249,7 +253,7 @@
         "R022-verification.json",
         "R023-checkpoint.json"
       ],
-      "remaining": "R023 paused checkpoint adds immutable minimal report persistence, discrepancy membership and append-only nonfinancial triage, with 12 native DB and 4 policy cases passed. Full R023 regression/build/documentation/security/privacy-retention review remains pending. Authorized bill provenance/completeness, daily orchestration, complete audited resolution/compensation, faults/load and live funds remain open. R022 original comparison and prior finance subsets remain locally verified."
+      "remaining": "R023 paused checkpoint adds immutable minimal report persistence, discrepancy membership and append-only nonfinancial triage, with 12 native DB and 4 policy cases passed. v0.1.0 completed regression, builds and documentation checks. Operational and privacy-retention review remains pending. Authorized bill provenance/completeness, daily orchestration, complete audited resolution/compensation, faults/load and live funds remain open. R022 original comparison and prior finance subsets remain locally verified."
     },
     {
       "id": "G26",
@@ -265,7 +269,7 @@
       "evidence": [
         "R023-checkpoint.json"
       ],
-      "remaining": "R023 paused checkpoint adds only independent-token, owner-scoped immutable discrepancy report and nonfinancial follow-up backend. Complete role-based least privilege, named operator identities/content-access auditing, ticket lifecycle, operator UI/CLI, time-limited customer-content consent and final regression/privacy/finance acceptance remain open."
+      "remaining": "R023 paused checkpoint adds only independent-token, owner-scoped immutable discrepancy report and nonfinancial follow-up backend. Complete role-based least privilege, named operator identities/content-access auditing, ticket lifecycle, operator UI/CLI, time-limited customer-content consent, privacy review and financial acceptance remain open."
     },
     {
       "id": "G28",
@@ -318,9 +322,10 @@
         "R020-verification.json",
         "R021-verification.json",
         "R022-verification.json",
-        "R023-checkpoint.json"
+        "R023-checkpoint.json",
+        "R024-verification.json"
       ],
-      "remaining": "Local checkpoint, budget and native-DB recovery cases expanded; final counts in R005 verification. Full 240-case mapping, real model/device/finance, performance and comprehensive crash acceptance remain open."
+      "remaining": "R024 maps scoped local evidence to AC02-03, AC11-02, AC11-03 and AC34-02. The tag workflow runs regression/build checks. Full 240-case mapping, independent golden evaluation, real model/device/finance, performance and exhaustive fault recovery remain open."
     },
     {
       "id": "G32",
@@ -488,6 +493,9 @@
       "verification_ids": [
         "V06",
         "V09"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -616,6 +624,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -975,6 +986,9 @@
       ],
       "verification_ids": [
         "V06"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -1130,6 +1144,9 @@
       "verification_ids": [
         "V06",
         "V09"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -1249,6 +1266,9 @@
       ],
       "verification_ids": [
         "V02"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -1585,6 +1605,9 @@
       ],
       "verification_ids": [
         "V06"
+      ],
+      "local_evidence": [
+        "R024-verification.json"
       ]
     },
     {
@@ -2078,7 +2101,7 @@
     }
   ],
   "policy": "LOCAL_VERIFIED is not REAL_ACCEPTED and does not close full functional acceptance. Historical audit artifacts remain unchanged.",
-  "checkpoint": {
+  "historical_checkpoint": {
     "user_requested_pause": true,
     "last_fully_verified_round": "R022",
     "evidence": "R023-checkpoint.json",

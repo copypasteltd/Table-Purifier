@@ -117,8 +117,16 @@ export async function api(path, method = 'GET', body) {
     return { items: database.task.sources.length ? [copy(database.task)] : [], next_cursor: null };
   }
   if (route.endsWith('/sources')) {
-    database.task.sources.push({ source_id: 'demo-source', name: '活动报名文字资料', bytes: new TextEncoder().encode(body.text).length, role: 'SOURCE', status: 'RECEIVED' });
-    database.session.status = 'INPUT_RECEIVED'; return copy(database.task.sources[0]);
+    const task=database.task,relation=body.duplicate_relation;
+    if(body.expected_task_version!==task.version)throw new Error('Synthetic source version changed');
+    const original=task.sources.find(s=>s.source_id===body.source_id);
+    if(relation&&(!original||relation.confirm!==true||relation.original_source_id!==original.source_id||relation.expected_sha256!==original.sha256))throw new Error('Synthetic event confirmation missing');
+    const item=relation?{...original,duplicate_relation:{protocol:relation.protocol,kind:relation.kind,original_source_id:original.source_id}}:
+      {name:'活动报名文字资料',sha256:digestText(body.text),bytes:new TextEncoder().encode(body.text).length,role:'SOURCE',status:'RECEIVED'};
+    const same=!relation&&task.sources.find(s=>s.role==='SOURCE'&&s.sha256===item.sha256);
+    if(!same){item.source_id='00000000-0000-4000-8000-'+String(240000+task.version).padStart(12,'0');task.sources.push(item);task.version++;task.source_set_version++;}
+    database.session.status = 'INPUT_RECEIVED';
+    return {received_source:copy(same||item),task_version:task.version,source_set_version:task.source_set_version,reused_existing:!!same};
   }
   if(method==='DELETE'&&route.includes('/sources/')){database.task.sources=database.task.sources.filter(s=>s.source_id!==route.split('/').at(-1));database.task.version++;return {};}
   if (route.endsWith('/preflight')) { analysis = Date.now(); database.session.status = 'ANALYZING'; return { status: 'QUEUED' }; }

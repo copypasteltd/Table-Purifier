@@ -15,6 +15,8 @@ export function recoveryRefs(method:string,path:string,payload:unknown,response:
  for(const object of [payload,response])if(object&&typeof object==='object'&&!Array.isArray(object)){
   const row=object as Record<string,unknown>;for(const key of RECOVERY_REF_KEYS)add(key,row[key]);
   add('session_id',row.agent_session_id??row.new_session_id??row.session_id);if(row.preview&&typeof row.preview==='object')add('preview_id',(row.preview as Record<string,unknown>).preview_id);
+  if(object===response&&method==='POST'&&path.endsWith('/sources')&&row.received_source&&typeof row.received_source==='object')
+   add('source_id',(row.received_source as Record<string,unknown>).source_id);
   if(row.operation&&typeof row.operation==='object')add('operation_id',(row.operation as Record<string,unknown>).operation_id);
  }
  if(sessionId&&!refs.session_id)add('session_id',sessionId);

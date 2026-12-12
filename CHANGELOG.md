@@ -57,6 +57,13 @@
 
 ## Unreleased / 待发布
 
+### 2026-12-13 — R024 同内容资料与独立事件 / Identical sources and independent events
+
+- 主分支恢复开发。重贴相同资料复用原项，重选文件先核对原回执。MP02 显示数量变化并等待明确确认，模板、原单纠错和已移除项不能用来新增事件。
+  Development resumes on main. Identical submissions reuse the original. Both native clients check the receipt on reselection and show the count before confirmation. Templates, removed sources and original-order corrections cannot add occurrences.
+- API06 扩展和迁移 0028 固定关联。原确认失效后重新分析，交付前对每次业务单独核字段证据。更新两端工程、浏览器合成截图、录屏、GIF 和[验证说明](<docs/实施/同内容资料与独立事件.md>)。原 v0.1.0 标签不变，未部署、提审或启售。
+  API06 and migration 0028 bind the relationship to the submitted scope. The Host checks per-occurrence evidence before delivery. Native builds and synthetic media were refreshed. No release-tag changes, deployment, platform submission or sales.
+
 ### 2026-12-03 — R023暂停阶段快照 / Paused work checkpoint
 
 - 按用户要求暂停功能修改与自动续做，推送当前不可变报告、差异队列及非资金追加跟进阶段代码；保留原报告，来源未验真，不执行资金补偿。

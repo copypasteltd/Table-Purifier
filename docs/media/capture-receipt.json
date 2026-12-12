@@ -1,6 +1,6 @@
 {
   "protocol": "P07-DOCUMENTATION-MEDIA-1",
-  "captured_at": "2026-12-02T22:21:09.438Z",
+  "captured_at": "2026-12-12T18:52:46.074Z",
   "preview": "Actual native templates/components/controller rendered by documentation-only browser adapters; all data and server/payment/Agent/cleanup states are synthetic.",
   "live_codex": "NOT_RUN",
   "native_devices": "NOT_RUN",
@@ -10,7 +10,11 @@
   "source_files": [
     {
       "path": "miniapp/src/controller.js",
-      "sha256": "86e1433977883cea32c1d36ff8bca478af97165bea19b06c0a9766a29370ea9c"
+      "sha256": "39d04ab504ae00228b537f3b6b94e2c27749d7e1417678f72a2cd13d3c8167d5"
+    },
+    {
+      "path": "miniapp/src/source-events.js",
+      "sha256": "bf7174f96f861e3dda5b18b65141488a5cc4811ad33bf2c9f855727b32d92be0"
     },
     {
       "path": "miniapp/src/client.js",
@@ -122,7 +126,7 @@
     },
     {
       "path": "docs/preview/client.js",
-      "sha256": "a2e7ad6a2f35b92e328258321e4585b39cc54fd25a7a142b459ae40c3a83b984"
+      "sha256": "57c5d7b854839549ff35e94940265e2f7be1f8c08930d87a3ad753164163588c"
     },
     {
       "path": "docs/preview/platform.js",
@@ -186,7 +190,7 @@
     },
     {
       "path": "miniapp/src/pages/MP02.xml",
-      "sha256": "059ae5b4caf946763bc67b8a677bd148501c453ba0725872080a41dda3b6bd14"
+      "sha256": "4b74f0c2ebbf1101084d14aa709bee66ef122d6ac79f8ceb6d367677b06e0480"
     },
     {
       "path": "miniapp/src/pages/MP03.xml",

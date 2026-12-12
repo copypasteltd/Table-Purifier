@@ -12,6 +12,7 @@ import type { Schema } from '../shared/contracts.js';
 import { buildArtifacts,MEDIA } from '../storage/artifacts.js';
 import { RESULT_FILES,type LocalStore,type ResultFileName } from '../storage/local-store.js';
 import { validatePackage } from '../validation/package.js';
+import {assertIndependentEvents} from '../validation/source-events.js';
 import { coverageUsage,sourceRecordLinks } from '../validation/lineage.js';
 import type { ValidatedResult } from '../validation/result.js';
 import { get,type BindingRow,type ContractRow,type PlanRow,type RunRow,type SessionRow,type SourceRow,type TaskRow } from '../domain/models.js';
@@ -76,6 +77,7 @@ export class Publisher {
  }
  async publish(job:Job,session:SessionRow,run:RunRow,contract:ContractRow,binding:BindingRow,sources:SourceRow[],publication:Publication,beforeCommit?:(tx:Transaction)=>Promise<void>):Promise<void>{
   const {reservation:r,validated:v,expected}=publication;
+  assertIndependentEvents(sources,v);
   const stored=await this.store.persistResults(session.id,job.owner_id,r.resultId,expected);
   await this.db.withOwner(job.owner_id,async tx=>{
    const task=await get<TaskRow>(tx,'tasks',run.task_id,true);const current=await get<SessionRow>(tx,'agent_sessions',session.id,true);await assertFence(tx,job);
